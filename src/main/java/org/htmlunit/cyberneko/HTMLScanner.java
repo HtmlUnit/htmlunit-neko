@@ -1649,6 +1649,96 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
         return -1;
     }
 
+    /**
+     * Returns whether the given character ends the tag name of an <em>appropriate end tag</em>
+     * in raw text, RCDATA and script data: ASCII whitespace, {@code '/'} or {@code '>'}
+     * (HTML spec, "RCDATA end tag name state" and the corresponding raw text and script data states).
+     *
+     * @param c the character following the tag name
+     * @return {@code true} if the tag name ends here
+     */
+    static boolean isEndTagNameTerminator(final int c) {
+        return c == '>' || c == '/' || isHtmlWhitespace(c);
+    }
+
+    /**
+     * Returns whether the given character is ASCII whitespace as defined by the HTML spec
+     * (TAB, LF, FF, CR and SPACE). Unlike {@link Character#isWhitespace(char)} this does not
+     * include other Unicode spaces.
+     *
+     * @param c the character
+     * @return {@code true} for HTML whitespace
+     */
+    static boolean isHtmlWhitespace(final int c) {
+        return c == ' ' || c == '\n' || c == '\t' || c == '\r' || c == '\f';
+    }
+
+    /**
+     * Consumes the rest of an end tag after its name, up to and including the closing {@code '>'}.
+     * <p>
+     * End tags may carry attributes (they are ignored), so a {@code '>'} inside a quoted attribute
+     * value does not end the tag: {@code </div title=">">} is one end tag. This follows the HTML
+     * tokenizer; the attributes themselves are not reported.
+     *
+     * @return {@code true} if the closing {@code '>'} was found, {@code false} at the end of the input
+     * @throws IOException in case of io problems
+     */
+    protected boolean skipEndTagRest() throws IOException {
+        boolean afterEquals = false;
+        while (true) {
+            int c = fCurrentEntity.read();
+            if (c == -1) {
+                return false;
+            }
+            if (c == '\n' || c == '\r') {
+                fCurrentEntity.skipNewlines(c);
+                continue;
+            }
+            if (c == '>') {
+                return true;
+            }
+            if (afterEquals) {
+                if (isHtmlWhitespace(c)) {
+                    continue;
+                }
+                afterEquals = false;
+                if (c == '"' || c == '\'') {
+                    final int quote = c;
+                    do {
+                        c = fCurrentEntity.read();
+                        if (c == '\n' || c == '\r') {
+                            fCurrentEntity.skipNewlines(c);
+                        }
+                    }
+                    while (c != quote && c != -1);
+                    if (c == -1) {
+                        return false;
+                    }
+                    continue;
+                }
+            }
+            if (c == '=') {
+                afterEquals = true;
+            }
+        }
+    }
+
+    /**
+     * Applies the configured case of element names ({@link #NAMES_ELEMS}) to the given name.
+     *
+     * @param name the name as found in the document
+     * @return the name in the configured case
+     */
+    protected String modifyElementName(final String name) {
+        if (NAMES_UPPERCASE == fNamesElems) {
+            return name.toUpperCase(Locale.ROOT);
+        }
+        if (NAMES_LOWERCASE == fNamesElems) {
+            return name.toLowerCase(Locale.ROOT);
+        }
+        return name;
+    }
+
     // infoset utility methods
 
     // Returns an augmentations object with a location item added.
@@ -2576,8 +2666,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                     fCurrentEntity.nextContent(fNextContent, lengthToScan);
                     if (fNextContent.length() >= lengthToScan
                             && fNextContent.startsWithLowerCase(tagNameWithLeadingSlash)
-                            && ('>' == fNextContent.charAt(lengthToScan - 1, ' ')
-                                    || Character.isWhitespace(fNextContent.charAt(lengthToScan - 1, ' ')))) {
+                            && isEndTagNameTerminator(fNextContent.charAt(lengthToScan - 1))) {
                         fCurrentEntity.rewind();
                         break;
                     }
@@ -3558,7 +3647,8 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
             if (fReportErrors_ && ename == null) {
                 fErrorReporter.reportError("HTML1012", null);
             }
-            fCurrentEntity.skipMarkup(false);
+            // end tags may carry attributes, a '>' inside a quoted value does not end the tag
+            skipEndTagRest();
             if (ename != null) {
                 if (fElementCount >= fElementDepth) {
                     qName_.setValues(null, ename, ename, null);
@@ -3651,29 +3741,42 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                     case STATE_MARKUP_BRACKET: {
                         final int c = fCurrentEntity.read();
                         if (c == '/') {
-                            final String ename = scanName(true, fNamesElems);
-                            if (ename != null) {
-                                fCurrentEntity.skipSpaces();
-
-                                if (ename.equalsIgnoreCase(fElementName)) {
-                                    if (fCurrentEntity.read() == '>') {
-                                        if (fElementCount >= fElementDepth) {
-                                            fQName_.setValues(null, ename, ename, null);
-                                            if (DEBUG_CALLBACKS) {
-                                                System.out.println("endElement(" + fQName_ + ")");
-                                            }
-                                            fDocumentHandler.endElement(fQName_, locationAugs(fCurrentEntity));
-                                        }
-                                        setScanner(fContentScanner);
-                                        setScannerState(STATE_CONTENT);
-                                        return SCAN_TRUE;
+                            // scan the name unchanged, it ends up in the text if this is not our end tag
+                            final String ename = scanName(true, NAMES_NO_CHANGE);
+                            if (ename != null && ename.equalsIgnoreCase(fElementName)) {
+                                // an appropriate end tag: the name is followed by whitespace, '/' or '>'
+                                final int next = fCurrentEntity.read();
+                                if (isEndTagNameTerminator(next)) {
+                                    if (next != '>') {
+                                        // attributes or a slash, the end tag ends at the next '>'
+                                        fCurrentEntity.rewind();
+                                        skipEndTagRest();
                                     }
-                                    fCurrentEntity.rewind();
+                                    if (fElementCount >= fElementDepth) {
+                                        final String name = modifyElementName(ename);
+                                        fQName_.setValues(null, name, name, null);
+                                        if (DEBUG_CALLBACKS) {
+                                            System.out.println("endElement(" + fQName_ + ")");
+                                        }
+                                        fDocumentHandler.endElement(fQName_, locationAugs(fCurrentEntity));
+                                    }
+                                    setScanner(fContentScanner);
+                                    setScannerState(STATE_CONTENT);
+                                    return SCAN_TRUE;
                                 }
-                                charBuffer_.clear().append("</").append(ename);
+                                fCurrentEntity.rewind();
                             }
-                            else {
-                                charBuffer_.clear().append("</");
+                            charBuffer_.clear().append("</");
+                            if (ename != null) {
+                                charBuffer_.append(ename);
+                            }
+                        }
+                        else if (c == '<' || c == -1) {
+                            // "<<" - the second '<' may start our end tag, process it again;
+                            // at the end of the input the '<' is just text
+                            charBuffer_.clearAndAppend('<');
+                            if (c == '<') {
+                                fCurrentEntity.rewind();
                             }
                         }
                         else if (c == 0) {
@@ -3816,6 +3919,18 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
         /** String buffer, larger because scripts areas are larger */
         final XMLString fScanScriptContent = new XMLString(128);
 
+        /**
+         * Called after a {@code '<'} was read: checks, without consuming anything, whether
+         * {@code /script} follows, terminated by whitespace, {@code '/'} or {@code '>'}
+         * (an appropriate end tag in script data).
+         */
+        private boolean isScriptEndTagAhead() throws IOException {
+            fCurrentEntity.nextContent(fNextContent, 8);
+            return fNextContent.length() >= 8
+                    && fNextContent.startsWithLowerCase("/script")
+                    && isEndTagNameTerminator(fNextContent.charAt(7));
+        }
+
         @Override
         public int scan(final boolean complete) throws IOException {
             fScanScriptContent.clear();
@@ -3832,115 +3947,92 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                         break OUTER;
                     }
 
-                    switch (state) {
-                    case DATA:
-                        if (c == '-' && fScanScriptContent.endsWith("<!-")) {
-                            state = ScanScriptState.ESCAPED;
-                        }
-                        else if (c == '<') {
-                            fCurrentEntity.nextContent(fNextContent, 8);
-                            if (fNextContent.length() >= 8
-                                    && fNextContent.startsWithLowerCase("/script")
-                                    && ('>' == fNextContent.charAt(7, ' ')
-                                            || Character.isWhitespace(fNextContent.charAt(7, ' ')))) {
-                                fCurrentEntity.rewind();
-                                break OUTER;
-                            }
-                        }
-                        break;
-                    case ESCAPED:
-                        if (c == '>') {
-                            if (fScanScriptContent.endsWith("--")) {
-                                state = ScanScriptState.DATA;
-                            }
-                            else if (fScanScriptContent.endsWith("--!")) {
-                                state = ScanScriptState.DATA;
-                                invalidComment = true;
-                            }
-                        }
-                        else if (c == '<') {
-                            fCurrentEntity.nextContent(fNextContent, 8);
-                            if (fNextContent.length() >= 8
-                                    && fNextContent.startsWithLowerCase("/script")
-                                    && ('>' == fNextContent.charAt(7, ' ')
-                                            || Character.isWhitespace(fNextContent.charAt(7, ' ')))) {
-                                fCurrentEntity.rewind();
-                                break OUTER;
-                            }
-                            openIndex = 0;
-                            state = ScanScriptState.ESCAPED_LT;
-                        }
-                        break;
-                    case ESCAPED_LT:
-                        if (openIndex < 6) {
-                            if (Character.toLowerCase(c) == "script".charAt(openIndex)) {
-                                openIndex++;
-                            }
-                            else {
-                                state = ScanScriptState.ESCAPED;
-                            }
-                        }
-                        else if (openIndex == 6) {
-                            if (Character.isWhitespace(c)) {
-                                openIndex++;
-                            }
-                            else if (c == '>') {
-                                // buffer must not end with "--"
-                                state = ScanScriptState.DOUBLE_ESCAPED;
-                            }
-                            else {
-                                state = ScanScriptState.ESCAPED;
-                            }
-                        }
-                        else {
-                            if (c == '>') {
-                                if (fScanScriptContent.endsWith("--")) {
+                    // a character that ends a partial match is processed again in the new state
+                    // (the spec's "reconsume")
+                    boolean reconsume;
+                    do {
+                        reconsume = false;
+                        switch (state) {
+                            case DATA:
+                                if (c == '-' && fScanScriptContent.endsWith("<!-")) {
+                                    state = ScanScriptState.ESCAPED;
+                                }
+                                else if (c == '<' && isScriptEndTagAhead()) {
+                                    fCurrentEntity.rewind();
+                                    break OUTER;
+                                }
+                                break;
+                            case ESCAPED:
+                                if (c == '>') {
+                                    if (fScanScriptContent.endsWith("--")) {
+                                        state = ScanScriptState.DATA;
+                                    }
+                                    else if (fScanScriptContent.endsWith("--!")) {
+                                        state = ScanScriptState.DATA;
+                                        invalidComment = true;
+                                    }
+                                }
+                                else if (c == '<') {
+                                    if (isScriptEndTagAhead()) {
+                                        fCurrentEntity.rewind();
+                                        break OUTER;
+                                    }
+                                    openIndex = 0;
+                                    state = ScanScriptState.ESCAPED_LT;
+                                }
+                                break;
+                            case ESCAPED_LT:
+                                // "<script" followed by whitespace, '/' or '>' starts the double escaped state
+                                if (openIndex < 6) {
+                                    if (Character.toLowerCase(c) == "script".charAt(openIndex)) {
+                                        openIndex++;
+                                    }
+                                    else {
+                                        state = ScanScriptState.ESCAPED;
+                                        reconsume = true;
+                                    }
+                                }
+                                else if (isEndTagNameTerminator(c)) {
+                                    state = ScanScriptState.DOUBLE_ESCAPED;
+                                }
+                                else {
+                                    state = ScanScriptState.ESCAPED;
+                                    reconsume = true;
+                                }
+                                break;
+                            case DOUBLE_ESCAPED:
+                                if (c == '>' && fScanScriptContent.endsWith("--")) {
                                     state = ScanScriptState.DATA;
+                                }
+                                else if (c == '<') {
+                                    closeIndex = 0;
+                                    state = ScanScriptState.DOUBLE_ESCAPED_LT;
+                                }
+                                break;
+                            case DOUBLE_ESCAPED_LT:
+                                // "</script" followed by whitespace, '/' or '>' ends the double escaped state
+                                if (closeIndex < 7) {
+                                    if (Character.toLowerCase(c) == "/script".charAt(closeIndex)) {
+                                        closeIndex++;
+                                    }
+                                    else {
+                                        state = ScanScriptState.DOUBLE_ESCAPED;
+                                        reconsume = true;
+                                    }
+                                }
+                                else if (isEndTagNameTerminator(c)) {
+                                    state = ScanScriptState.ESCAPED;
                                 }
                                 else {
                                     state = ScanScriptState.DOUBLE_ESCAPED;
+                                    reconsume = true;
                                 }
-                            }
+                                break;
+                            default:
+                                break;
                         }
-                        break;
-                    case DOUBLE_ESCAPED:
-                        if (c == '>' && fScanScriptContent.endsWith("--")) {
-                            state = ScanScriptState.DATA;
-                        }
-                        else if (c == '<') {
-                            state = ScanScriptState.DOUBLE_ESCAPED_LT;
-                        }
-                        break;
-                    case DOUBLE_ESCAPED_LT:
-                        if (closeIndex < 7) {
-                            if (Character.toLowerCase(c) == "/script".charAt(closeIndex)) {
-                                closeIndex++;
-                            }
-                            else if (c == '<') {
-                                closeIndex = 0;
-                            }
-                            else {
-                                state = ScanScriptState.DOUBLE_ESCAPED;
-                            }
-                        }
-                        else {
-                            if (c == '>') {
-                                state = ScanScriptState.ESCAPED;
-                            }
-                            else if (Character.isWhitespace(c)) {
-                                // skip white space
-                                // </script(\s)*>
-                                //         ^^^^^
-                            }
-                            else if (c == '<') {
-                                closeIndex = 0;
-                            }
-                            else {
-                                state = ScanScriptState.DOUBLE_ESCAPED;
-                            }
-                        }
-                        break;
                     }
+                    while (reconsume);
 
                     if (c == '\r' || c == '\n') {
                         final int newlines = fCurrentEntity.skipNewlines(c);
