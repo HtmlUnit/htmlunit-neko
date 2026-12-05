@@ -941,6 +941,11 @@ public class HTMLTagBalancer
             fSeenFramesetElement = true;
         }
         else if (elementCode == HTMLElements.BODY) {
+            // a <body> start tag inside a template is ignored (HTML spec, "in body" insertion mode)
+            if (fElementStack.isOpen(HTMLElements.TEMPLATE)) {
+                notifyDiscardedStartElement(elem, attrs, augs);
+                return;
+            }
             // create <head></head> if none was present
             if (!fSeenHeadElement) {
                 final QName head = createQName(fNamesElems == NAMES_UPPERCASE ? "HEAD" : "head");
@@ -1010,6 +1015,11 @@ public class HTMLTagBalancer
                         && fElementStack.data[fElementStack.length - 1].element.code == HTMLElements.TEMPLATE) {
                 // nothing, don't force/check parent for the direct template children
             }
+            else if ((preferedParent.code == HTMLElements.BODY || preferedParent.code == HTMLElements.HEAD)
+                        && fElementStack.isOpen(HTMLElements.TEMPLATE)) {
+                // nothing, the content of a template is parsed like the content of a body;
+                // without this a template inside <head> got a forced <body> inside it
+            }
             else if (!fSeenRootElement && !fDocumentFragment) {
                 final String pname = fNamesElems == NAMES_UPPERCASE
                                         ? preferedParent.name : preferedParent.lowercaseName;
@@ -1066,7 +1076,8 @@ public class HTMLTagBalancer
         if ((elementsLength > 1
                 && (fElementStack.peek().element.code == HTMLElements.SCRIPT))
                 || elementsLength > 2
-                && fElementStack.data[elementsLength - 2].element.code == HTMLElements.HEAD) {
+                && fElementStack.data[elementsLength - 2].element.code == HTMLElements.HEAD
+                && fElementStack.peek().element.code != HTMLElements.TEMPLATE) {
             final Info info = fElementStack.pop();
             if (documentHandler_ != null) {
                 callEndElement(info.qname, synthesizedAugs());
@@ -1411,6 +1422,12 @@ public class HTMLTagBalancer
         }
         else if (elementCode == HTMLElements.SVG) {
             fOpenedSvg = false;
+        }
+        else if (elementCode == HTMLElements.HEAD && !isForcedEndElement
+                    && fElementStack.isOpen(HTMLElements.TEMPLATE)) {
+            // </head> inside a template is ignored (HTML spec, "in template" insertion mode)
+            notifyDiscardedEndElement(element, augs);
+            return;
         }
         else if (elementCode == HTMLElements.HEAD && !isForcedEndElement) {
             // consume </head> first when <body> is reached to retrieve content lost between </head> and <body>

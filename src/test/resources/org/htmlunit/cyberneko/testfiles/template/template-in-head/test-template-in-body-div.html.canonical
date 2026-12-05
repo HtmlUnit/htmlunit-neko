@@ -1,0 +1,12 @@
+(html
+(head
+(template
+(div
+"a
+)div
+)template
+)head
+(body
+"b\n
+)body
+)html

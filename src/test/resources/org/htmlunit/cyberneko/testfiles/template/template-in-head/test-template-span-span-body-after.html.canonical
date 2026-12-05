@@ -1,0 +1,15 @@
+(html
+(head
+(template
+(span
+"a
+)span
+(span
+"b
+)span
+)template
+)head
+(body
+"c\n
+)body
+)html
