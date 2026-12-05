@@ -44,15 +44,17 @@ public class CanonicalDuplicateFileTest extends AbstractCanonicalTest {
         File candidate = new File(dataFile.getParentFile(), dataFile.getName() + ".canonical-sax-cust");
         assertNotSame(candidate, canonicalFile);
 
+        // the fallback of these is .canonical-dom if it exists, else .canonical;
+        // only a file with the same content as the fallback that is really used is obsolete
+        final File domFallback = canonicalDomFile.exists() ? canonicalDomFile : canonicalFile;
+
         // CanonicalDomFragmentTest
         candidate = new File(dataFile.getParentFile(), dataFile.getName() + ".canonical-frg");
-        assertNotSame(candidate, canonicalFile);
-        assertNotSame(candidate, canonicalDomFile);
+        assertNotSame(candidate, domFallback);
 
         // CanonicalDomHtmlDocumentTest
         candidate = new File(dataFile.getParentFile(), dataFile.getName() + ".canonical-domhtml");
-        assertNotSame(candidate, canonicalFile);
-        assertNotSame(candidate, canonicalDomFile);
+        assertNotSame(candidate, domFallback);
 
         // CanonicalDomTest
         candidate = new File(dataFile.getParentFile(), dataFile.getName() + ".canonical-dom");

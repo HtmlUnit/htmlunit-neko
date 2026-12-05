@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>neko fragment context check</title>
+<style>body{font:14px system-ui;margin:2em}td{font-family:monospace;padding:2px 8px;border-bottom:1px solid #ddd}.ok{color:#1a7f37}.bad{color:#c62828}</style>
+</head><body>
+<h1>Fragment parsing in a context element</h1>
+<p>Each row sets <code>innerHTML</code> of a context element and shows the browser's result next to the result expected from htmlunit-neko (with the fix).</p>
+<table id="t"><tr><th>context</th><th>input</th><th>browser</th><th>neko (expected)</th><th></th></tr></table>
+<script>
+const cases = [["script", null, "a</script>b<i>c</i>", "\"a</script>b<i>c</i>\""], ["script", null, "x</title><u>y</u>", "\"x</title><u>y</u>\""], ["script", null, "a&amp;b", "\"a&amp;b\""], ["script", null, "<!--c-->x</style>y", "\"<!--c-->x</style>y\""], ["style", null, "a</script>b<i>c</i>", "\"a</script>b<i>c</i>\""], ["style", null, "x</title><u>y</u>", "\"x</title><u>y</u>\""], ["style", null, "a&amp;b", "\"a&amp;b\""], ["style", null, "<!--c-->x</style>y", "\"<!--c-->x</style>y\""], ["title", null, "a</script>b<i>c</i>", "\"a</script>b<i>c</i>\""], ["title", null, "x</title><u>y</u>", "\"x</title><u>y</u>\""], ["title", null, "a&amp;b", "\"a&b\""], ["title", null, "<!--c-->x</style>y", "\"<!--c-->x</style>y\""], ["textarea", null, "a</script>b<i>c</i>", "\"a</script>b<i>c</i>\""], ["textarea", null, "x</title><u>y</u>", "\"x</title><u>y</u>\""], ["textarea", null, "a&amp;b", "\"a&b\""], ["textarea", null, "<!--c-->x</style>y", "\"<!--c-->x</style>y\""], ["xmp", null, "a</script>b<i>c</i>", "\"a</script>b<i>c</i>\""], ["xmp", null, "x</title><u>y</u>", "\"x</title><u>y</u>\""], ["xmp", null, "a&amp;b", "\"a&amp;b\""], ["xmp", null, "<!--c-->x</style>y", "\"<!--c-->x</style>y\""], ["plaintext", null, "a</script>b<i>c</i>", "\"a</script>b<i>c</i>\""], ["plaintext", null, "x</title><u>y</u>", "\"x</title><u>y</u>\""], ["plaintext", null, "a&amp;b", "\"a&amp;b\""], ["plaintext", null, "<!--c-->x</style>y", "\"<!--c-->x</style>y\""], ["p", null, "<p>x</p><li>y", "<p>\"x\"</p><li>\"y\"</li>"], ["li", null, "<p>x</p><li>y", "<p>\"x\"</p><li>\"y\"</li>"], ["title", "svg", "</title>X", "\"X\""], ["title", "svg", "a<b>x</b>", "\"a\"<b>\"x\"</b>"]];
+function ser(n) {
+  if (n.nodeType === 3) return '"' + n.nodeValue + '"';
+  if (n.nodeType === 8) return '<!--' + n.nodeValue + '-->';
+  if (n.nodeType !== 1) return '';
+  const name = n.localName;
+  return '<' + name + '>' + Array.from(n.childNodes).map(ser).join('') + '</' + name + '>';
+}
+const t = document.getElementById('t');
+for (const [ctx, ns, html, expected] of cases) {
+  let el;
+  if (ns === 'svg') { el = document.createElementNS('http://www.w3.org/2000/svg', ctx); document.createElementNS('http://www.w3.org/2000/svg', 'svg').appendChild(el); }
+  else el = document.createElement(ctx);
+  el.innerHTML = html;
+  const got = Array.from(el.childNodes).map(ser).join('');
+  const tr = t.insertRow();
+  for (const v of [(ns ? ns + ' ' : '') + ctx, html, got, expected]) tr.insertCell().textContent = v;
+  const c = tr.insertCell(); c.textContent = got === expected ? 'same' : 'differs'; c.className = got === expected ? 'ok' : 'bad';
+}
+</script>
+</body></html>

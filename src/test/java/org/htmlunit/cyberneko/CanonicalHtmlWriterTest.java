@@ -132,7 +132,7 @@ public class CanonicalHtmlWriterTest extends AbstractCanonicalTest {
                             }
                         }
                         else {
-                            parser.setProperty(id, value);
+                            parser.setProperty(id, settingValue(id, value));
                         }
                     }
                 }

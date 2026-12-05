@@ -187,7 +187,10 @@ public class CanonicalDomTest extends AbstractCanonicalTest {
                         */
                     }
                     else {
-                        parser.setProperty(id, value);
+                        // a document parser gets no fragment context
+                        if (!HTMLTagBalancer.FRAGMENT_CONTEXT_STACK.equals(id)) {
+                            parser.setProperty(id, settingValue(id, value));
+                        }
                     }
                 }
             }

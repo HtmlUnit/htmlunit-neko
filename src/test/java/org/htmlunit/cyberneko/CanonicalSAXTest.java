@@ -161,7 +161,7 @@ public class CanonicalSAXTest extends AbstractCanonicalTest {
                         parser.setFeature(id, "true".equals(value));
                     }
                     else {
-                        parser.setProperty(id, value);
+                        parser.setProperty(id, settingValue(id, value));
                     }
                 }
             }

@@ -147,8 +147,9 @@ public class FragmentContextStackTest {
 
     @Test
     public void fragmentScript() throws Exception {
+        // no end tag ends the context of a fragment, the whole input is text (as in browsers)
         GeneralTest.doTest("log('test </script>');", new String[] {"html", "body", "script"},
-                "\"log('test ');",
+                "\"log('test </script>');",
                 FEATURES);
     }
 

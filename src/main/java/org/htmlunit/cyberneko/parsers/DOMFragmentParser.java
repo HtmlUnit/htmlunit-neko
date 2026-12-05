@@ -83,6 +83,9 @@ public class DOMFragmentParser implements XMLDocumentHandler {
     /** Current node. */
     private Node currentNode_;
 
+    /** The fragment being filled by the current parse. */
+    private DocumentFragment fragment_;
+
     /** True if within a CDATA section. */
     private boolean inCDATASection_;
 
@@ -131,6 +134,7 @@ public class DOMFragmentParser implements XMLDocumentHandler {
     public void parse(final InputSource source, final DocumentFragment fragment)
         throws SAXException, IOException {
 
+        fragment_ = fragment;
         currentNode_ = fragment;
         document_ = fragment.getOwnerDocument();
 
@@ -406,7 +410,11 @@ public class DOMFragmentParser implements XMLDocumentHandler {
     @Override
     public void endElement(final QName element, final Augmentations augs)
         throws XNIException {
-        currentNode_ = currentNode_.getParentNode();
+        // the tag balancer may close an element of the fragment context stack (e.g. a <p> in
+        // a p context); these elements are not part of the fragment, stay at the fragment root
+        if (currentNode_ != fragment_) {
+            currentNode_ = currentNode_.getParentNode();
+        }
     }
 
     /** End document. */

@@ -476,6 +476,18 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
     /** if not empty this is the name of the tag, that requires the special scanner. */
     private String fFragmentSpecialScannerTag_;
 
+    /**
+     * True if the startDocument event still has to be sent before the first scan; used for fragments with
+     * a raw text context (script, style, title, textarea, ...) where the content scanner is not used.
+     */
+    private boolean fStartDocumentPending_;
+
+    /**
+     * True while a fragment with a raw text context is parsed. No end tag is appropriate then
+     * (no start tag was seen), so the whole input is text, as in browsers.
+     */
+    private boolean fFragmentRawText_;
+
     // scanners
 
     /** Content scanner. */
@@ -771,6 +783,8 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
         fDoctypeSysid = String.valueOf(xmlParserConfiguration.getProperty(DOCTYPE_SYSID));
         fReaderBufferSize = Integer.parseInt(String.valueOf(xmlParserConfiguration.getProperty(READER_BUFFER_SIZE)));
 
+        // the context may have changed since the last parse
+        fFragmentSpecialScannerTag_ = null;
         final QName[] fragmentContextStack = (QName[]) xmlParserConfiguration
                             .getProperty(HTMLTagBalancer.FRAGMENT_CONTEXT_STACK);
         if (fragmentContextStack != null) {
@@ -780,11 +794,39 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                 final String name = lastQname.getLocalpart();
                 final String nameLC = name.toLowerCase(Locale.ROOT);
                 final Element elem = htmlConfiguration_.getHtmlElements().getElementLC(nameLC, null);
-                if (elem != null && elem.isSpecial()) {
+                if (elem != null && elem.isSpecial() && !isForeignContext(fragmentContextStack)) {
                     fFragmentSpecialScannerTag_ = name;
                 }
             }
         }
+    }
+
+    /**
+     * Checks whether the last element of the fragment context stack is a foreign (svg or MathML) element.
+     * The content of a foreign {@code <title>} or {@code <style>} is not raw text.
+     *
+     * @param contextStack the fragment context stack, not empty
+     * @return {@code true} if the context element has a non html namespace, or the nearest svg or math
+     *         ancestor is not separated by an html integration point
+     */
+    private static boolean isForeignContext(final QName[] contextStack) {
+        final String uri = contextStack[contextStack.length - 1].getUri();
+        if (uri != null && !uri.isEmpty() && !"http://www.w3.org/1999/xhtml".equals(uri)) {
+            return true;
+        }
+        for (int i = contextStack.length - 2; i >= 0; i--) {
+            final String nameLC = contextStack[i].getLocalpart().toLowerCase(Locale.ROOT);
+            switch (nameLC) {
+                case "svg", "math" -> {
+                    return true;
+                }
+                case "foreignobject", "desc", "title", "annotation-xml", "mi", "mo", "mn", "ms", "mtext" -> {
+                    return false;
+                }
+                default -> { }
+            }
+        }
+        return false;
     }
 
     /** Sets a feature. */
@@ -922,6 +964,10 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
 
         // set scanner and state
         if (fFragmentSpecialScannerTag_ != null) {
+            // the content scanner sends startDocument in STATE_START_DOCUMENT;
+            // the raw text scanners have no such state, scanDocument() sends it
+            fStartDocumentPending_ = true;
+            fFragmentRawText_ = true;
             final String scannerTagLC = fFragmentSpecialScannerTag_.toLowerCase(Locale.ROOT);
             if ("script".equals(scannerTagLC)) {
                 setScanner(fScriptScanner);
@@ -936,6 +982,8 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
 
         }
         else {
+            fStartDocumentPending_ = false;
+            fFragmentRawText_ = false;
             setScanner(fContentScanner);
             setScannerState(STATE_START_DOCUMENT);
         }
@@ -956,6 +1004,10 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
      * @throws XNIException on error.
      */
     public boolean scanDocument(final boolean complete) throws XNIException, IOException {
+        if (fStartDocumentPending_) {
+            fStartDocumentPending_ = false;
+            startDocument();
+        }
         do {
             final int scan = fScanner.scan(complete);
             if (SCAN_FALSE == scan) {
@@ -965,6 +1017,28 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
         while (complete);
 
         return true;
+    }
+
+    /**
+     * Sends the startDocument event (and the inserted doctype, if configured).
+     */
+    private void startDocument() {
+        if (fElementCount >= fElementDepth) {
+            if (DEBUG_CALLBACKS) {
+                System.out.println("startDocument()");
+            }
+            fDocumentHandler.startDocument(this,
+                                            fIANAEncoding,
+                                            new NamespaceSupport(),
+                                            locationAugs(fCurrentEntity));
+        }
+        if (fInsertDoctype_) {
+            fDocumentHandler.doctypeDecl(
+                                NAMES_UPPERCASE == fNamesElems ? "HTML" : "html",
+                                fDoctypePubid,
+                                fDoctypeSysid,
+                                synthesizedAugs());
+        }
     }
 
     /**
@@ -2593,22 +2667,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                         break;
                     }
                     case STATE_START_DOCUMENT: {
-                        if (fElementCount >= fElementDepth) {
-                            if (DEBUG_CALLBACKS) {
-                                System.out.println("startDocument()");
-                            }
-                            fDocumentHandler.startDocument(HTMLScanner.this,
-                                                            fIANAEncoding,
-                                                            new NamespaceSupport(),
-                                                            locationAugs(fCurrentEntity));
-                        }
-                        if (fInsertDoctype_) {
-                            fDocumentHandler.doctypeDecl(
-                                                NAMES_UPPERCASE == fNamesElems ? "HTML" : "html",
-                                                fDoctypePubid,
-                                                fDoctypeSysid,
-                                                synthesizedAugs());
-                        }
+                        startDocument();
                         setScannerState(STATE_CONTENT);
                         break;
                     }
@@ -3725,7 +3784,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                         fBeginCharacterOffset = fCurrentEntity.getCharacterOffset();
                         final int c = fCurrentEntity.read();
                         if (c == -1) {
-                            if (fReportErrors_) {
+                            if (fReportErrors_ && !fFragmentRawText_) {
                                 fErrorReporter.reportError("HTML1007", null);
                             }
 
@@ -3762,7 +3821,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                         if (c == '/') {
                             // scan the name unchanged, it ends up in the text if this is not our end tag
                             final String ename = scanName(true, NAMES_NO_CHANGE);
-                            if (ename != null && ename.equalsIgnoreCase(fElementName)) {
+                            if (ename != null && !fFragmentRawText_ && ename.equalsIgnoreCase(fElementName)) {
                                 // an appropriate end tag: the name is followed by whitespace, '/' or '>'
                                 final int next = fCurrentEntity.read();
                                 if (isEndTagNameTerminator(next)) {
@@ -3944,6 +4003,9 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
          * (an appropriate end tag in script data).
          */
         private boolean isScriptEndTagAhead() throws IOException {
+            if (fFragmentRawText_) {
+                return false;
+            }
             fCurrentEntity.nextContent(fNextContent, 8);
             return fNextContent.length() >= 8
                     && fNextContent.startsWithLowerCase("/script")

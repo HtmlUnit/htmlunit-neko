@@ -28,6 +28,7 @@ import java.util.List;
 import java.util.stream.Stream;
 
 import org.htmlunit.cyberneko.util.TestUtils;
+import org.htmlunit.cyberneko.xerces.xni.QName;
 import org.htmlunit.cyberneko.xerces.dom.CDATASectionImpl;
 import org.htmlunit.cyberneko.xerces.dom.CommentImpl;
 import org.htmlunit.cyberneko.xerces.dom.CoreDocumentImpl;
@@ -76,6 +77,34 @@ public abstract class AbstractCanonicalTest {
         });
         Collections.sort(dataFiles);
         return dataFiles.stream().map(f -> Arguments.of(f));
+    }
+
+    /**
+     * Converts the value of a property from a {@code .settings} file. The fragment context stack is given
+     * as path of element names, e.g. {@code html/body/script}.
+     *
+     * @param id the property id
+     * @param value the value from the settings file
+     * @return the value to pass to {@code setProperty}
+     */
+    protected static Object settingValue(final String id, final String value) {
+        if (HTMLTagBalancer.FRAGMENT_CONTEXT_STACK.equals(id)) {
+            return contextStack(value);
+        }
+        return value;
+    }
+
+    /**
+     * @param path element names separated by {@code '/'}, e.g. {@code html/body/script}
+     * @return the fragment context stack
+     */
+    protected static QName[] contextStack(final String path) {
+        final String[] names = path.split("/");
+        final QName[] stack = new QName[names.length];
+        for (int i = 0; i < names.length; i++) {
+            stack[i] = new QName(null, names[i], names[i], null);
+        }
+        return stack;
     }
 
     protected static String getCanonical(final File infile) throws IOException {

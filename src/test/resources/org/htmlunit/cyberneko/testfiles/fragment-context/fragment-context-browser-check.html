@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>fragment-context: browser results</title>
+<style>body{font:14px system-ui;margin:2em}td,th{text-align:left;padding:3px 10px;border-bottom:1px solid #ddd}td{font-family:monospace}</style>
+</head><body>
+<h1>fragment-context test files: browser results</h1>
+<p>The files in this folder are parsed as fragments with the context from their <code>.settings</code> file. This page builds the same context element and sets <code>innerHTML</code>, so you can compare the browser result with <code>.canonical-frg</code>.</p>
+<table id="t"><tr><th>file</th><th>context</th><th>input</th><th>browser result</th></tr></table>
+<script>
+const cases = [["test-fragment-head-b.html", "html/head", "<b>x</b>"], ["test-fragment-li-p-li.html", "html/body/li", "<p>x</p><li>y"], ["test-fragment-math-mi-style.html", "html/body/math/mi/style", "a<b>x</b></style>z"], ["test-fragment-p-p-li.html", "html/body/p", "<p>x</p><li>y"], ["test-fragment-p-span-p-li.html", "html/body/p/span", "<p>x</p><li>y"], ["test-fragment-plaintext-comment-style-end-tag.html", "html/body/plaintext", "<!--c-->x</style>y"], ["test-fragment-plaintext-entity.html", "html/body/plaintext", "a&amp;b"], ["test-fragment-plaintext-script-end-tag.html", "html/body/plaintext", "a</script>b<i>c</i>"], ["test-fragment-plaintext-title-end-tag.html", "html/body/plaintext", "x</title><u>y</u>"], ["test-fragment-script-comment-style-end-tag.html", "html/body/script", "<!--c-->x</style>y"], ["test-fragment-script-entity.html", "html/body/script", "a&amp;b"], ["test-fragment-script-script-end-tag.html", "html/body/script", "a</script>b<i>c</i>"], ["test-fragment-script-title-end-tag.html", "html/body/script", "x</title><u>y</u>"], ["test-fragment-style-comment-style-end-tag.html", "html/body/style", "<!--c-->x</style>y"], ["test-fragment-style-entity.html", "html/body/style", "a&amp;b"], ["test-fragment-style-script-end-tag.html", "html/body/style", "a</script>b<i>c</i>"], ["test-fragment-style-title-end-tag.html", "html/body/style", "x</title><u>y</u>"], ["test-fragment-svg-foreignobject-title.html", "html/body/svg/foreignObject/title", "a<b>x</b>"], ["test-fragment-svg-style-markup.html", "html/body/svg/style", "a<b>x</b></style>z"], ["test-fragment-svg-title-end-tag.html", "html/body/svg/title", "</title>X"], ["test-fragment-svg-title-markup.html", "html/body/svg/title", "a<b>x</b>"], ["test-fragment-textarea-comment-style-end-tag.html", "html/body/textarea", "<!--c-->x</style>y"], ["test-fragment-textarea-entity.html", "html/body/textarea", "a&amp;b"], ["test-fragment-textarea-script-end-tag.html", "html/body/textarea", "a</script>b<i>c</i>"], ["test-fragment-textarea-title-end-tag.html", "html/body/textarea", "x</title><u>y</u>"], ["test-fragment-title-comment-style-end-tag.html", "html/head/title", "<!--c-->x</style>y"], ["test-fragment-title-entity.html", "html/head/title", "a&amp;b"], ["test-fragment-title-script-end-tag.html", "html/head/title", "a</script>b<i>c</i>"], ["test-fragment-title-title-end-tag.html", "html/head/title", "x</title><u>y</u>"], ["test-fragment-xmp-comment-style-end-tag.html", "html/body/xmp", "<!--c-->x</style>y"], ["test-fragment-xmp-entity.html", "html/body/xmp", "a&amp;b"], ["test-fragment-xmp-script-end-tag.html", "html/body/xmp", "a</script>b<i>c</i>"], ["test-fragment-xmp-title-end-tag.html", "html/body/xmp", "x</title><u>y</u>"]];
+const SVG = 'http://www.w3.org/2000/svg', MATH = 'http://www.w3.org/1998/Math/MathML';
+function contextElement(path) {
+  const names = path.split('/').slice(1);
+  let parent = names[0] === 'head' ? document.implementation.createHTMLDocument('').head : document.implementation.createHTMLDocument('').body;
+  let ns = null;
+  for (const name of names.slice(1)) {
+    if (name === 'svg') ns = SVG; else if (name === 'math') ns = MATH;
+    else if (ns === SVG && name === 'foreignObject') { const fo = parent.ownerDocument.createElementNS(SVG, name); parent.appendChild(fo); parent = fo; ns = null; continue; }
+    else if (ns === MATH && name === 'mi') { const mi = parent.ownerDocument.createElementNS(MATH, name); parent.appendChild(mi); parent = mi; ns = null; continue; }
+    const el = ns ? parent.ownerDocument.createElementNS(ns, name) : parent.ownerDocument.createElement(name);
+    parent.appendChild(el); parent = el;
+  }
+  return parent;
+}
+function ser(n) {
+  if (n.nodeType === 3) return '"' + n.nodeValue + '"';
+  if (n.nodeType === 8) return '<!--' + n.nodeValue + '-->';
+  if (n.nodeType !== 1) return '';
+  return '<' + n.localName + '>' + Array.from(n.childNodes).map(ser).join('') + '</' + n.localName + '>';
+}
+const t = document.getElementById('t');
+for (const [file, path, html] of cases) {
+  const el = contextElement(path);
+  el.innerHTML = html;
+  const tr = t.insertRow();
+  for (const v of [file, path, html, Array.from(el.childNodes).map(ser).join('')]) tr.insertCell().textContent = v;
+}
+</script>
+</body></html>

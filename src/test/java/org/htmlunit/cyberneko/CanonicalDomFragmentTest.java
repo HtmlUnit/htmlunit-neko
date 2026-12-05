@@ -34,6 +34,7 @@ import org.htmlunit.cyberneko.xerces.dom.DocumentFragmentImpl;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.opentest4j.AssertionFailedError;
+import org.xml.sax.InputSource;
 
 /**
  * This test generates canonical result using the <code>Writer</code> class
@@ -49,14 +50,25 @@ public class CanonicalDomFragmentTest extends AbstractCanonicalTest {
     @ParameterizedTest
     @MethodSource("testFiles")
     public void runTest(final File dataFile) throws Exception {
-        final String dataLines = getResult(dataFile, false);
+        final String dataLines = getResult(dataFile, false, false);
         test(dataFile, dataLines);
     }
 
     @ParameterizedTest
     @MethodSource("testFiles")
     public void runTestWithCachedElementsProvider(final File dataFile) throws Exception {
-        final String dataLines = getResult(dataFile, true);
+        final String dataLines = getResult(dataFile, true, false);
+        test(dataFile, dataLines);
+    }
+
+    /**
+     * A parser that was used before with other fragment contexts (a normal one and a raw text one)
+     * has to produce the same result as a new one.
+     */
+    @ParameterizedTest
+    @MethodSource("testFiles")
+    public void runTestWithReusedParser(final File dataFile) throws Exception {
+        final String dataLines = getResult(dataFile, false, true);
         test(dataFile, dataLines);
     }
 
@@ -105,7 +117,8 @@ public class CanonicalDomFragmentTest extends AbstractCanonicalTest {
         }
     }
 
-    private static String getResult(final File infile, final boolean cached) throws Exception {
+    private static String getResult(final File infile, final boolean cached, final boolean reused)
+            throws Exception {
         try (StringWriter out = new StringWriter()) {
             final DOMFragmentParser parser;
             if (cached) {
@@ -117,6 +130,14 @@ public class CanonicalDomFragmentTest extends AbstractCanonicalTest {
 
             final CoreDocumentImpl document = new CoreDocumentImpl();
             final DocumentFragmentImpl fragment = (DocumentFragmentImpl) document.createDocumentFragment();
+
+            if (reused) {
+                parser.setProperty(HTMLTagBalancer.FRAGMENT_CONTEXT_STACK, contextStack("html/body/div"));
+                parser.parse(new InputSource(new StringReader("<p>x<b>y")), document.createDocumentFragment());
+                parser.setProperty(HTMLTagBalancer.FRAGMENT_CONTEXT_STACK, contextStack("html/body/script"));
+                parser.parse(new InputSource(new StringReader("a</script><b>")), document.createDocumentFragment());
+                parser.setProperty(HTMLTagBalancer.FRAGMENT_CONTEXT_STACK, null);
+            }
 
             final String infilename = infile.toString();
             final File insettings = new File(infilename + ".settings");
@@ -152,7 +173,7 @@ public class CanonicalDomFragmentTest extends AbstractCanonicalTest {
                             */
                         }
                         else {
-                            parser.setProperty(id, value);
+                            parser.setProperty(id, settingValue(id, value));
                         }
                     }
                 }
