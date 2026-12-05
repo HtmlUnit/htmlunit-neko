@@ -3327,13 +3327,38 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
          * @throws IOException in case of io problems
          */
         protected int scanAttribute(final XMLAttributesImpl attributes, final boolean[] empty) throws IOException {
-            final boolean skippedSpaces = fCurrentEntity.skipSpaces();
+            boolean skippedSpaces = fCurrentEntity.skipSpaces();
 
             fBeginLineNumber = fCurrentEntity.getLineNumber();
             fBeginColumnNumber = fCurrentEntity.getColumnNumber();
             fBeginCharacterOffset = fCurrentEntity.getCharacterOffset();
 
             int c = fCurrentEntity.read();
+
+            // a '/' that is not part of "/>" is ignored and the next attribute is scanned
+            // (HTML spec, "self-closing start tag state": anything else is reconsumed in the
+            // "before attribute name state"); before, the rest of the tag was skipped and all
+            // following attributes were lost (e.g. <img src=x / onerror=...>)
+            while (c == '/') {
+                c = fCurrentEntity.read();
+                if (c == '>') {
+                    empty[0] = true;
+                    return SCAN_FALSE;
+                }
+                if (c == -1) {
+                    break;
+                }
+                if (fReportErrors_) {
+                    fErrorReporter.reportError("HTML1011", null);
+                }
+                fCurrentEntity.rewind();
+                skippedSpaces = fCurrentEntity.skipSpaces() || skippedSpaces;
+
+                fBeginLineNumber = fCurrentEntity.getLineNumber();
+                fBeginColumnNumber = fCurrentEntity.getColumnNumber();
+                fBeginCharacterOffset = fCurrentEntity.getCharacterOffset();
+                c = fCurrentEntity.read();
+            }
 
             // try to jump over that at once
             if (c <= '>') {
@@ -3345,16 +3370,6 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                 }
                 if (c == '>') {
                     return SCAN_FALSE;
-                }
-                if (c == '/') {
-                    if (fCurrentEntity.hasNext()) {
-                        c = fCurrentEntity.getNextChar();
-                        if (c == '>') {
-                            empty[0] = true;
-                            return SCAN_FALSE;
-                        }
-                        fCurrentEntity.rewind();
-                    }
                 }
 
                 // https://html.spec.whatwg.org/multipage/parsing.html
@@ -3381,7 +3396,9 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                     empty[0] = fCurrentEntity.skipMarkup(false);
                     return SCAN_FALSE;
                 }
-                aname = '=' + scanName(false, fNamesAttrs);
+                // "=" starts an attribute name (HTML spec, "before attribute name state")
+                final String rest = scanName(false, fNamesAttrs);
+                aname = rest == null ? "=" : '=' + rest;
             }
             if (fReportErrors_ && !skippedSpaces) {
                 fErrorReporter.reportError("HTML1013", new Object[] {aname});
@@ -3397,6 +3414,8 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
             if (c == '/') {
                 qName_.setValues(null, aname, aname, null);
                 attributes.addAttribute(qName_, "CDATA", "", true);
+                // the next call decides whether this is "/>" or a stray '/'
+                fCurrentEntity.rewind();
                 return SCAN_TRUE;
             }
             if (c == '>') {

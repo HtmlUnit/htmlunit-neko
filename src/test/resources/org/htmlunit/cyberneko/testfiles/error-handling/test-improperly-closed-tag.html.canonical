@@ -5,6 +5,7 @@
 (body
 (div
 [Err] HTML1016 Error parsing attribute name.
+[Err] HTML1011 Missing attribute name.
 [Err] HTML1013 Missing whitespace before attribute "span".
 (span
 A< 
