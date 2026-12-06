@@ -1,0 +1,87 @@
+/*
+ * Copyright (c) 2017-2026 Ronald Brill
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ * https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package org.htmlunit.cyberneko;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
+
+import org.htmlunit.cyberneko.html.dom.HTMLDocumentImpl;
+import org.htmlunit.cyberneko.parsers.DOMParser;
+import org.htmlunit.cyberneko.xerces.xni.parser.XMLInputSource;
+import org.junit.jupiter.api.Test;
+
+/**
+ * The encoding given with the {@link XMLInputSource} compared with a BOM and a {@code <meta>} charset.
+ * Documents with a BOM and without a given encoding are covered by the files in testfiles/meta/bom.
+ *
+ * @author Ronald Brill
+ */
+public class HTMLScannerEncodingTest {
+
+    private static final byte[] UTF8_BOM = {(byte) 0xEF, (byte) 0xBB, (byte) 0xBF};
+    private static final String TEXT = "ä€";
+
+    /** A BOM is certain and wins over the given encoding (HTML spec, encoding sniffing). */
+    @Test
+    public void bomWinsOverGivenEncoding() throws Exception {
+        final byte[] html = withUtf8Bom("<p>" + TEXT + "</p>");
+        assertEquals(TEXT, parse(html, "iso-8859-1", false));
+        assertEquals(TEXT, parse(html, "windows-1252", false));
+    }
+
+    /** A BOM is certain, neither the given encoding nor a {@code <meta>} charset changes it. */
+    @Test
+    public void bomWinsOverGivenEncodingAndMeta() throws Exception {
+        final byte[] html = withUtf8Bom("<meta charset='iso-8859-1'><p>" + TEXT + "</p>");
+        assertEquals(TEXT, parse(html, "iso-8859-1", false));
+        assertEquals(TEXT, parse(html, null, false));
+    }
+
+    /**
+     * Without a BOM the given encoding is tentative, a {@code <meta>} charset still changes it.
+     * HtmlUnit relies on this when its own sniffing was not certain.
+     */
+    @Test
+    public void givenEncodingIsTentative() throws Exception {
+        final byte[] html = ("<meta charset='iso-8859-1'><p>" + TEXT.charAt(0) + "</p>")
+                                .getBytes(StandardCharsets.ISO_8859_1);
+        assertEquals("ä", parse(html, "utf-8", false));
+    }
+
+    /** With ignore-specified-charset the given encoding is certain. */
+    @Test
+    public void givenEncodingIsCertainWithIgnoreSpecifiedCharset() throws Exception {
+        final byte[] html = ("<meta charset='iso-8859-1'><p>" + TEXT + "</p>").getBytes(StandardCharsets.UTF_8);
+        assertEquals(TEXT, parse(html, "utf-8", true));
+    }
+
+    private static byte[] withUtf8Bom(final String html) {
+        final byte[] content = html.getBytes(StandardCharsets.UTF_8);
+        final byte[] bytes = new byte[UTF8_BOM.length + content.length];
+        System.arraycopy(UTF8_BOM, 0, bytes, 0, UTF8_BOM.length);
+        System.arraycopy(content, 0, bytes, UTF8_BOM.length, content.length);
+        return bytes;
+    }
+
+    private static String parse(final byte[] html, final String encoding, final boolean ignoreSpecifiedCharset)
+            throws Exception {
+        final DOMParser parser = new DOMParser(HTMLDocumentImpl.class);
+        parser.setFeature(HTMLScanner.IGNORE_SPECIFIED_CHARSET, ignoreSpecifiedCharset);
+        parser.parse(new XMLInputSource(null, "test", null, new ByteArrayInputStream(html), encoding));
+        return parser.getDocument().getElementsByTagName("p").item(0).getTextContent();
+    }
+}

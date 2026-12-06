@@ -928,7 +928,12 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
             // always call detectBomEncoding() to skip bom in case
             // we got an input stream with bom and an encoding
             fByteStream.detectBomEncoding(encodings);
-            if (encoding != null) {
+
+            // a BOM is certain and wins over the given encoding (HTML spec, encoding sniffing);
+            // without a BOM the given encoding is tentative: a <meta> charset may still change it
+            // (use the ignore-specified-charset feature to make it certain)
+            final boolean bom = encodings[0] != null;
+            if (encoding != null && !bom) {
                 encodings[0] = encoding;
                 encodings[1] = null;
             }
@@ -958,6 +963,12 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
             }
             else {
                 reader = new InputStreamReader(fByteStream, fJavaEncoding);
+            }
+
+            if (bom) {
+                // nothing (<meta>, xml declaration) can change the encoding, no need to record for a playback
+                fByteStream.clear();
+                fByteStream = null;
             }
         }
         fCurrentEntity = new CurrentEntity(reader, fReaderBufferSize, fIANAEncoding,
