@@ -27,6 +27,7 @@ import java.util.Locale;
 
 import org.htmlunit.cyberneko.HTMLElements.Element;
 import org.htmlunit.cyberneko.io.PlaybackInputStream;
+import org.htmlunit.cyberneko.util.FastNameSet;
 import org.htmlunit.cyberneko.util.MiniStack;
 import org.htmlunit.cyberneko.xerces.util.EncodingTranslator;
 import org.htmlunit.cyberneko.xerces.util.NamespaceSupport;
@@ -2498,6 +2499,9 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
      */
     public class ContentScanner implements Scanner {
 
+        /** The attribute names of the current start tag, to find duplicates. */
+        private final FastNameSet attributeNames_ = new FastNameSet();
+
         /** A qualified name. */
         private final QName qName_ = new QName();
 
@@ -3210,10 +3214,26 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
             final int beginColumnNumber = fBeginColumnNumber;
             final int beginCharacterOffset = fBeginCharacterOffset;
 
-            int scanAttribute = scanAttribute(attributes_, empty);
-            while (SCAN_TRUE == scanAttribute) {
+            // a browser keeps the first of several attributes with the same name
+            attributeNames_.clear();
+            int checked = 0;
+            int scanAttribute;
+            do {
                 scanAttribute = scanAttribute(attributes_, empty);
+                final int count = attributes_.getLength();
+                if (count > checked) {
+                    // scanAttribute() sets qName_ to the name of the attribute it adds
+                    final String name = qName_.getRawname();
+                    if (!attributeNames_.add(name)) {
+                        if (fReportErrors_) {
+                            fErrorReporter.reportError("HTML1017", new Object[] {name});
+                        }
+                        attributes_.removeAttributeAt(count - 1);
+                    }
+                    checked = attributes_.getLength();
+                }
             }
+            while (SCAN_TRUE == scanAttribute);
 
             if (SCAN_EOF == scanAttribute) {
                 return SCAN_EOF;
