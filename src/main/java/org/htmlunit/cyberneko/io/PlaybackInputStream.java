@@ -17,6 +17,7 @@ package org.htmlunit.cyberneko.io;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.Arrays;
 import java.util.zip.InflaterInputStream;
 
 /**
@@ -55,6 +56,15 @@ public final class PlaybackInputStream extends InputStream {
         }
     }
 
+    /**
+     * The default maximum number of bytes that are recorded for a playback, see
+     * {@link #PlaybackInputStream(InputStream, int)}.
+     */
+    public static final int DEFAULT_MAX_PLAYBACK_BYTES = 64 * 1024;
+
+    /** The initial size of the buffer. */
+    private static final int INITIAL_BUFFER_SIZE = 8192;
+
     /** Set to true to debug playback. */
     private static final boolean DEBUG_PLAYBACK = false;
 
@@ -67,7 +77,13 @@ public final class PlaybackInputStream extends InputStream {
     // buffer info
 
     /** Byte buffer. */
-    private byte[] byteBuffer_ = new byte[8192];
+    private byte[] byteBuffer_;
+
+    /** The maximum number of bytes recorded; when more are read, the recording stops. */
+    private final int maxPlaybackBytes_;
+
+    /** True while the BOM is detected; these bytes are always recorded (pushback). */
+    private boolean detecting_;
 
     /** Offset into byte buffer during playback. */
     private int byteOffset_ = 0;
@@ -90,7 +106,22 @@ public final class PlaybackInputStream extends InputStream {
      * @param inputStream the stream to read from
      */
     public PlaybackInputStream(final InputStream inputStream) {
+        this(inputStream, DEFAULT_MAX_PLAYBACK_BYTES);
+    }
+
+    /**
+     * Creates a playback stream that records at most the given number of bytes read from
+     * the given stream. When more bytes are read, the recording stops and the buffer is
+     * released; a playback is no longer possible then (see {@link #canPlayback()}). The
+     * buffer grows geometrically, so recording is linear in the number of bytes.
+     *
+     * @param inputStream the stream to read from
+     * @param maxPlaybackBytes the maximum number of bytes to record
+     */
+    public PlaybackInputStream(final InputStream inputStream, final int maxPlaybackBytes) {
         in_ = inputStream;
+        maxPlaybackBytes_ = Math.max(0, maxPlaybackBytes);
+        byteBuffer_ = new byte[Math.max(4, Math.min(INITIAL_BUFFER_SIZE, maxPlaybackBytes_))];
     }
 
     /**
@@ -114,6 +145,16 @@ public final class PlaybackInputStream extends InputStream {
             return;
         }
 
+        detecting_ = true;
+        try {
+            detectBom(encodings);
+        }
+        finally {
+            detecting_ = false;
+        }
+    }
+
+    private void detectBom(final String[] encodings) throws IOException {
         final int b1 = read();
         if (b1 == -1) {
             return;
@@ -161,6 +202,16 @@ public final class PlaybackInputStream extends InputStream {
         }
     }
 
+    /**
+     * Returns whether the recorded bytes can still be played back: the buffer was not
+     * cleared and the limit given to the constructor was not exceeded.
+     *
+     * @return true if {@link #playback()} replays the input from the beginning
+     */
+    public boolean canPlayback() {
+        return !cleared_;
+    }
+
     /** Playback buffer contents. */
     public void playback() {
         playback_ = true;
@@ -181,8 +232,13 @@ public final class PlaybackInputStream extends InputStream {
     public void clear() {
         if (!playback_) {
             cleared_ = true;
-            byteBuffer_ = null;
+            releaseBuffer();
         }
+    }
+
+    /** Releases the buffer; bytes still to be pushed back are kept. */
+    private void releaseBuffer() {
+        byteBuffer_ = pushbackOffset_ < pushbackLength_ ? Arrays.copyOf(byteBuffer_, pushbackLength_) : null;
     }
 
     /** Read a byte. */
@@ -191,12 +247,12 @@ public final class PlaybackInputStream extends InputStream {
         if (DEBUG_PLAYBACK) {
             System.out.println("(read");
         }
-        // this should be the normal state, hence we do that first
-        if (cleared_) {
-            return in_.read();
-        }
+        // bytes pushed back by the BOM detection are returned even after a clear()
         if (pushbackOffset_ < pushbackLength_) {
             return byteBuffer_[pushbackOffset_++] & 0xFF;
+        }
+        if (cleared_) {
+            return in_.read();
         }
         if (playback_) {
             final int c = byteBuffer_[byteOffset_++] & 0xFF;
@@ -210,12 +266,7 @@ public final class PlaybackInputStream extends InputStream {
             return c;
         }
         final int c = in_.read();
-        if (c != -1) {
-            if (byteLength_ == byteBuffer_.length) {
-                final byte[] newarray = new byte[byteLength_ + 1024];
-                System.arraycopy(byteBuffer_, 0, newarray, 0, byteLength_);
-                byteBuffer_ = newarray;
-            }
+        if (c != -1 && reserve(1)) {
             byteBuffer_[byteLength_++] = (byte) c;
         }
         if (DEBUG_PLAYBACK) {
@@ -236,10 +287,7 @@ public final class PlaybackInputStream extends InputStream {
         if (DEBUG_PLAYBACK) {
             System.out.println(")read(" + offset + ',' + length + ')');
         }
-        // this should be the normal state, hence we do that first
-        if (cleared_) {
-            return in_.read(array, offset, length);
-        }
+        // bytes pushed back by the BOM detection are returned even after a clear()
         if (pushbackOffset_ < pushbackLength_) {
             int count = pushbackLength_ - pushbackOffset_;
             if (count > length) {
@@ -248,6 +296,9 @@ public final class PlaybackInputStream extends InputStream {
             System.arraycopy(byteBuffer_, pushbackOffset_, array, offset, count);
             pushbackOffset_ += count;
             return count;
+        }
+        if (cleared_) {
+            return in_.read(array, offset, length);
         }
         if (playback_) {
             if (byteOffset_ + length > byteLength_) {
@@ -262,12 +313,7 @@ public final class PlaybackInputStream extends InputStream {
             return length;
         }
         final int count = in_.read(array, offset, length);
-        if (count != -1) {
-            if (byteLength_ + count > byteBuffer_.length) {
-                final byte[] newarray = new byte[byteLength_ + count + 512];
-                System.arraycopy(byteBuffer_, 0, newarray, 0, byteLength_);
-                byteBuffer_ = newarray;
-            }
+        if (count > 0 && reserve(count)) {
             System.arraycopy(array, offset, byteBuffer_, byteLength_, count);
             byteLength_ += count;
         }
@@ -275,5 +321,34 @@ public final class PlaybackInputStream extends InputStream {
             System.out.println(")read(" + offset + ',' + length + ") -> " + count);
         }
         return count;
+    }
+
+    /**
+     * Makes room for recording the given number of bytes. The buffer grows geometrically
+     * (a constant increment copies the whole buffer again and again, which is quadratic).
+     * If the bytes would exceed the limit, the recording stops: the buffer is released and
+     * a playback is no longer possible.
+     *
+     * @param count the number of bytes to record
+     * @return true if the bytes can be recorded
+     */
+    private boolean reserve(final int count) {
+        final int needed = byteLength_ + count;
+        if (!detecting_ && (needed > maxPlaybackBytes_ || needed < 0)) {
+            cleared_ = true;
+            releaseBuffer();
+            return false;
+        }
+        if (needed > byteBuffer_.length) {
+            int size = byteBuffer_.length * 2;
+            if (size < needed || size < 0) {
+                size = needed;
+            }
+            if (!detecting_ && size > maxPlaybackBytes_) {
+                size = maxPlaybackBytes_;
+            }
+            byteBuffer_ = Arrays.copyOf(byteBuffer_, size);
+        }
+        return true;
     }
 }

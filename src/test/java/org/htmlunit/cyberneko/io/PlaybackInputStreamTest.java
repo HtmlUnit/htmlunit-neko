@@ -15,10 +15,15 @@
  */
 package org.htmlunit.cyberneko.io;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.nio.charset.StandardCharsets;
 
 import org.junit.jupiter.api.Test;
 
@@ -359,5 +364,138 @@ public class PlaybackInputStreamTest {
             assertEquals(32, pbis.read());
             assertEquals(-1, pbis.read());
         }
+    }
+
+    /**
+     * @throws Exception if the test fails
+     */
+    @Test
+    public void limitStopsRecording() throws Exception {
+        final byte[] bytes = new byte[20];
+        for (int i = 0; i < bytes.length; i++) {
+            bytes[i] = (byte) (0x41 + i);
+        }
+
+        try (ByteArrayInputStream bais = new ByteArrayInputStream(bytes);
+                PlaybackInputStream pbis = new PlaybackInputStream(bais, 10)) {
+            pbis.detectBomEncoding(new String[2]);
+
+            // the first read returns the 2 bytes pushed back by the BOM detection
+            assertEquals(10, readFully(pbis, new byte[10]));
+            assertTrue(pbis.canPlayback());
+
+            // the 11th byte exceeds the limit, it is still returned
+            assertEquals(0x4B, pbis.read());
+            assertFalse(pbis.canPlayback());
+            assertEquals(9, readFully(pbis, new byte[100]));
+            assertEquals(-1, pbis.read());
+        }
+    }
+
+    /**
+     * @throws Exception if the test fails
+     */
+    @Test
+    public void playbackInsideLimit() throws Exception {
+        final byte[] bytes = "0123456789".getBytes(StandardCharsets.US_ASCII);
+
+        try (ByteArrayInputStream bais = new ByteArrayInputStream(bytes);
+                PlaybackInputStream pbis = new PlaybackInputStream(bais, 10)) {
+            pbis.detectBomEncoding(new String[2]);
+
+            final byte[] read = new byte[16];
+            assertEquals(10, readFully(pbis, read));
+            assertTrue(pbis.canPlayback());
+
+            pbis.playback();
+            assertEquals(10, readFully(pbis, read));
+            assertEquals("0123456789", new String(read, 0, 10, StandardCharsets.US_ASCII));
+        }
+    }
+
+    /**
+     * The bytes read for the BOM detection are pushed back even with a limit of 0.
+     * @throws Exception if the test fails
+     */
+    @Test
+    public void bomDetectionWithZeroLimit() throws Exception {
+        final byte[] bytes = new byte[] {(byte) 0xef, (byte) 0xbb, (byte) 0x41, (byte) 0x42};
+
+        try (ByteArrayInputStream bais = new ByteArrayInputStream(bytes);
+                PlaybackInputStream pbis = new PlaybackInputStream(bais, 0)) {
+            pbis.detectBomEncoding(new String[2]);
+
+            assertEquals(0xEF, pbis.read());
+            assertEquals(0xBB, pbis.read());
+            assertEquals(0x41, pbis.read());
+            assertEquals(0x42, pbis.read());
+            assertFalse(pbis.canPlayback());
+            assertEquals(-1, pbis.read());
+        }
+    }
+
+    /**
+     * A large input is recorded completely (the buffer grows) and played back unchanged.
+     * @throws Exception if the test fails
+     */
+    @Test
+    public void largeInputUnlimited() throws Exception {
+        final byte[] bytes = new byte[3_000_000];
+        for (int i = 0; i < bytes.length; i++) {
+            bytes[i] = (byte) i;
+        }
+
+        try (ByteArrayInputStream bais = new ByteArrayInputStream(bytes);
+                PlaybackInputStream pbis = new PlaybackInputStream(bais, Integer.MAX_VALUE)) {
+            pbis.detectBomEncoding(new String[2]);
+
+            final ByteArrayOutputStream out = new ByteArrayOutputStream();
+            final byte[] read = new byte[8192];
+            int count;
+            while ((count = pbis.read(read)) != -1) {
+                out.write(read, 0, count);
+            }
+            assertTrue(pbis.canPlayback());
+
+            pbis.playback();
+            out.reset();
+            while ((count = pbis.read(read)) != -1) {
+                out.write(read, 0, count);
+            }
+            assertArrayEquals(bytes, out.toByteArray());
+        }
+    }
+
+    /**
+     * A clear() right after the BOM detection keeps the bytes pushed back.
+     * @throws Exception if the test fails
+     */
+    @Test
+    public void clearKeepsPushback() throws Exception {
+        final byte[] bytes = "<?xml".getBytes(StandardCharsets.US_ASCII);
+
+        try (ByteArrayInputStream bais = new ByteArrayInputStream(bytes);
+                PlaybackInputStream pbis = new PlaybackInputStream(bais)) {
+            pbis.detectBomEncoding(new String[2]);
+            pbis.clear();
+            assertFalse(pbis.canPlayback());
+
+            final byte[] read = new byte[16];
+            assertEquals(5, readFully(pbis, read));
+            assertEquals("<?xml", new String(read, 0, 5, StandardCharsets.US_ASCII));
+        }
+    }
+
+    // reads until the array is full or the stream ends, returns the number of bytes read
+    private static int readFully(final PlaybackInputStream in, final byte[] array) throws Exception {
+        int total = 0;
+        while (total < array.length) {
+            final int count = in.read(array, total, array.length - total);
+            if (count == -1) {
+                break;
+            }
+            total += count;
+        }
+        return total;
     }
 }

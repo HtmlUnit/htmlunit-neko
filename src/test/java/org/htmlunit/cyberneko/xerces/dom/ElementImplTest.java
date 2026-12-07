@@ -23,7 +23,6 @@ import org.htmlunit.cyberneko.html.dom.HTMLDocumentImpl;
 import org.htmlunit.cyberneko.parsers.DOMParser;
 import org.htmlunit.cyberneko.xerces.xni.parser.XMLInputSource;
 import org.junit.jupiter.api.Test;
-import org.w3c.dom.Element;
 
 /**
  * Unit tests for {@link ElementImpl}.
@@ -42,10 +41,10 @@ public class ElementImplTest {
                 + "<div id='invalid' xml:base='a b'></div>"), null));
         final HTMLDocumentImpl doc = (HTMLDocumentImpl) parser.getDocument();
 
-        assertEquals("http://x.org/a/", ((Element) doc.getElementById("abs")).getBaseURI());
-        assertEquals("http://x.org/a/b/c.html", ((Element) doc.getElementById("rel")).getBaseURI());
-        assertEquals("http://x.org/d?q", ((Element) doc.getElementById("up")).getBaseURI());
-        assertNull(((Element) doc.getElementById("invalid")).getBaseURI());
+        assertEquals("http://x.org/a/", doc.getElementById("abs").getBaseURI());
+        assertEquals("http://x.org/a/b/c.html", doc.getElementById("rel").getBaseURI());
+        assertEquals("http://x.org/d?q", doc.getElementById("up").getBaseURI());
+        assertNull(doc.getElementById("invalid").getBaseURI());
     }
 
     @Test

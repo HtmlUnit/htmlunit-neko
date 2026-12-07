@@ -82,6 +82,7 @@ import org.htmlunit.cyberneko.xerces.xni.parser.XMLParserConfiguration;
  * <li>http://cyberneko.org/html/properties/doctype/pubid</li>
  * <li>http://cyberneko.org/html/properties/doctype/sysid</li>
  * <li>http://cyberneko.org/html/properties/reader-buffer-size</li>
+ * <li>http://cyberneko.org/html/properties/max-playback-bytes</li>
  * </ul>
  *
  * @see HTMLElements
@@ -274,6 +275,28 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
     /** Reader buffer size. */
     public static final String READER_BUFFER_SIZE = "http://cyberneko.org/html/properties/reader-buffer-size";
 
+    /**
+     * Name of the property holding the maximum number of bytes of a byte stream in which an
+     * encoding declaration ({@code <meta charset>}, {@code http-equiv="content-type"}, XML
+     * declaration) can still change the encoding. Integer, default
+     * {@value org.htmlunit.cyberneko.io.PlaybackInputStream#DEFAULT_MAX_PLAYBACK_BYTES}.
+     * <p>
+     * A byte stream is recorded from its beginning, so the document can be decoded again from
+     * the beginning when such a declaration changes the encoding. Like browsers, the scanner
+     * honors a declaration only inside the head, so the recording stops when the head is over
+     * (a {@code <body>} or body-level start tag, or text). This limit is a hard cap on top of
+     * that and bounds the memory used for a very long head; once more bytes have been read, the
+     * recording stops and a later declaration is ignored (reported as error HTML1018).
+     * Use {@link Integer#MAX_VALUE} to remove the limit.</p>
+     * <p>
+     * Nothing is recorded if the encoding is certain: a BOM was found or the feature
+     * {@link #IGNORE_SPECIFIED_CHARSET} is set.</p>
+     * <p>
+     * A char stream is never recorded: its characters are already decoded, so an encoding
+     * declaration cannot change anything and the limit does not apply.</p>
+     */
+    public static final String MAX_PLAYBACK_BYTES = "http://cyberneko.org/html/properties/max-playback-bytes";
+
     /** Recognized properties. */
     private static final String[] RECOGNIZED_PROPERTIES = {
         NAMES_ELEMS,
@@ -283,7 +306,8 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
         ENCODING_TRANSLATOR,
         DOCTYPE_PUBID,
         DOCTYPE_SYSID,
-        READER_BUFFER_SIZE};
+        READER_BUFFER_SIZE,
+        MAX_PLAYBACK_BYTES};
 
     /** Recognized properties defaults. */
     private static final Object[] RECOGNIZED_PROPERTIES_DEFAULTS = {
@@ -300,7 +324,8 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
          * to 2048 bytes or more.
          * Xerces org: (10 * 64) - 24
          */
-        (10 * 64) - 24};
+        (10 * 64) - 24,
+        PlaybackInputStream.DEFAULT_MAX_PLAYBACK_BYTES};
 
     // states
 
@@ -437,6 +462,9 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
     protected String fDoctypeSysid;
 
     private int fReaderBufferSize;
+
+    /** The maximum number of bytes recorded for a playback after an encoding change. */
+    private int fMaxPlaybackBytes_;
 
     // boundary locator information
 
@@ -787,6 +815,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
         fDoctypePubid = String.valueOf(xmlParserConfiguration.getProperty(DOCTYPE_PUBID));
         fDoctypeSysid = String.valueOf(xmlParserConfiguration.getProperty(DOCTYPE_SYSID));
         fReaderBufferSize = Integer.parseInt(String.valueOf(xmlParserConfiguration.getProperty(READER_BUFFER_SIZE)));
+        fMaxPlaybackBytes_ = Integer.parseInt(String.valueOf(xmlParserConfiguration.getProperty(MAX_PLAYBACK_BYTES)));
 
         // the context may have changed since the last parse
         fFragmentSpecialScannerTag_ = null;
@@ -886,6 +915,9 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
             case READER_BUFFER_SIZE:
                 fReaderBufferSize = Integer.parseInt(String.valueOf(value));
                 break;
+            case MAX_PLAYBACK_BYTES:
+                fMaxPlaybackBytes_ = Integer.parseInt(String.valueOf(value));
+                break;
         }
     }
 
@@ -928,7 +960,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
             }
 
             final String[] encodings = new String[2];
-            fByteStream = new PlaybackInputStream(inputStream);
+            fByteStream = new PlaybackInputStream(inputStream, fMaxPlaybackBytes_);
             // always call detectBomEncoding() to skip bom in case
             // we got an input stream with bom and an encoding
             fByteStream.detectBomEncoding(encodings);
@@ -969,7 +1001,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                 reader = new InputStreamReader(fByteStream, fJavaEncoding);
             }
 
-            if (bom) {
+            if (bom || fIgnoreSpecifiedCharset_) {
                 // nothing (<meta>, xml declaration) can change the encoding, no need to record for a playback
                 fByteStream.clear();
                 fByteStream = null;
@@ -1093,6 +1125,37 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
             }
         }
         return null;
+    }
+
+    /**
+     * Notes that the head of the document is over: a {@code <body>} or a body-level start tag,
+     * or text that is not whitespace. A {@code </head>} does not end it, a {@code <meta>} after
+     * it is still processed with the rules of the head (HTML spec, "after head" insertion
+     * mode). After the head a {@code <meta>} charset is ignored and the recording for a
+     * playback stops. (Browsers also honor a {@code <meta>} found by the prescan of the first
+     * 1024 bytes; replaying after body content has been reported would duplicate it, so the
+     * scanner does not. HtmlUnit does the prescan itself.)
+     */
+    private void endOfHead() {
+        if (fByteStream != null && fElementDepth == -1) {
+            fByteStream.clear();
+            fByteStream = null;
+        }
+    }
+
+    /**
+     * Returns whether the text consists of HTML whitespace only.
+     *
+     * @param text the text
+     * @return true if all characters are HTML whitespace
+     */
+    private static boolean isHtmlWhitespace(final XMLString text) {
+        for (int i = 0; i < text.length(); i++) {
+            if (!isHtmlWhitespace(text.charAt(i))) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**
@@ -2787,6 +2850,10 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
             }
 
             if (fStringBuffer.length() != 0) {
+                if (fByteStream != null && fElementDepth == -1 && !isHtmlWhitespace(fStringBuffer)) {
+                    // text that is not whitespace ends the head (HTML spec, "in head" insertion mode)
+                    endOfHead();
+                }
                 fDocumentHandler.characters(fStringBuffer, locationAugs(fCurrentEntity));
             }
         }
@@ -3270,8 +3337,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                         }
                     }
                     else if ("body".equals(enameLC)) {
-                        fByteStream.clear();
-                        fByteStream = null;
+                        endOfHead();
                     }
                     else {
                         final HTMLElements.Element element =
@@ -3280,8 +3346,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                                 || (element.parent != null
                                     && element.parent.length > 0
                                     && element.parent[0].code == HTMLElements.BODY)) {
-                            fByteStream.clear();
-                            fByteStream = null;
+                            endOfHead();
                         }
                     }
                 }
@@ -3329,6 +3394,15 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
          */
         private boolean changeEncoding(String charset) {
             if (charset == null || fByteStream == null) {
+                return false;
+            }
+            if (!fByteStream.canPlayback()) {
+                // more than MAX_PLAYBACK_BYTES were read, the beginning can't be decoded again
+                if (fReportErrors_) {
+                    fErrorReporter.reportError("HTML1018",
+                            new Object[] {charset.trim(), String.valueOf(fMaxPlaybackBytes_)});
+                }
+                fByteStream = null;
                 return false;
             }
             charset = charset.trim();
