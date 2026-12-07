@@ -325,16 +325,21 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
     /** Lowercase HTML names. */
     protected static final short NAMES_LOWERCASE = 2;
 
-    // scan return codes
+    // return codes of the scanXxx() helper methods (scanDoctype, scanLiteral, scanComment,
+    // scanCDATA, scanPI, scanStartElement, scanAttribute, ...); the results of
+    // Scanner.scan(boolean) are Scanner.MORE and Scanner.DONE
 
-    /** Scan return code: operation completed normally. */
-    private static final int SCAN_TRUE = 0;
+    /** Scan result: the construct was scanned completely. */
+    private static final int SCAN_OK = 0;
 
-    /** Scan return code: end of entity reached (EOF). */
+    /** Scan result: the end of the input was reached while scanning the construct. */
     private static final int SCAN_EOF = 1;
 
-    /** Scan return code: continue scanning (state transition). */
-    private static final int SCAN_FALSE = 2;
+    /**
+     * Scan result: there was nothing to scan; no quoted literal (scanLiteral), no
+     * element name (scanStartElement), the tag ends here (scanAttribute).
+     */
+    private static final int SCAN_NONE = 2;
 
     // debugging
 
@@ -623,7 +628,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
             do {
                 scan = fScanner.scan(false);
             }
-            while (SCAN_TRUE == scan);
+            while (Scanner.MORE == scan);
         }
         catch (final IOException e) {
             // ignore
@@ -1022,7 +1027,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
         }
         do {
             final int scan = fScanner.scan(complete);
-            if (SCAN_FALSE == scan) {
+            if (Scanner.DONE == scan) {
                 return false;
             }
         }
@@ -1267,7 +1272,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
 
     // scanning
 
-    // Scans a DOCTYPE
+    // Scans a DOCTYPE; returns SCAN_OK or SCAN_EOF (input ended inside the doctype).
     protected int scanDoctype() throws IOException {
         String root = null;
         String pubid = null;
@@ -1287,7 +1292,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                     if (SCAN_EOF == scanLiteral) {
                         return SCAN_EOF;
                     }
-                    if (SCAN_TRUE == scanLiteral) {
+                    if (SCAN_OK == scanLiteral) {
                         pubid = fScanLiteral.toString();
                     }
                     if (fCurrentEntity.skipSpaces()) {
@@ -1295,7 +1300,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                         if (SCAN_EOF == scanLiteral) {
                             return SCAN_EOF;
                         }
-                        if (SCAN_TRUE == scanLiteral) {
+                        if (SCAN_OK == scanLiteral) {
                             sysid = fScanLiteral.toString();
                         }
                     }
@@ -1306,7 +1311,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                     if (SCAN_EOF == scanLiteral) {
                         return SCAN_EOF;
                     }
-                    if (SCAN_TRUE == scanLiteral) {
+                    if (SCAN_OK == scanLiteral) {
                         sysid = fScanLiteral.toString();
                     }
                 }
@@ -1333,10 +1338,11 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
         }
         fDocumentHandler.doctypeDecl(root, pubid, sysid, locationAugs(fCurrentEntity));
 
-        return c == -1 ? SCAN_EOF : SCAN_TRUE;
+        return c == -1 ? SCAN_EOF : SCAN_OK;
     }
 
-    // Scans a quoted literal.
+    // Scans a quoted literal into fScanLiteral; returns SCAN_OK, SCAN_EOF (input ended inside
+    // the literal) or SCAN_NONE (no quote, nothing scanned).
     protected int scanLiteral() throws IOException {
         final int quote = fCurrentEntity.read();
 
@@ -1369,10 +1375,10 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                 }
                 return SCAN_EOF;
             }
-            return SCAN_TRUE;
+            return SCAN_OK;
         }
         fCurrentEntity.rewind();
-        return SCAN_FALSE;
+        return SCAN_NONE;
     }
 
     // Scan a name.
@@ -1538,8 +1544,17 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
         return name;
     }
 
-    // Scans an entity reference.
-    protected int scanEntityRef(final XMLString str, final XMLString plainValue, final boolean content)
+    /**
+     * Scans a character reference (the '&amp;' is already consumed). The scanned text,
+     * resolved or not, is in {@code str} afterwards; in content it is also sent to the
+     * document handler.
+     *
+     * @param str the buffer for the text of the reference
+     * @param plainValue if not null, the unresolved text is appended
+     * @param content true in content, false in an attribute value
+     * @throws IOException in case of io problems
+     */
+    protected void scanEntityRef(final XMLString str, final XMLString plainValue, final boolean content)
                         throws IOException {
         str.clearAndAppend('&');
 
@@ -1550,7 +1565,8 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
             if (plainValue != null) {
                 plainValue.append(str);
             }
-            return returnEntityRefString(str, content);
+            returnEntityRefString(str, content);
+            return;
         }
         str.append((char) nextChar);
 
@@ -1560,7 +1576,8 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                 plainValue.append('&');
             }
             str.clearAndAppend('&');
-            return returnEntityRefString(str, content);
+            returnEntityRefString(str, content);
+            return;
         }
 
         if ('#' == nextChar) {
@@ -1594,7 +1611,8 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                 }
                 str.clear().append(match);
             }
-            return returnEntityRefString(str, content);
+            returnEntityRefString(str, content);
+            return;
         }
 
         // we read regular entities such as &lt; here
@@ -1725,14 +1743,13 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
             str.clearAndAppend('&');
         }
 
-        return returnEntityRefString(str, content);
+        returnEntityRefString(str, content);
     }
 
-    private int returnEntityRefString(final XMLString str, final boolean content) {
+    private void returnEntityRefString(final XMLString str, final boolean content) {
         if (content && fElementCount >= fElementDepth) {
             fDocumentHandler.characters(str, locationAugs(fCurrentEntity));
         }
-        return -1;
     }
 
     /**
@@ -1855,6 +1872,12 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
      */
     public interface Scanner {
 
+        /** Result of {@link #scan(boolean)}: there is more to scan, call scan again. */
+        int MORE = 0;
+
+        /** Result of {@link #scan(boolean)}: the document is finished. */
+        int DONE = 2;
+
         /**
          * Scans part of the document. This interface allows scanning to be performed in
          * a pulling manner.
@@ -1862,7 +1885,8 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
          * @param complete True if the scanner should not return until scanning is
          *                 complete.
          *
-         * @return One of SCAN_TRUE, SCAN_EOF, or SCAN_FALSE indicating the scanning result.
+         * @return {@link #MORE} if there is more to scan, {@link #DONE} if the document
+         *         is finished
          *
          * @throws IOException Thrown if I/O error occurs.
          */
@@ -2625,7 +2649,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
 
                             final String ename;
                             final String enameLC;
-                            if (SCAN_TRUE == scanStartElement) {
+                            if (SCAN_OK == scanStartElement) {
                                 ename = scanStartElement_;
                                 enameLC = (fNamesElems == NAMES_LOWERCASE) ? ename : ename.toLowerCase(Locale.ROOT);
                             }
@@ -2645,7 +2669,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                                 if (!fAllowSelfclosingScript_) {
                                     setScanner(fScriptScanner);
                                     setScannerState(STATE_CONTENT);
-                                    return SCAN_TRUE;
+                                    return Scanner.MORE;
                                 }
                             }
                             else if (!fAllowSelfclosingIframe_ && "iframe".equals(enameLC)) {
@@ -2674,7 +2698,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                                 if (elem != null && elem.isSpecial()) {
                                     setScanner(fSpecialScanner.setElementName(ename, enameLC));
                                     setScannerState(STATE_CONTENT);
-                                    return SCAN_TRUE;
+                                    return Scanner.MORE;
                                 }
                             }
                         }
@@ -2693,7 +2717,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                             }
                             fDocumentHandler.endDocument(locationAugs(fCurrentEntity));
                         }
-                        return SCAN_FALSE;
+                        return Scanner.DONE;
                     }
                     default: {
                         throw new RuntimeException("unknown scanner state: " + fScannerState);
@@ -2701,11 +2725,11 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                 }
 
                 if (fScanner instanceof PlainTextScanner) {
-                    return SCAN_TRUE;
+                    return Scanner.MORE;
                 }
             }
             while (next || complete);
-            return SCAN_TRUE;
+            return Scanner.MORE;
         }
 
         private void eof() {
@@ -2837,7 +2861,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
             }
         }
 
-        // Scans a CDATA section
+        // Scans a CDATA section; returns SCAN_OK or SCAN_EOF (input ended inside the section).
         protected int scanCDATA() throws IOException {
             if (DEBUG_BUFFER) {
                 fCurrentEntity.debugBufferIfNeeded("(scanCDATA: ");
@@ -2881,7 +2905,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
             return scanCData;
         }
 
-        // Scans a comment
+        // Scans a comment; returns SCAN_OK or SCAN_EOF (input ended inside the comment).
         protected int scanComment() throws IOException {
             if (DEBUG_BUFFER) {
                 fCurrentEntity.debugBufferIfNeeded("(scanComment: ");
@@ -2902,7 +2926,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
             return scanComment;
         }
 
-        // Scans markup content.
+        // Scans comment content; returns SCAN_OK or SCAN_EOF (input ended inside the comment).
         protected int scanCommentContent(final XMLString buffer) throws IOException {
             int c;
             while (true) {
@@ -2992,10 +3016,10 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                 }
             }
 
-            return c == -1 ? SCAN_EOF : SCAN_TRUE;
+            return c == -1 ? SCAN_EOF : SCAN_OK;
         }
 
-        // Scans cdata content.
+        // Scans CDATA content; returns SCAN_OK or SCAN_EOF (input ended inside the section).
         protected int scanCDataContent(final XMLString xmlString) throws IOException {
             int c;
             while (true) {
@@ -3042,7 +3066,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                 }
                 else if (fCDATAEarlyClosing_ && c == '>') {
                     // don't add the ]] to the buffer
-                    return SCAN_FALSE;
+                    return SCAN_OK;
                 }
                 else if (c == '\n' || c == '\r') {
                     final int newlines = fCurrentEntity.skipNewlines(c);
@@ -3062,10 +3086,10 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                 fStringBuffer.append("]]");
             }
 
-            return c == -1 ? SCAN_EOF : SCAN_FALSE;
+            return c == -1 ? SCAN_EOF : SCAN_OK;
         }
 
-        // Scans a processing instruction.
+        // Scans a processing instruction; returns SCAN_OK or SCAN_EOF (input ended inside it).
         protected int scanPI() throws IOException {
             if (DEBUG_BUFFER) {
                 fCurrentEntity.debugBufferIfNeeded("(scanPI: ");
@@ -3135,7 +3159,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                         // invalid procession instruction, handle as comment
                         fStringBuffer.append(target);
                         fDocumentHandler.comment(fStringBuffer, locationAugs(fCurrentEntity));
-                        return SCAN_TRUE;
+                        return SCAN_OK;
                     }
                     else if (!fStringBuffer.appendCodePoint(c)) {
                         if (fReportErrors_) {
@@ -3145,7 +3169,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                 }
                 fDocumentHandler.processingInstruction(target, fStringBuffer, locationAugs(fCurrentEntity));
 
-                return c == -1 ? SCAN_EOF : SCAN_TRUE;
+                return c == -1 ? SCAN_EOF : SCAN_OK;
             }
 
             // scan xml/text declaration
@@ -3156,7 +3180,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
             int aindex = 0;
 
             int scanAttribute = scanAttribute(attributes_, fSingleBoolean);
-            while (SCAN_TRUE == scanAttribute) {
+            while (SCAN_OK == scanAttribute) {
                 // if we haven't scanned a value, remove the entry as values have special
                 // signification
                 if (attributes_.getValue(aindex).isEmpty()) {
@@ -3194,7 +3218,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                 fCurrentEntity.debugBufferIfNeeded(")scanPI: ");
             }
 
-            return SCAN_TRUE;
+            return SCAN_OK;
         }
 
         /**
@@ -3202,7 +3226,8 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
          *
          * @param empty Is used for a second return value to indicate whether the start
          *              element tag is empty (e.g. "/&gt;").
-         * @return One of SCAN_TRUE, SCAN_FALSE, or SCAN_EOF.
+         * @return SCAN_OK if a start tag was scanned, SCAN_NONE if there is no element name
+         *         (the '&lt;' is text), SCAN_EOF if the input ended inside the tag
          * @throws IOException in case of io problems
          */
         protected int scanStartElement(final boolean[] empty) throws IOException {
@@ -3216,7 +3241,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                     fStringBuffer.clearAndAppend('<');
                     fDocumentHandler.characters(fStringBuffer, null);
                 }
-                return SCAN_FALSE;
+                return SCAN_NONE;
             }
             if (attributes_.getLength() != 0) {
                 attributes_.removeAllAttributes();
@@ -3244,7 +3269,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                     checked = attributes_.getLength();
                 }
             }
-            while (SCAN_TRUE == scanAttribute);
+            while (SCAN_OK == scanAttribute);
 
             if (SCAN_EOF == scanAttribute) {
                 return SCAN_EOF;
@@ -3319,7 +3344,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                     fDocumentHandler.startElement(qName_, attributes_, locationAugs(fCurrentEntity));
                 }
             }
-            return SCAN_TRUE;
+            return SCAN_OK;
         }
 
         /**
@@ -3413,7 +3438,9 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
          * @param attributes The list of attributes.
          * @param empty      Is used for a second return value to indicate whether the
          *                   start element tag is empty (e.g. "/&gt;").
-         * @return success
+         * @return SCAN_OK if an attribute (or a stray '/') was scanned and more may follow,
+         *         SCAN_NONE if the tag ends here (an attribute right before the '&gt;' is
+         *         already added), SCAN_EOF if the input ended inside the tag
          * @throws IOException in case of io problems
          */
         protected int scanAttribute(final XMLAttributesImpl attributes, final boolean[] empty) throws IOException {
@@ -3433,7 +3460,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                 c = fCurrentEntity.read();
                 if (c == '>') {
                     empty[0] = true;
-                    return SCAN_FALSE;
+                    return SCAN_NONE;
                 }
                 if (c == -1) {
                     break;
@@ -3459,7 +3486,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                     return SCAN_EOF;
                 }
                 if (c == '>') {
-                    return SCAN_FALSE;
+                    return SCAN_NONE;
                 }
 
                 // https://html.spec.whatwg.org/multipage/parsing.html
@@ -3484,7 +3511,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                 if (!fCurrentEntity.hasNext() || '=' != fCurrentEntity.getNextChar()) {
                     fCurrentEntity.rewind();
                     empty[0] = fCurrentEntity.skipMarkup(false);
-                    return SCAN_FALSE;
+                    return SCAN_NONE;
                 }
                 // "=" starts an attribute name (HTML spec, "before attribute name state")
                 final String rest = scanName(false, fNamesAttrs);
@@ -3506,12 +3533,12 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                 attributes.addAttribute(qName_, "CDATA", "", true);
                 // the next call decides whether this is "/>" or a stray '/'
                 fCurrentEntity.rewind();
-                return SCAN_TRUE;
+                return SCAN_OK;
             }
             if (c == '>') {
                 qName_.setValues(null, aname, aname, null);
                 attributes.addAttribute(qName_, "CDATA", "", true);
-                return SCAN_FALSE;
+                return SCAN_NONE;
             }
             if (c == '=') {
                 fCurrentEntity.skipSpaces();
@@ -3553,7 +3580,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                         attributes.addAttribute(qName_, "CDATA", attribValue.toString(), true);
                     }
 
-                    return SCAN_TRUE;
+                    return SCAN_OK;
                 }
 
                 // no data?
@@ -3570,7 +3597,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                 if (c == '>') {
                     qName_.setValues(null, aname, aname, null);
                     attributes.addAttribute(qName_, "CDATA", "", true);
-                    return SCAN_FALSE;
+                    return SCAN_NONE;
                 }
 
                 fCurrentEntity.rewind();
@@ -3596,14 +3623,14 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                     attributes.addAttribute(qName_, "CDATA", attribValue.toString(), true);
                 }
 
-                return SCAN_TRUE;
+                return SCAN_OK;
             }
 
             qName_.setValues(null, aname, aname, null);
             attributes.addAttribute(qName_, "CDATA", "", true);
 
             fCurrentEntity.rewind();
-            return SCAN_TRUE;
+            return SCAN_OK;
         }
 
         protected int scanAttributeUnquotedValue(
@@ -3648,7 +3675,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                     }
                 }
             }
-            return SCAN_TRUE;
+            return SCAN_OK;
         }
 
         protected int scanAttributeQuotedValue(
@@ -3709,17 +3736,8 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                 }
                 else if (c == '&') {
                     isStart = false;
-                    final int ce = scanEntityRef(fStringBufferEntityRef, plainAttribValue, false);
-                    if (ce != -1) {
-                        if (!attribValue.appendCodePoint(ce)) {
-                            if (fReportErrors_) {
-                                fErrorReporter.reportError("HTML1005", new Object[] {"&#" + ce + ';'});
-                            }
-                        }
-                    }
-                    else {
-                        attribValue.append(fStringBufferEntityRef);
-                    }
+                    scanEntityRef(fStringBufferEntityRef, plainAttribValue, false);
+                    attribValue.append(fStringBufferEntityRef);
                     prevSpace = false;
                 }
                 else if (c == 0) {
@@ -3747,7 +3765,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                     break;
                 }
             }
-            return SCAN_TRUE;
+            return SCAN_OK;
         }
 
         // Scans an end element.
@@ -3827,7 +3845,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                                 fCurrentEntity = fCurrentEntityStack.pop();
                                 setScannerState(STATE_CONTENT);
                             }
-                            return SCAN_TRUE;
+                            return Scanner.MORE;
                         }
                         if (c == '<') {
                             setScannerState(STATE_MARKUP_BRACKET);
@@ -3871,7 +3889,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                                     }
                                     setScanner(fContentScanner);
                                     setScannerState(STATE_CONTENT);
-                                    return SCAN_TRUE;
+                                    return Scanner.MORE;
                                 }
                                 fCurrentEntity.rewind();
                             }
@@ -3897,7 +3915,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
             }
             while (complete);
 
-            return SCAN_TRUE;
+            return Scanner.MORE;
         }
 
         // Scan characters.
@@ -3967,7 +3985,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
         public int scan(final boolean complete) throws IOException {
             xmlString_.clear();
             scanCharacters(xmlString_, complete);
-            return SCAN_FALSE;
+            return Scanner.DONE;
         }
 
         private void scanCharacters(final XMLString buffer, final boolean complete) throws IOException {
@@ -4181,7 +4199,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
             setScanner(fContentScanner);
             setScannerState(STATE_CONTENT);
 
-            return SCAN_TRUE;
+            return Scanner.MORE;
         }
     }
 
