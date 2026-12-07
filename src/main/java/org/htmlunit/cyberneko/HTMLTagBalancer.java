@@ -1067,6 +1067,10 @@ public class HTMLTagBalancer
             }
         }
 
+        if (elementCode == HTMLElements.OPTION || elementCode == HTMLElements.OPTGROUP) {
+            closeForOptionOrOptgroup(elementCode);
+        }
+
         if (element.closes != null) {
             int length = fElementStack.length;
             // never look further down than MAX_CLOSE_SEARCH_DEPTH entries (DoS protection)
@@ -1078,19 +1082,6 @@ public class HTMLTagBalancer
                 // see https://svgwg.org/svg2-draft/struct.html#DescriptionAndTitleElements
                 if (inSvg && info.element.code == HTMLElements.TITLE) {
                     break;
-                }
-
-                // an option (or optgroup) closes an option of its own select only,
-                // never one outside of the select it is in
-                if (info.element.code == HTMLElements.SELECT
-                        && (elementCode == HTMLElements.OPTION || elementCode == HTMLElements.OPTGROUP)) {
-                    break;
-                }
-
-                // an optgroup closes an optgroup only inside of a select
-                if (elementCode == HTMLElements.OPTGROUP && info.element.code == HTMLElements.OPTGROUP
-                        && !fElementStack.isOpen(HTMLElements.SELECT)) {
-                    continue;
                 }
 
                 // does it close the element we're looking at?
@@ -1336,6 +1327,81 @@ public class HTMLTagBalancer
         // call handler
         if (documentHandler_ != null) {
             documentHandler_.characters(text, augs);
+        }
+    }
+
+    /**
+     * The HTML spec rules for an option or optgroup start tag (in body, with the customizable select
+     * changes): with a select in scope the implied end tags are generated (for an option except
+     * optgroup), otherwise only an option that is the current node is closed. Nothing deeper in the
+     * stack is closed, e.g. not an option outside of the current select or below a div.
+     *
+     * @param elementCode {@link HTMLElements#OPTION} or {@link HTMLElements#OPTGROUP}
+     */
+    private void closeForOptionOrOptgroup(final short elementCode) {
+        if (isSelectInScope()) {
+            while (fElementStack.length > 0) {
+                final short code = fElementStack.peek().element.code;
+                if (!hasImpliedEndTag(code)
+                        || (elementCode == HTMLElements.OPTION && code == HTMLElements.OPTGROUP)) {
+                    break;
+                }
+                popAndEnd();
+            }
+        }
+        else if (fElementStack.length > 0 && fElementStack.peek().element.code == HTMLElements.OPTION) {
+            popAndEnd();
+        }
+    }
+
+    /** Pops the current node and sends its (synthesized) end element. */
+    private void popAndEnd() {
+        if (fElementStack.length <= fragmentContextStackSize_) {
+            fragmentContextStackSize_--;
+        }
+        final Info info = fElementStack.pop();
+        if (documentHandler_ != null) {
+            callEndElement(info.qname, synthesizedAugs());
+        }
+    }
+
+    /**
+     * @return true if the stack has a select element in (default) scope (HTML spec); like the
+     *         closes search, never looks further down than {@code fMaxCloseSearchDepth_} entries
+     */
+    private boolean isSelectInScope() {
+        // O(1) for the common case: options outside of any select (e.g. datalist)
+        if (!fElementStack.isOpen(HTMLElements.SELECT)) {
+            return false;
+        }
+        final int stop = Math.max(0, fElementStack.length - fMaxCloseSearchDepth_);
+        for (int i = fElementStack.length - 1; i >= stop; i--) {
+            final short code = fElementStack.data[i].element.code;
+            if (code == HTMLElements.SELECT) {
+                return true;
+            }
+            switch (code) {
+                case HTMLElements.APPLET, HTMLElements.CAPTION, HTMLElements.HTML, HTMLElements.TABLE,
+                     HTMLElements.TD, HTMLElements.TH, HTMLElements.MARQUEE, HTMLElements.OBJECT,
+                     HTMLElements.TEMPLATE:
+                    return false;
+                default:
+            }
+        }
+        return false;
+    }
+
+    /**
+     * @return true for the elements closed by "generate implied end tags" (HTML spec)
+     */
+    private static boolean hasImpliedEndTag(final short code) {
+        switch (code) {
+            case HTMLElements.DD, HTMLElements.DT, HTMLElements.LI, HTMLElements.OPTGROUP,
+                 HTMLElements.OPTION, HTMLElements.P, HTMLElements.RB, HTMLElements.RP,
+                 HTMLElements.RT, HTMLElements.RTC:
+                return true;
+            default:
+                return false;
         }
     }
 

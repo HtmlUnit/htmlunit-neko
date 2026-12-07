@@ -395,9 +395,15 @@ public class HTMLElements implements HTMLElementsProvider {
             // OL - - (LI)+
             new Element(OL, "OL", Element.BLOCK | Element.HTML5_SPECIAL, BODY, new short[] {P, SVG}),
             // OPTGROUP - - (OPTION)+
-            new Element(OPTGROUP, "OPTGROUP", Element.INLINE, BODY, new short[]{OPTION, OPTGROUP}),
+            // no closes list: what an optgroup start tag closes depends on whether a select is in
+            // scope (then the implied end tags, e.g. an open option or optgroup; otherwise only an
+            // option that is the current node); see HTMLTagBalancer.closeForOptionOrOptgroup()
+            new Element(OPTGROUP, "OPTGROUP", Element.INLINE, BODY, null),
             // OPTION - O (#PCDATA)
-            new Element(OPTION, "OPTION", Element.INLINE, BODY, new short[]{OPTION}),
+            // no closes list: what an option start tag closes depends on whether a select is in
+            // scope (then the implied end tags except optgroup, e.g. an open option or p; otherwise
+            // only an option that is the current node); see HTMLTagBalancer.closeForOptionOrOptgroup()
+            new Element(OPTION, "OPTION", Element.INLINE, BODY, null),
 
             new Element(OUTPUT, "OUTPUT",  Element.CONTAINER, BODY, null),
         };
