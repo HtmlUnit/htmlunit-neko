@@ -288,9 +288,9 @@ public class HTMLConfiguration implements XMLParserConfiguration {
     @Override
     public void setDocumentHandler(final XMLDocumentHandler handler) {
         documentHandler_ = handler;
-        if (handler instanceof HTMLTagBalancingListener listener) {
-            tagBalancer_.setTagBalancingListener(listener);
-        }
+        // also clears the listener of a previous handler
+        tagBalancer_.setTagBalancingListener(
+                handler instanceof HTMLTagBalancingListener listener ? listener : null);
     }
 
     /**
@@ -395,16 +395,18 @@ public class HTMLConfiguration implements XMLParserConfiguration {
      */
     @Override
     public boolean parse(final boolean complete) throws XNIException, IOException {
+        // clean up when done, and also on any exception or error,
+        // e.g. a RuntimeException thrown by a document handler
+        boolean done = true;
         try {
             final boolean more = documentScanner_.scanDocument(complete);
-            if (!more) {
-                cleanup();
-            }
+            done = !more;
             return more;
         }
-        catch (final XNIException | IOException e) {
-            cleanup();
-            throw e;
+        finally {
+            if (done) {
+                cleanup();
+            }
         }
     }
 

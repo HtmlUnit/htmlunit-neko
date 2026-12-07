@@ -22,6 +22,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import org.htmlunit.cyberneko.filters.DefaultFilter;
 import org.htmlunit.cyberneko.xerces.parsers.AbstractSAXParser;
 import org.htmlunit.cyberneko.xerces.xni.Augmentations;
 import org.htmlunit.cyberneko.xerces.xni.QName;
@@ -88,6 +89,22 @@ public class HTMLTagBalancingListenerTest {
         assertEquals(Arrays.asList(expectedMessages).toString(), parser.getMessages().toString());
     }
 
+    /**
+     * A handler that is no listener replaces the listener of the previous handler.
+     * @throws Exception on error
+     */
+    @Test
+    public void listenerReplacedByHandler() throws Exception {
+        final TestParser parser = new TestParser();
+        final HTMLConfiguration config = parser.getConfiguration();
+        config.setDocumentHandler(new DefaultFilter());
+
+        final String string = "<body><body onload='alert(123)'></form>";
+        parser.parse(new XMLInputSource(null, "foo", null, new StringReader(string), null));
+
+        assertEquals("[]", parser.getMessages().toString());
+    }
+
     private static final class TestParser extends AbstractSAXParser implements HTMLTagBalancingListener {
         private final List<String> messages_ = new ArrayList<>();
 
@@ -117,6 +134,10 @@ public class HTMLTagBalancingListenerTest {
         public void endElement(final QName element, final Augmentations augs) throws XNIException {
             messages_.add("end " + element.getRawname());
             super.endElement(element, augs);
+        }
+
+        HTMLConfiguration getConfiguration() {
+            return (HTMLConfiguration) parserConfiguration_;
         }
 
         public List<String> getMessages() {
