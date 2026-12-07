@@ -1413,7 +1413,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
         final int length = fCurrentEntity.offset_ - offset;
         final String name = length > 0 ? new String(fCurrentEntity.buffer_, offset, length) : null;
         if (DEBUG_BUFFER) {
-            fCurrentEntity.debugBufferIfNeeded(")scanName: ", " -> \"" + name + '"');
+            fCurrentEntity.debugBufferIfNeeded(")scanTagName: ", " -> \"" + name + '"');
         }
         return name;
     }
