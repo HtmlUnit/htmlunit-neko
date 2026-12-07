@@ -107,13 +107,47 @@ public class Html5LibTestRunner {
 
             nodes_.add(element);
             stack_.add(element);
+
+            // html5lib writes the children of a template as children of its content
+            // document fragment: "content" one level below the template (after the
+            // attributes), the children one level below "content"
+            if ("template".equals(element.getValue()) && !isInForeignContent()) {
+                final TreeNode content = new TreeNode(TreeNode.NodeType.TEMPLATE_CONTENT, "content",
+                                                        getCurrentDepth());
+                nodes_.add(content);
+                stack_.add(content);
+            }
+        }
+
+        // the parser runs without namespaces; a template inside svg or math (and not inside
+        // an html integration point) is a foreign element without content fragment
+        private boolean isInForeignContent() {
+            // the template itself is on top of the stack
+            for (int i = stack_.size() - 2; i > 0; i--) {
+                final TreeNode node = stack_.get(i);
+                if (node.getType() != TreeNode.NodeType.ELEMENT) {
+                    continue;
+                }
+                switch (node.getValue()) {
+                    case "foreignObject", "foreignobject", "desc", "title", "annotation-xml":
+                        return false;
+                    case "svg", "math":
+                        return true;
+                    default:
+                }
+            }
+            return false;
         }
 
         @Override
         public void endElement(String uri, String localName, String qName) throws SAXException {
             flushText();
             if (!stack_.isEmpty() && stack_.size() > 1) { // Don't remove document root
-                stack_.remove(stack_.size() - 1);
+                final TreeNode node = stack_.remove(stack_.size() - 1);
+                // the content fragment of a template ends with the template
+                if (node.getType() == TreeNode.NodeType.TEMPLATE_CONTENT && stack_.size() > 1) {
+                    stack_.remove(stack_.size() - 1);
+                }
             }
         }
 
@@ -238,7 +272,9 @@ public class Html5LibTestRunner {
      */
     public static class TreeNode {
         public enum NodeType {
-            DOCUMENT, DOCTYPE, COMMENT, ELEMENT, TEXT
+            DOCUMENT, DOCTYPE, COMMENT, ELEMENT, TEXT,
+            /** The content document fragment of a template, a child of the template element. */
+            TEMPLATE_CONTENT
         }
 
         private NodeType type_;
@@ -303,6 +339,10 @@ public class Html5LibTestRunner {
 
                 case TEXT:
                     lines.add(formatLine("\"" + value_ + "\""));
+                    break;
+
+                case TEMPLATE_CONTENT:
+                    lines.add(formatLine("content"));
                     break;
             }
 
