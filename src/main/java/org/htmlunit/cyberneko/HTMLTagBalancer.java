@@ -295,9 +295,6 @@ public class HTMLTagBalancer
     /** Document fragment balancing only. */
     protected boolean fDocumentFragment;
 
-    /** Template document fragment balancing only. */
-    protected boolean fTemplateFragment;
-
     /** Ignore outside content. */
     protected boolean fIgnoreOutsideContent;
 
@@ -368,19 +365,14 @@ public class HTMLTagBalancer
     private boolean fSeenCharacters;
 
     /**
-     * True if a form is in the stack (allow to discard opening of nested forms).
+     * The "form element pointer" of the HTML spec: true from a form start tag until the form end tag,
+     * also if the form element was closed implicitly before; then a later nested form start tag is
+     * ignored, as in browsers. Not used inside a template.
+     * <p>
+     * Whether svg, select or template elements are open is not tracked with flags but taken from
+     * the element stack ({@code fElementStack.isOpen(...)}), which is right for nested elements too.
      */
     protected boolean fOpenedForm;
-
-    /**
-     * True if a svg is in the stack (no parent checking takes place).
-     */
-    protected boolean fOpenedSvg;
-
-    /**
-     * True if a select is in the stack.
-     */
-    protected boolean fOpenedSelect;
 
     // temp vars
 
@@ -505,11 +497,8 @@ public class HTMLTagBalancer
         fSeenBodyElementEnd = false;
         fSeenFramesetElement = false;
         fSeenCharacters = false;
-        fTemplateFragment = false;
 
         fOpenedForm = false;
-        fOpenedSelect = false;
-        fOpenedSvg = false;
 
         fragmentContextStack_ = (QName[]) xmlParserConfiguration.getProperty(FRAGMENT_CONTEXT_STACK);
         if (fragmentContextStack_ != null) {
@@ -527,9 +516,8 @@ public class HTMLTagBalancer
                         fSeenHeadElement = true;
                         fSeenBodyElement = true;
                     }
+                    // svg, select and template of the context are on the element stack
                     case "form" -> fOpenedForm = true;
-                    case "select" -> fOpenedSelect = true;
-                    case "svg" -> fOpenedSvg = true;
                 }
             }
         }
@@ -873,17 +861,16 @@ public class HTMLTagBalancer
 
         reopenFormattingElements(null);
 
-        if (elementCode == HTMLElements.TEMPLATE) {
-            fTemplateFragment = true;
-        }
-
         // the creation of some elements like TABLE or SELECT can't be forced. Any others?
         if (isForcedCreation && (elementCode == HTMLElements.TABLE || elementCode == HTMLElements.SELECT)) {
             return; // don't accept creation
         }
 
         // ignore multiple html, head, body elements
-        if (fSeenRootElement && elementCode == HTMLElements.HTML && !fOpenedSvg) {
+        final boolean inSvg = fElementStack.isOpen(HTMLElements.SVG);
+        final boolean inTemplate = fElementStack.isOpen(HTMLElements.TEMPLATE);
+
+        if (fSeenRootElement && elementCode == HTMLElements.HTML && !inSvg) {
             notifyDiscardedStartElement(elem, attrs, augs);
             return;
         }
@@ -896,14 +883,13 @@ public class HTMLTagBalancer
             return;
         }
 
-        if (!fTemplateFragment && fOpenedSelect) {
-            if (elementCode == HTMLElements.SELECT) {
-                final QName head = createQName(fNamesElems == NAMES_UPPERCASE ? "SELECT" : "select");
-                endElement(head, synthesizedAugs());
+        // a select start tag inside a select closes it and is ignored (HTML spec, "in select" insertion mode)
+        if (elementCode == HTMLElements.SELECT && !inTemplate && fElementStack.isOpen(HTMLElements.SELECT)) {
+            final QName select = createQName(fNamesElems == NAMES_UPPERCASE ? "SELECT" : "select");
+            endElement(select, synthesizedAugs());
 
-                notifyDiscardedStartElement(elem, attrs, augs);
-                return;
-            }
+            notifyDiscardedStartElement(elem, attrs, augs);
+            return;
         }
 
         if (elementCode == HTMLElements.HTML && !isForcedCreation) {
@@ -917,7 +903,7 @@ public class HTMLTagBalancer
             }
             fSeenHeadElement = true;
         }
-        else if (!fOpenedSvg && elementCode == HTMLElements.FRAMESET) {
+        else if (!inSvg && elementCode == HTMLElements.FRAMESET) {
             if (fSeenBodyElement && fSeenCharacters) {
                 notifyDiscardedStartElement(elem, attrs, augs);
                 return;
@@ -961,12 +947,15 @@ public class HTMLTagBalancer
             fSeenBodyElement = true;
         }
         else if (elementCode == HTMLElements.FORM) {
-            if (fOpenedForm) {
+            // inside a template forms are not limited (HTML spec, no form element pointer)
+            if (fOpenedForm && !inTemplate) {
                 notifyDiscardedStartElement(elem, attrs, augs);
                 return;
             }
 
-            fOpenedForm = true;
+            if (!inTemplate) {
+                fOpenedForm = true;
+            }
 
             // check if inside a table
             //    forms are only valid inside td/th/caption
@@ -977,13 +966,15 @@ public class HTMLTagBalancer
                     callEndElement(createQName(fNamesElems == NAMES_UPPERCASE ? "FORM" : "form"),
                                         synthesizedAugs());
                 }
-                fOpenedForm = false;
+                if (!inTemplate) {
+                    fOpenedForm = false;
+                }
                 return;
             }
         }
         else if (fSeenHeadElement
                     && !fSeenFramesetElement
-                    && !fOpenedSvg
+                    && !inSvg
                     && elementCode == HTMLElements.FRAME) {
             notifyDiscardedStartElement(elem, attrs, augs);
             return;
@@ -1002,7 +993,7 @@ public class HTMLTagBalancer
         }
 
         // check proper parent
-        if (element.parent != null && !fOpenedSvg) {
+        if (element.parent != null && !inSvg) {
             final HTMLElements.Element preferedParent = element.parent[0];
             if (fDocumentFragment
                     && !fSeenRealHtmlElement
@@ -1010,8 +1001,7 @@ public class HTMLTagBalancer
                 // nothing, don't force HEAD or BODY creation for a document fragment
                 // if there was no explicit head before
             }
-            else if (fTemplateFragment
-                        && fElementStack.length > 0
+            else if (fElementStack.length > 0
                         && fElementStack.data[fElementStack.length - 1].element.code == HTMLElements.TEMPLATE) {
                 // nothing, don't force/check parent for the direct template children
             }
@@ -1062,13 +1052,6 @@ public class HTMLTagBalancer
             }
         }
 
-        if (elementCode == HTMLElements.SVG) {
-            fOpenedSvg = true;
-        }
-        else if (!fTemplateFragment && elementCode == HTMLElements.SELECT) {
-            fOpenedSelect = true;
-        }
-
         // close previous elements
         // all elements close a <script>
         // in head, no element has children
@@ -1093,7 +1076,7 @@ public class HTMLTagBalancer
 
                 // html elements do not close the title element
                 // see https://svgwg.org/svg2-draft/struct.html#DescriptionAndTitleElements
-                if (fOpenedSvg && info.element.code == HTMLElements.TITLE) {
+                if (inSvg && info.element.code == HTMLElements.TITLE) {
                     break;
                 }
 
@@ -1343,6 +1326,13 @@ public class HTMLTagBalancer
         }
     }
 
+    /**
+     * @return true if a svg element is open (e.g. a {@code <title>} inside is not raw text)
+     */
+    boolean isSvgOpen() {
+        return fElementStack.isOpen(HTMLElements.SVG);
+    }
+
     /** End element. */
     @Override
     public void endElement(final QName element, final Augmentations augs) throws XNIException {
@@ -1364,14 +1354,9 @@ public class HTMLTagBalancer
             return;
         }
 
-        if (!fTemplateFragment && fOpenedSelect) {
-            if (elementCode == HTMLElements.SELECT) {
-                fOpenedSelect = false;
-            }
-        }
-
-        if (elementCode == HTMLElements.TEMPLATE) {
-            fTemplateFragment = false;
+        // the form element pointer is reset by any </form> outside of a template (HTML spec)
+        if (elementCode == HTMLElements.FORM && !fElementStack.isOpen(HTMLElements.TEMPLATE)) {
+            fOpenedForm = false;
         }
 
         // if we consider outside content, just buffer </body> and </html> to consider them at the very end
@@ -1416,12 +1401,6 @@ public class HTMLTagBalancer
                 notifyDiscardedEndElement(element, augs);
                 return;
             }
-        }
-        else if (elementCode == HTMLElements.FORM) {
-            fOpenedForm = false;
-        }
-        else if (elementCode == HTMLElements.SVG) {
-            fOpenedSvg = false;
         }
         else if (elementCode == HTMLElements.HEAD && !isForcedEndElement
                     && fElementStack.isOpen(HTMLElements.TEMPLATE)) {

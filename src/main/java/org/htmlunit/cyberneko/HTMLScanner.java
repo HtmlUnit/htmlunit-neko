@@ -2662,7 +2662,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                             }
                             // title inside svg
                             else if ("title".equals(enameLC)
-                                    && htmlConfiguration_.getTagBalancer().fOpenedSvg) {
+                                    && htmlConfiguration_.getTagBalancer().isSvgOpen()) {
                                 setScannerState(STATE_CONTENT);
                             }
                             else if (!selfClosed && "plaintext".equals(enameLC)) {
