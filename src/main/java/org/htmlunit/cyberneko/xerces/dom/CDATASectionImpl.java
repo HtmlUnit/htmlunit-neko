@@ -23,19 +23,19 @@ import org.w3c.dom.Node;
  * task of quoting XML fragments and other programmatic information in a
  * document's text without needing to escape these special characters. It's
  * primarily a convenience feature for those who are hand-editing XML.
- * <P>
- * CDATASection is an Extended DOM feature, and is not used in HTML contexts.
- * <P>
+ * <p>
+ * CDATASection is an Extended DOM feature, and is not used in HTML contexts.</p>
+ * <p>
  * Within the DOM, CDATASections are treated essentially as Text blocks. Their
  * distinct type is retained in order to allow us to properly recreate the XML
- * syntax when we write them out.
- * <P>
+ * syntax when we write them out.</p>
+ * <p>
  * Reminder: CDATA IS NOT A COMPLETELY GENERAL SOLUTION; it can't quote its own
  * end-of-block marking. If you need to write out a CDATA that contains the
  * ]]&gt; sequence, it's your responsibility to split that string over two
- * successive CDATAs at that time.
- * <P>
- * CDATA does not participate in Element.normalize() processing.
+ * successive CDATAs at that time.</p>
+ * <p>
+ * CDATA does not participate in Element.normalize() processing.</p>
  */
 public class CDATASectionImpl extends TextImpl implements CDATASection {
 

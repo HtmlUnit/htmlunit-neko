@@ -29,7 +29,12 @@ import org.w3c.dom.Node;
  */
 public class NameNodeListImpl extends DeepNodeListImpl {
 
-    /** Constructor. */
+    /**
+     * Constructor.
+     *
+     * @param rootNode the node whose descendants are searched
+     * @param tagName the value of the name attribute to match
+     */
     public NameNodeListImpl(final NodeImpl rootNode, final String tagName) {
         super(rootNode, tagName);
     }

@@ -18,6 +18,8 @@ package org.htmlunit.cyberneko.html.dom;
 import org.w3c.dom.html.HTMLQuoteElement;
 
 /**
+ * Implementation of the {@link org.w3c.dom.html.HTMLQuoteElement} interface.
+ *
  * @author <a href="mailto:arkin@exoffice.com">Assaf Arkin</a>
  * @see org.w3c.dom.html.HTMLQuoteElement
  * @see org.htmlunit.cyberneko.xerces.dom.ElementImpl
@@ -38,6 +40,7 @@ public class HTMLQuoteElementImpl extends HTMLElementImpl implements HTMLQuoteEl
      * Constructor requires owner document.
      *
      * @param owner The owner HTML document
+     * @param name The tag name of the element
      */
     public HTMLQuoteElementImpl(final HTMLDocumentImpl owner, final String name) {
         super(owner, name);

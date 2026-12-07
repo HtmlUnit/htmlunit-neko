@@ -20,6 +20,8 @@ import org.w3c.dom.Text;
 import org.w3c.dom.html.HTMLScriptElement;
 
 /**
+ * Implementation of the {@link org.w3c.dom.html.HTMLScriptElement} interface.
+ *
  * @author <a href="mailto:arkin@exoffice.com">Assaf Arkin</a>
  * @see org.w3c.dom.html.HTMLScriptElement
  * @see org.htmlunit.cyberneko.xerces.dom.ElementImpl
@@ -123,6 +125,7 @@ public class HTMLScriptElementImpl extends HTMLElementImpl implements HTMLScript
      * Constructor requires owner document.
      *
      * @param owner The owner HTML document
+     * @param name The tag name of the element
      */
     public HTMLScriptElementImpl(final HTMLDocumentImpl owner, final String name) {
         super(owner, name);

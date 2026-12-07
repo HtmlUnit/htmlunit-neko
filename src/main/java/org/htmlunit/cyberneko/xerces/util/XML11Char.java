@@ -26,8 +26,7 @@ import java.util.Arrays;
  * array and applying the appropriate mask flag (e.g. <code>MASK_VALID</code>),
  * yields the same results as calling the convenience methods. There is one
  * exception: check the comments for the <code>isValid</code> method for
- * details.
- * </p>
+ * details.</p>
  *
  * @author Glenn Marcy, IBM
  * @author Andy Clark, IBM

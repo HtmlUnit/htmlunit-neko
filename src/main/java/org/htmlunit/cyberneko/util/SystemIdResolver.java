@@ -26,7 +26,7 @@ import java.util.regex.Pattern;
  * The resolution follows <a href="https://www.rfc-editor.org/rfc/rfc3986#section-5.2">RFC 3986,
  * section 5.2</a>; {@link java.net.URI} is only used to check whether a string is a valid
  * (absolute) URI, because its {@code resolve} implements the older RFC 2396 (for example
- * {@code ?q} replaces the last path segment there).
+ * {@code ?q} replaces the last path segment there).</p>
  *
  * @author Ronald Brill
  */
@@ -87,7 +87,7 @@ public final class SystemIdResolver {
      * Fixes a platform dependent file name to URI form: the file separator becomes '/',
      * {@code C:blah} becomes {@code /C:blah}, {@code //blah} becomes {@code file://blah}.
      *
-     * @param str the string to fix
+     * @param fileName the string to fix
      * @return the fixed string
      */
     public static String fixURI(final String fileName) {

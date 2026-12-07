@@ -137,8 +137,7 @@ public class ErrorHandlerWrapper implements XMLErrorHandler {
      * {@code XNIException} from this method. This exception can either be the
      * same exception that is passed as a parameter to the method or a new XNI
      * exception object. If the registered error handler fails to throw an
-     * exception, the continuing operation of the parser is undetermined.
-     * </p>
+     * exception, the continuing operation of the parser is undetermined.</p>
      *
      * @param domain    the domain of the fatal error. The domain can be any string
      *                  but is suggested to be a valid URI. The domain can be used
@@ -202,8 +201,7 @@ public class ErrorHandlerWrapper implements XMLErrorHandler {
      * Creates an {@link XNIException} from a {@link SAXException}.
      * <p>
      * <strong>Note:</strong> Care should be taken <em>not</em> to call this with a
-     * {@link SAXParseException}; doing so will lose location information.
-     * </p>
+     * {@link SAXParseException}; doing so will lose location information.</p>
      *
      * @param exception the SAX exception
      * @return the corresponding XNI exception

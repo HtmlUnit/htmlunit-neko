@@ -20,8 +20,7 @@ package org.htmlunit.cyberneko.xerces.xni;
  * <p>
  * <strong>Note:</strong> By extending {@link RuntimeException}, XNI handlers
  * and components are not required to catch XNI exceptions explicitly, but
- * may choose to do so if desired.
- * </p>
+ * may choose to do so if desired.</p>
  *
  * @author Andy Clark, IBM
  * @author Ronald Brill

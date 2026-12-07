@@ -42,14 +42,14 @@ import org.w3c.dom.html.HTMLTableSectionElement;
  * insert/remove operations. Instead, the collection has been implemented using
  * three traversing functions. As a result, operations on large documents will
  * result in traversal of the entire document tree and consume a considerable
- * amount of time.
+ * amount of time.</p>
  * <p>
  * Note that synchronization on the traversed document cannot be achieved.
  * The document itself cannot be locked, and locking each traversed node is
  * likely to lead to a dead lock condition. Therefore, there is a chance of the
  * document being changed as results are fetched; in all likelihood, the results
- * might be out dated, but not erroneous.
- * <p>
+ * might be out dated, but not erroneous.</p>
+ *
  *
  * @author <a href="mailto:arkin@exoffice.com">Assaf Arkin</a>
  * @see org.w3c.dom.html.HTMLCollection
@@ -242,7 +242,7 @@ class HTMLCollectionImpl implements HTMLCollection {
      * the element (if one was found) and the new index which is decremeneted
      * for any like element found. Since integers are only passed by value,
      * this function makes use of a separate class ({@link CollectionIndex})
-     * to hold that index.
+     * to hold that index.</p>
      *
      * @param topLevel Top level element from which to scan
      * @param index The index of the item to retreive
@@ -419,7 +419,7 @@ class HTMLCollectionImpl implements HTMLCollection {
  * passed by value, this class servers to pass the index into each recursion
  * by reference. It encompasses all the operations that need be performed on
  * the index, although direct access is possible.
- * <p>
+ *
  *
  * @see HTMLCollectionImpl#item(int)
  */

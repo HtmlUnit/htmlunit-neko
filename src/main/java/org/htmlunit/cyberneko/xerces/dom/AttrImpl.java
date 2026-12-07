@@ -26,34 +26,34 @@ import org.w3c.dom.TypeInfo;
  * Attribute represents an XML-style attribute of an Element. Typically, the
  * allowable values are controlled by its declaration in the Document Type
  * Definition (DTD) governing this kind of document.
- * <P>
+ * <p>
  * If the attribute has not been explicitly assigned a value, but has been
  * declared in the DTD, it will exist and have that default. Only if neither the
  * document nor the DTD specifies a value will the Attribute really be
  * considered absent and have no value; in that case, querying the attribute
- * will return null.
- * <P>
+ * will return null.</p>
+ * <p>
  * Attributes may have multiple children that contain their data. (XML allows
  * attributes to contain entity references, and tokenized attribute types such
  * as NMTOKENS may have a child for each token.) For convenience, the Attribute
  * object's getValue() method returns the string version of the attribute's
- * value.
- * <P>
+ * value.</p>
+ * <p>
  * Attributes are not children of the Elements they belong to, in the usual
  * sense, and have no valid Parent reference. However, the spec says they _do_
  * belong to a specific Element, and an INUSE exception is to be thrown if the
- * user attempts to explicitly share them between elements.
- * <P>
+ * user attempts to explicitly share them between elements.</p>
+ * <p>
  * Note that Elements do not permit attributes to appear to be shared (see the
- * INUSE exception), so this object's mutability is officially not an issue.
+ * INUSE exception), so this object's mutability is officially not an issue.</p>
  * <p>
  * Note: The ownerNode attribute is used to store the Element the Attr node is
  * associated with. Attr nodes do not have parent nodes. Besides, the
  * getOwnerElement() method can be used to get the element node this attribute
- * is associated with.
- * <P>
+ * is associated with.</p>
+ * <p>
  * AttrImpl does not support Namespaces. AttrNSImpl, which inherits from it,
- * does.
+ * does.</p>
  *
  * <p>
  * AttrImpl used to inherit from ParentNode. It now directly inherits from
@@ -69,12 +69,12 @@ import org.w3c.dom.TypeInfo;
  * to the first ChildNode. A flag tells which one it currently is. Note that
  * while we try to stick with the direct String as much as possible once we've
  * switched to a node there is no going back. This is because we have no way to
- * know whether the application keeps referring to the node we once returned.
+ * know whether the application keeps referring to the node we once returned.</p>
  * <p>
  * The gain in memory varies on the density of attributes in the document. But
  * in the tests I've run I've seen up to 12% of memory gain. And the good thing
  * is that it also leads to a slight gain in speed because we allocate fewer
- * objects! I mean, that's until we have to actually create the node...
+ * objects! I mean, that's until we have to actually create the node...</p>
  * <p>
  * To avoid too much duplicated code, I got rid of ParentNode and renamed
  * ChildAndParentNode, which I never really liked, to ParentNode for simplicity,
@@ -82,15 +82,14 @@ import org.w3c.dom.TypeInfo;
  * very few objects that are only a Parent. This is only true now because
  * AttrImpl now inherits directly from NodeImpl and has its own implementation
  * of the ParentNode's node behavior. So there is still some duplicated code
- * there.
+ * there.</p>
  * <p>
  * This class doesn't directly support mutation events, however, it notifies the
- * document when mutations are performed so that the document class do so.
+ * document when mutations are performed so that the document class do so.</p>
  *
  * <p>
  * <b>WARNING</b>: Some of the code here is partially duplicated in ParentNode,
- * be careful to keep these two classes in sync!
- * <p>
+ * be careful to keep these two classes in sync!</p>
  *
  * @see AttrNSImpl
  *
@@ -136,7 +135,9 @@ public class AttrImpl extends NodeImpl implements Attr, TypeInfo {
         name = newName;
     }
 
-    // create a real text node as child if we don't have one yet
+    /**
+     * Creates a real text node as child if we don't have one yet.
+     */
     protected void makeChildNode() {
         if (hasStringValue()) {
             if (value_ != null) {
@@ -390,13 +391,21 @@ public class AttrImpl extends NodeImpl implements Attr, TypeInfo {
         return (Element) (isOwned() ? ownerNode_ : null);
     }
 
-    // NON-DOM, for use by parser
+    /**
+     * NON-DOM, for use by the parser: sets whether the attribute was specified.
+     *
+     * @param arg true if the attribute was specified in the document
+     */
     public void setSpecified(final boolean arg) {
         isSpecified(arg);
 
     }
 
-    // NON-DOM: used by the parser
+    /**
+     * NON-DOM, for use by the parser: sets the attribute type.
+     *
+     * @param type the attribute type
+     */
     public void setType(final String type) {
         this.type = type;
     }
@@ -423,10 +432,10 @@ public class AttrImpl extends NodeImpl implements Attr, TypeInfo {
      * NodeLists are "live"; as children are added/removed the NodeList will
      * immediately reflect those changes. Also, the NodeList refers to the actual
      * nodes, so changes to those nodes made via the DOM tree will be reflected in
-     * the NodeList and vice versa.
+     * the NodeList and vice versa.</p>
      * <p>
      * In this implementation, Nodes implement the NodeList interface and provide
-     * their own getChildNodes() support. Other DOMs may solve this differently.
+     * their own getChildNodes() support. Other DOMs may solve this differently.</p>
      */
     @Override
     public NodeList getChildNodes() {
@@ -833,7 +842,7 @@ public class AttrImpl extends NodeImpl implements Attr, TypeInfo {
      * Introduced in DOM Level 3.
      * <p>
      * Checks if a type is derived from another by restriction. See:
-     * <a href="http://www.w3.org/TR/DOM-Level-3-Core/core.html#TypeInfo-isDerivedFrom">...</a>
+     * <a href="http://www.w3.org/TR/DOM-Level-3-Core/core.html#TypeInfo-isDerivedFrom">...</a></p>
      *
      * @param typeNamespaceArg The namspace of the ancestor type declaration
      * @param typeNameArg      The name of the ancestor type declaration
@@ -852,9 +861,9 @@ public class AttrImpl extends NodeImpl implements Attr, TypeInfo {
      * inserted child causes this node to be unnormalized, then this node is flagged
      * accordingly. The conditions for changing the normalized state are:
      * <ul>
-     * <li>The inserted child is a text node and one of its adjacent siblings is
+     * <li>The inserted child is a text node and one of its adjacent siblings is</li>
      * also a text node.
-     * <li>The inserted child is is itself unnormalized.
+     * <li>The inserted child is is itself unnormalized.</li>
      * </ul>
      *
      * @param insertedChild the child node that was inserted into this node
@@ -887,7 +896,7 @@ public class AttrImpl extends NodeImpl implements Attr, TypeInfo {
      * child causes this node to be unnormalized, then this node is flagged
      * accordingly. The conditions for changing the normalized state are:
      * <ul>
-     * <li>The removed child had two adjacent siblings that were text nodes.
+     * <li>The removed child had two adjacent siblings that were text nodes.</li>
      * </ul>
      *
      * @param previousSibling the previous sibling of the removed child, or

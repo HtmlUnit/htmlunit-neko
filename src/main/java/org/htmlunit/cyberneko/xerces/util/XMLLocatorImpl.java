@@ -29,6 +29,14 @@ public class XMLLocatorImpl implements XMLLocator {
     private final int lineNumber_;
     private final int columnNumber_;
 
+    /**
+     * Creates a locator for a fixed position.
+     *
+     * @param publicId the public identifier
+     * @param systemId the system identifier
+     * @param lineNumber the line number
+     * @param columnNumber the column number
+     */
     public XMLLocatorImpl(final String publicId, final String systemId,
             final int lineNumber, final int columnNumber) {
         publicId_ = publicId;

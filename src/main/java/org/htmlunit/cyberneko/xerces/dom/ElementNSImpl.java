@@ -21,11 +21,10 @@ import org.w3c.dom.DOMException;
 
 /**
  * ElementNSImpl inherits from ElementImpl and adds namespace support.
- * <P>
+ * <p>
  * The qualified name is the node name, and we store localName which is also
  * used in all queries. On the other hand we recompute the prefix when
- * necessary.
- * <p>
+ * necessary.</p>
  *
  * @author Elena litani, IBM
  * @author Neeraj Bajaj, Sun Microsystems
@@ -40,7 +39,14 @@ public class ElementNSImpl extends ElementImpl {
     /** DOM2: localName. */
     protected String localName;
 
-    // DOM2: Constructor for Namespace implementation.
+    /**
+     * DOM2: Constructor for Namespace implementation.
+     *
+     * @param ownerDocument the owner document
+     * @param namespaceURI the namespace URI, may be null
+     * @param qualifiedName the qualified name
+     * @throws DOMException if the name is not valid
+     */
     protected ElementNSImpl(final CoreDocumentImpl ownerDocument, final String namespaceURI, final String qualifiedName)
             throws DOMException {
         super(ownerDocument, qualifiedName);
@@ -105,7 +111,15 @@ public class ElementNSImpl extends ElementImpl {
         }
     }
 
-    // when local name is known
+    /**
+     * Constructor to be used when the local name is known.
+     *
+     * @param ownerDocument the owner document
+     * @param namespaceURI the namespace URI, may be null
+     * @param qualifiedName the qualified name
+     * @param localName the local name
+     * @throws DOMException if the name is not valid
+     */
     protected ElementNSImpl(final CoreDocumentImpl ownerDocument, final String namespaceURI,
                     final String qualifiedName, final String localName) throws DOMException {
         super(ownerDocument, qualifiedName);
@@ -126,15 +140,15 @@ public class ElementNSImpl extends ElementImpl {
      * {@inheritDoc}
      *
      * Introduced in DOM Level 2.
-     * <p>
+     *
      *
      * The namespace URI of this node, or null if it is unspecified.
-     * <p>
+     *
      *
      * This is not a computed value that is the result of a namespace lookup based
      * on an examination of the namespace declarations in scope. It is merely the
      * namespace URI given at creation time.
-     * <p>
+     *
      *
      * For nodes created with a DOM Level 1 method, such as createElement from the
      * Document interface, this is null.
@@ -148,10 +162,10 @@ public class ElementNSImpl extends ElementImpl {
      * {@inheritDoc}
      *
      * Introduced in DOM Level 2.
-     * <p>
+     *
      *
      * The namespace prefix of this node, or null if it is unspecified.
-     * <p>
+     *
      *
      * For nodes created with a DOM Level 1 method, such as createElement from the
      * Document interface, this is null.
@@ -166,12 +180,11 @@ public class ElementNSImpl extends ElementImpl {
      * {@inheritDoc}
      *
      * Introduced in DOM Level 2.
-     * <p>
+     *
      *
      * Note that setting this attribute changes the nodeName attribute, which holds
      * the qualified name, as well as the tagName and name attributes of the Element
      * and Attr interfaces, when applicable.
-     * <p>
      *
      * @param prefix The namespace prefix of this node, or null(empty string) if it
      *               is unspecified.
@@ -213,7 +226,7 @@ public class ElementNSImpl extends ElementImpl {
      * {@inheritDoc}
      *
      * Introduced in DOM Level 2.
-     * <p>
+     *
      *
      * Returns the local part of the qualified name of this node.
      */
@@ -233,6 +246,8 @@ public class ElementNSImpl extends ElementImpl {
     }
 
     /**
+     * Returns type name.
+     *
      * @return type name
      * @see org.w3c.dom.TypeInfo#getTypeName()
      */
@@ -242,6 +257,8 @@ public class ElementNSImpl extends ElementImpl {
     }
 
     /**
+     * Returns namespace tyoe.
+     *
      * @return namespace tyoe
      * @see org.w3c.dom.TypeInfo#getTypeNamespace()
      */
@@ -256,7 +273,7 @@ public class ElementNSImpl extends ElementImpl {
      * Introduced in DOM Level 2.
      * <p>
      * Checks if a type is derived from another by restriction. See:
-     * http://www.w3.org/TR/DOM-Level-3-Core/core.html#TypeInfo-isDerivedFrom
+     * http://www.w3.org/TR/DOM-Level-3-Core/core.html#TypeInfo-isDerivedFrom</p>
      *
      * @param typeNamespaceArg The namspace of the ancestor type declaration
      * @param typeNameArg      The name of the ancestor type declaration

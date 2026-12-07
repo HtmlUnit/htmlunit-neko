@@ -19,7 +19,6 @@ import java.util.ResourceBundle;
 
 /**
  * Used to format DOM error messages.
- * <p>
  *
  * @author Sandy Gao, IBM
  */

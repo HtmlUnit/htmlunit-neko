@@ -45,13 +45,13 @@ import org.htmlunit.cyberneko.xerces.xni.XNIException;
  * match the encoding of the output stream. Therefore, the character
  * encoding name used to construct the writer should be an official
  * <a href='http://www.iana.org/assignments/character-sets'>IANA</a>
- * encoding name and not a Java encoding name.
+ * encoding name and not a Java encoding name.</p>
  * <p>
  * <strong>Note:</strong>
  * The modified character set in the &lt;META&gt; tag is <em>not</em>
  * propagated to the next stage in the pipeline. The changed value is
  * only output to the stream; the original value is sent to the next
- * stage in the pipeline.
+ * stage in the pipeline.</p>
  *
  * @author Andy Clark
  * @author Ronald Brill
@@ -97,6 +97,7 @@ public class HTMLWriterFilter extends DefaultFilter {
      * @param outputStream The output stream to write to.
      * @param encoding The encoding to be used for the output. The encoding name
      *                 should be an official IANA encoding name.
+     * @throws UnsupportedEncodingException if the encoding is not supported
      */
     public HTMLWriterFilter(final OutputStream outputStream, final String encoding)
         throws UnsupportedEncodingException {
@@ -110,6 +111,7 @@ public class HTMLWriterFilter extends DefaultFilter {
      * @param writer The Java writer to write to.
      * @param encoding The encoding to be used for the output. The encoding name
      *                 should be an official IANA encoding name.
+     * @param htmlElements The element information used to decide which elements are empty.
      */
     public HTMLWriterFilter(final Writer writer, final String encoding, final HTMLElements htmlElements) {
         encoding_ = encoding;
@@ -199,8 +201,8 @@ public class HTMLWriterFilter extends DefaultFilter {
      * The scanner decodes the character references in attribute values, so the value has to be
      * encoded again. Otherwise parsing the output decodes a second time and the value changes
      * (e.g. {@code &amp;#106;avascript:} becomes {@code javascript:}).
-     * {@code &} and {@code "} are required for that, {@code <} and {@code >} are encoded as well
-     * so the output stays inert for consumers that do not parse attributes correctly.
+     * Only {@code &} and {@code "} are encoded, which is all that is required for that
+     * (as in the HTML serialization algorithm).</p>
      *
      * @param text the (decoded) attribute value
      */
@@ -223,7 +225,13 @@ public class HTMLWriterFilter extends DefaultFilter {
         printer_.flush();
     }
 
-    /** Print characters. */
+    /**
+     * Prints characters.
+     *
+     * @param text the characters
+     * @param normalize if true, characters that have a named entity are written as entity
+     *                  reference and newlines as the platform line separator
+     */
     protected void printCharacters(final XMLString text, final boolean normalize) {
         if (normalize) {
             for (int i = 0; i < text.length(); i++) {
@@ -251,7 +259,13 @@ public class HTMLWriterFilter extends DefaultFilter {
         printer_.flush();
     }
 
-    /** Print start element. */
+    /**
+     * Prints a start tag.
+     *
+     * @param element the element
+     * @param attributes the attributes
+     * @param isEmpty if true, the tag is written as empty element tag ("/&gt;")
+     */
     protected void printStartElement(final QName element, final XMLAttributes attributes, final boolean isEmpty) {
         // modify META[@http-equiv='content-type']/@content value
         int contentIndex = -1;
@@ -310,7 +324,11 @@ public class HTMLWriterFilter extends DefaultFilter {
         }
     }
 
-    /** Print end element. */
+    /**
+     * Prints an end tag.
+     *
+     * @param element the element
+     */
     protected void printEndElement(final QName element) {
         printer_.print("</");
         printer_.print(element.getRawname());
@@ -318,18 +336,39 @@ public class HTMLWriterFilter extends DefaultFilter {
         printer_.flush();
     }
 
+    /**
+     * Prints the content as it is.
+     *
+     * @param content the content
+     */
     protected void print(final String content) {
         printer_.print(content);
     }
 
+    /**
+     * Returns whether the root element has been started.
+     *
+     * @return true if the root element has been seen
+     */
     protected boolean hasSeenRootElement() {
         return seenRootElement_;
     }
 
+    /**
+     * Returns the depth of the current element.
+     *
+     * @return the element depth
+     */
     protected int getElementDepth() {
         return elementDepth_;
     }
 
+    /**
+     * Returns whether characters are written normalized, see
+     * {@link #printCharacters(XMLString, boolean)}.
+     *
+     * @return true if characters are normalized
+     */
     protected boolean getNormalize() {
         return normalize_;
     }

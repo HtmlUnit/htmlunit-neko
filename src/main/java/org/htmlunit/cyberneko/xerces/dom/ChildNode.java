@@ -31,9 +31,9 @@ public abstract class ChildNode extends NodeImpl {
 
     /**
      * No public constructor; only subclasses of Node should be instantiated, and
-     * those normally via a Document's factory methods
+     * those normally via a Document's factory methods.
      * <p>
-     * Every Node knows what Document it belongs to.
+     * Every Node knows what Document it belongs to.</p>
      *
      * @param ownerDocument the owner document
      */
@@ -48,24 +48,24 @@ public abstract class ChildNode extends NodeImpl {
      * constructor" for nodes. The newly returned object should be completely
      * independent of the source object's subtree, so changes in one after the clone
      * has been made will not affect the other.
-     * <P>
+     * <p>
      * Note: since we never have any children deep is meaningless here, ParentNode
-     * overrides this behavior.
+     * overrides this behavior.</p>
+     *
+     * <p>
+     * Example: Cloning a Text node will copy both the node and the text it
+     * contains.</p>
+     * <p>
+     * Example: Cloning something that has children -- Element or Attr, for
+     * example -- will _not_ clone those children unless a "deep clone" has
+     * been requested. A shallow clone of an Attr node will yield an empty Attr
+     * of the same name.</p>
+     * <p>
+     * NOTE: Clones will always be read/write, even if the node being cloned is
+     * read-only, to permit applications using only the DOM API to obtain
+     * editable copies of locked portions of the tree.</p>
      *
      * @see ParentNode
-     *
-     *      <p>
-     *      Example: Cloning a Text node will copy both the node and the text it
-     *      contains.
-     *      <p>
-     *      Example: Cloning something that has children -- Element or Attr, for
-     *      example -- will _not_ clone those children unless a "deep clone" has
-     *      been requested. A shallow clone of an Attr node will yield an empty Attr
-     *      of the same name.
-     *      <p>
-     *      NOTE: Clones will always be read/write, even if the node being cloned is
-     *      read-only, to permit applications using only the DOM API to obtain
-     *      editable copies of locked portions of the tree.
      */
     @Override
     public Node cloneNode(final boolean deep) {

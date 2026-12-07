@@ -37,12 +37,10 @@ import org.w3c.dom.TypeInfo;
  * applications should retrieve Attributes as Nodes, since they may contain
  * entity references and hence be a fairly complex sub-tree. HTML users will be
  * dealing with simple string values, and convenience methods are provided to
- * work in terms of Strings.
- * </p>
+ * work in terms of Strings.</p>
  * <p>
  * ElementImpl does not support Namespaces. ElementNSImpl, which inherits from
- * it, does.
- * </p>
+ * it, does.</p>
  *
  * @see ElementNSImpl
  *
@@ -194,7 +192,11 @@ public class ElementImpl extends ParentNode implements Element, TypeInfo {
         return (this.ownerNode_ != null) ? this.ownerNode_.getBaseURI() : null;
     }
 
-    // NON-DOM Returns the xml:base attribute.
+    /**
+     * NON-DOM: Returns the xml:base attribute.
+     *
+     * @return the xml:base attribute, or null
+     */
     protected Attr getXMLBaseAttribute() {
         return (Attr) attributes_.getNamedItem("xml:base");
     }
@@ -217,8 +219,7 @@ public class ElementImpl extends ParentNode implements Element, TypeInfo {
      * <p>
      * Note: Attributes may contain complex node trees. This method returns the
      * "flattened" string obtained from Attribute.getValue(). If you need the
-     * structure information, see getAttributeNode().
-     * </p>
+     * structure information, see getAttributeNode().</p>
      */
     @Override
     public String getAttribute(final String name) {
@@ -236,8 +237,7 @@ public class ElementImpl extends ParentNode implements Element, TypeInfo {
      * complete child tree is available. This could be important in XML, where the
      * string rendering may not be sufficient information.
      * <p>
-     * If no matching attribute is available, returns null.
-     * </p>
+     * If no matching attribute is available, returns null.</p>
      */
     @Override
     public Attr getAttributeNode(final String name) {
@@ -256,8 +256,7 @@ public class ElementImpl extends ParentNode implements Element, TypeInfo {
      * <p>
      * Note: NodeList is a "live" view of the DOM. Its contents will change as the
      * DOM changes, and alterations made to the NodeList will be reflected in the
-     * DOM.
-     * </p>
+     * DOM.</p>
      *
      * @param tagname the type of element to gather
      * @return a NodeList containing all the matched Elements
@@ -274,8 +273,7 @@ public class ElementImpl extends ParentNode implements Element, TypeInfo {
      * Returns the name of the Element. Note that Element.nodeName() is defined to
      * also return the tag name.
      * <p>
-     * This is case-preserving in XML. HTML should uppercasify it on the way in.
-     * </p>
+     * This is case-preserving in XML. HTML should uppercasify it on the way in.</p>
      */
     @Override
     public String getTagName() {
@@ -290,13 +288,11 @@ public class ElementImpl extends ParentNode implements Element, TypeInfo {
      * <p>
      * The default logic is actually implemented in NamedNodeMapImpl.
      * PR-DOM-Level-1-19980818 doesn't fully address the DTD, so some of this
-     * behavior is likely to change in future versions.
-     * </p>
+     * behavior is likely to change in future versions.</p>
      * <p>
      * Note that this call "succeeds" even if no attribute by this name existed --
      * unlike removeAttributeNode, which will throw a not-found exception in that
-     * case.
-     * </p>
+     * case.</p>
      */
     @Override
     public void removeAttribute(final String name) {
@@ -316,8 +312,7 @@ public class ElementImpl extends ParentNode implements Element, TypeInfo {
      * NOTE: Specifically removes THIS NODE -- not the node with this name, nor the
      * node with these contents. If the specific Attribute object passed in is not
      * stored in this Element, we throw a DOMException. If you really want to remove
-     * an attribute by name, use removeAttribute().
-     * </p>
+     * an attribute by name, use removeAttribute().</p>
      *
      * @return the Attribute object that was removed
      * @throws DOMException NOT_FOUND_ERR if oldattr is not an attribute of this Element
@@ -341,13 +336,11 @@ public class ElementImpl extends ParentNode implements Element, TypeInfo {
      * Note: this method supports only the simplest kind of Attribute, one whose
      * value is a string contained in a single Text node. If you want to assert a
      * more complex value (which XML permits, though HTML doesn't), see
-     * setAttributeNode().
-     * </p>
+     * setAttributeNode().</p>
      * <p>
      * The attribute is created with specified=true, meaning it's an explicit value
      * rather than inherited from the DTD as a default. Again, setAttributeNode can
-     * be used to achieve other results.
-     * </p>
+     * be used to achieve other results.</p>
      *
      * @param name  the name of the attribute
      * @param value the value of the attribute
@@ -381,8 +374,7 @@ public class ElementImpl extends ParentNode implements Element, TypeInfo {
      * This method allows you to add an Attribute that has already been constructed,
      * and hence avoids the limitations of the simple setAttribute() call. It can
      * handle attribute values that have arbitrarily complex tree structure -- in
-     * particular, those which had entity references mixed into their text.
-     * </p>
+     * particular, those which had entity references mixed into their text.</p>
      *
      * @param newAttr the attribute node to set
      * @return the replaced attribute node, or {@code null}
@@ -411,8 +403,7 @@ public class ElementImpl extends ParentNode implements Element, TypeInfo {
      *
      * Introduced in DOM Level 2.
      * <p>
-     * Retrieves an attribute value by local name and namespace URI.
-     * </p>
+     * Retrieves an attribute value by local name and namespace URI.</p>
      *
      * @param namespaceURI the namespace URI of the attribute to retrieve
      * @param localName    the local name of the attribute to retrieve
@@ -446,8 +437,7 @@ public class ElementImpl extends ParentNode implements Element, TypeInfo {
      * entity references, the user must create an Attr node plus any Text and
      * EntityReference nodes, build the appropriate subtree, and use
      * setAttributeNodeNS or setAttributeNode to assign it as the value of an
-     * attribute.
-     * </p>
+     * attribute.</p>
      *
      * @param namespaceURI  the namespace URI of the attribute to create or alter
      * @param qualifiedName the qualified name of the attribute to create or alter
@@ -504,8 +494,7 @@ public class ElementImpl extends ParentNode implements Element, TypeInfo {
      * Introduced in DOM Level 2.
      * <p>
      * Removes an attribute by local name and namespace URI. If the removed
-     * attribute has a default value it is immediately replaced.
-     * </p>
+     * attribute has a default value it is immediately replaced.</p>
      *
      * @param namespaceURI the namespace URI of the attribute to remove
      * @param localName    the local name of the attribute to remove
@@ -543,8 +532,7 @@ public class ElementImpl extends ParentNode implements Element, TypeInfo {
      * Introduced in DOM Level 2.
      * <p>
      * Adds a new attribute. If an attribute with that local name and namespace URI
-     * is already present in the element, it is replaced by the new one.
-     * </p>
+     * is already present in the element, it is replaced by the new one.</p>
      *
      * @param newAttr the Attr node to add to the attribute list
      * @return the previously existing Attr node if replaced, or {@code null} otherwise
@@ -604,8 +592,7 @@ public class ElementImpl extends ParentNode implements Element, TypeInfo {
      * Introduced in DOM Level 2.
      * <p>
      * Returns a NodeList of all the Elements with a given local name and namespace
-     * URI in preorder traversal order starting from this node.
-     * </p>
+     * URI in preorder traversal order starting from this node.</p>
      *
      * @param namespaceURI The namespace URI of the elements to match on. The
      *                     special value "*" matches all namespaces. When it is null
@@ -768,8 +755,7 @@ public class ElementImpl extends ParentNode implements Element, TypeInfo {
      * Introduced in DOM Level 3.
      * <p>
      * Checks if a type is derived from another by restriction. See:
-     * http://www.w3.org/TR/DOM-Level-3-Core/core.html#TypeInfo-isDerivedFrom
-     * </p>
+     * http://www.w3.org/TR/DOM-Level-3-Core/core.html#TypeInfo-isDerivedFrom</p>
      *
      * @param typeNamespaceArg the namespace of the ancestor type declaration
      * @param typeNameArg      the name of the ancestor type declaration

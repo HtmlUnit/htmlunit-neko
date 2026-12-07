@@ -42,7 +42,7 @@ public final class StandardEncodingTranslator implements EncodingTranslator {
      * For the moment we are using this constant in the {@link HTMLScanner} to support
      * this encoding. Another option might be to install a proper charset impl in the
      * jvm (like https://github.com/lovasoa/replacement-charset-java) but this might
-     * introduce some behavior changes for the whole vm and therefore we handle it here.
+     * introduce some behavior changes for the whole vm and therefore we handle it here.</p>
      */
     public static final String REPLACEMENT = "replacement";
 
@@ -414,7 +414,7 @@ public final class StandardEncodingTranslator implements EncodingTranslator {
         ENCODING_TO_IANA_ENCODING.put("x-mac-cyrillic", "x-mac-ukrainian");
     }
 
-    /*
+    /**
      * Some IANA encoding names are not Java names and need further conversion.
      *
      * Some encodings were not supported in earlier versions of Java but added later. We avoid
@@ -445,6 +445,11 @@ public final class StandardEncodingTranslator implements EncodingTranslator {
     }
 
     /**
+     * Returns the Java encoding name for the specified HTTP encoding name, or {@code null} if the name is unknown.
+     * The returned encoding name may or may not be supported by the running JVM. Use {@link
+     * Charset#isSupported(String)} to check availability. Moreover, either of the special definitions {@link
+     * #REPLACEMENT} or "x-user-defined" may be returned depending on input.
+     *
      * @return the Java encoding name for the specified HTTP encoding name, or {@code null} if the name
      *     is unknown. The returned encoding name may or may not be supported by the running JVM. Use
      *     {@link Charset#isSupported(String)} to check availability. Moreover, either of the special definitions

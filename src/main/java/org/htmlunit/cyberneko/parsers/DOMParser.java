@@ -28,7 +28,11 @@ import org.htmlunit.cyberneko.xerces.parsers.AbstractDOMParser;
  */
 public class DOMParser extends AbstractDOMParser {
 
-    /** Default constructor. */
+    /**
+     * Creates a DOM parser with the default HTML configuration.
+     *
+     * @param documentClass the class of the documents to create
+     */
     public DOMParser(final Class<? extends DocumentImpl> documentClass) {
         super(new HTMLConfiguration(), documentClass);
     }

@@ -23,7 +23,7 @@ import org.htmlunit.cyberneko.xerces.xni.parser.XMLParseException;
  * throw an <code>IOException</code> directly instead of reporting an error.
  * <p>
  * When used in a configuration, the error reporter instance should be
- * set as a property with the following property identifier:
+ * set as a property with the following property identifier:</p>
  * <pre>
  * "http://cyberneko.org/html/internal/error-reporter" in the
  * </pre>
@@ -31,7 +31,7 @@ import org.htmlunit.cyberneko.xerces.xni.parser.XMLParseException;
  * property identifier.
  * <p>
  * <strong>Note:</strong>
- * All reported errors are within the domain "http://cyberneko.org/html".
+ * All reported errors are within the domain "http://cyberneko.org/html".</p>
  *
  * @author Andy Clark
  */

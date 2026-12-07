@@ -23,49 +23,51 @@ import org.w3c.dom.NodeList;
 /**
  * This class implements the DOM's NodeList behavior for
  * Element.getElementsByTagName()
- * <P>
- * The DOM describes NodeList as follows:
- * <P>
+ * <p>
+ * The DOM describes NodeList as follows:</p>
+ * <p>
  * 1) It may represent EITHER nodes scattered through a subtree (when returned
  * by Element.getElementsByTagName), or just the immediate children (when
  * returned by Node.getChildNodes). The latter is easy, but the former (which
- * this class addresses) is more challenging.
- * <P>
+ * this class addresses) is more challenging.</p>
+ * <p>
  * 2) Its behavior is "live" -- that is, it always reflects the current state of
  * the document tree. To put it another way, the NodeLists obtained before and
  * after a series of insertions and deletions are effectively identical (as far
  * as the user is concerned, the former has been dynamically updated as the
- * changes have been made).
- * <P>
+ * changes have been made).</p>
+ * <p>
  * 3) Its API accesses individual nodes via an integer index, with the listed
  * nodes numbered sequentially in the order that they were found during a
  * preorder depth-first left-to-right search of the tree. (Of course in the case
  * of getChildNodes, depth is not involved.) As nodes are inserted or deleted in
  * the tree, and hence the NodeList, the numbering of nodes that follow them in
- * the NodeList will change.
- * <P>
+ * the NodeList will change.</p>
+ * <p>
  * It is rather painful to support the latter two in the getElementsByTagName
  * case. The current solution is for Nodes to maintain a change count
  * (eventually that may be a Digest instead), which the NodeList tracks and uses
- * to invalidate itself.
- * <P>
+ * to invalidate itself.</p>
+ * <p>
  * Unfortunately, this does _not_ respond efficiently in the case that the
  * dynamic behavior was supposed to address: scanning a tree while it is being
  * extended. That requires knowing which subtrees have changed, which can become
- * an arbitrarily complex problem.
- * <P>
+ * an arbitrarily complex problem.</p>
+ * <p>
  * We save some work by filling the ArrayList only as we access the item()s...
  * but I suspect the same users who demanded index-based access will also start
  * by doing a getLength() to control their loop, blowing this optimization out
- * of the water.
- * <P>
+ * of the water.</p>
+ * <p>
  * NOTE: Level 2 of the DOM will probably _not_ use NodeList for its extended
- * search mechanisms, partly for the reasons just discussed.
+ * search mechanisms, partly for the reasons just discussed.</p>
  */
 public class DeepNodeListImpl implements NodeList {
 
-    protected final NodeImpl rootNode_; // Where the search started
-    protected final String tagName_; // Or "*" to mean all-tags-acceptable
+    /** Where the search started. */
+    protected final NodeImpl rootNode_;
+    /** Or "*" to mean all-tags-acceptable. */
+    protected final String tagName_;
     private int changes_ = 0;
     private ArrayList<Node> nodes_;
 

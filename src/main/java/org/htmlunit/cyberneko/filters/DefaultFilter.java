@@ -236,7 +236,7 @@ public class DefaultFilter implements XMLDocumentFilter, HTMLComponent {
      * manager any time after reset when a feature changes state.
      * <p>
      * <strong>Note:</strong> Components should silently ignore features
-     * that do not affect the operation of the component.
+     * that do not affect the operation of the component.</p>
      *
      * @param featureId The feature identifier.
      * @param state     The state of the feature.
@@ -257,7 +257,7 @@ public class DefaultFilter implements XMLDocumentFilter, HTMLComponent {
      * manager any time after reset when a property changes value.
      * <p>
      * <strong>Note:</strong> Components should silently ignore properties
-     * that do not affect the operation of the component.
+     * that do not affect the operation of the component.</p>
      *
      * @param propertyId The property identifier.
      * @param value      The value of the property.

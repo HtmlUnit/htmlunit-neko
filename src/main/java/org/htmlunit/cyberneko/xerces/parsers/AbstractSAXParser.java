@@ -99,7 +99,9 @@ public abstract class AbstractSAXParser extends AbstractXMLDocumentParser implem
     /** Lexical handler. */
     private LexicalHandler fLexicalHandler;
 
-    // track the version of the document being parsed
+    /**
+     * The version of the document being parsed.
+     */
     protected String fVersion;
 
     /**
@@ -346,8 +348,7 @@ public abstract class AbstractSAXParser extends AbstractXMLDocumentParser implem
      * pseudo-attributes. These pseudo-attributes follow the form of element
      * attributes but are <strong>not</strong> parsed or presented to the
      * application as anything other than text. The application is responsible for
-     * parsing the data.
-     * </p>
+     * parsing the data.</p>
      *
      * @param target the target
      * @param data   the data, or {@code null} if none specified
@@ -396,11 +397,10 @@ public abstract class AbstractSAXParser extends AbstractXMLDocumentParser implem
     /**
      * Parses the input source specified by the given system identifier.
      * <p>
-     * This method is equivalent to the following:
+     * This method is equivalent to the following:</p>
      * <pre>
      * parse(new InputSource(systemId));
      * </pre>
-     * </p>
      *
      * @param systemId the system identifier (URI)
      * @throws SAXException thrown on SAX error
@@ -531,12 +531,10 @@ public abstract class AbstractSAXParser extends AbstractXMLDocumentParser implem
      * If the application does not register an error handler, all error events
      * reported by the SAX parser are silently ignored; however, normal
      * processing may not continue. It is highly recommended that all SAX
-     * applications implement an error handler to avoid unexpected bugs.
-     * </p>
+     * applications implement an error handler to avoid unexpected bugs.</p>
      * <p>
      * Applications may register a new or different handler in the middle of a
-     * parse, and the SAX parser must begin using the new handler immediately.
-     * </p>
+     * parse, and the SAX parser must begin using the new handler immediately.</p>
      *
      * @param errorHandler the error handler
      * @see #getErrorHandler()
@@ -584,12 +582,10 @@ public abstract class AbstractSAXParser extends AbstractXMLDocumentParser implem
      * Allows an application to register a DTD event handler.
      * <p>
      * If the application does not register a DTD handler, all DTD events reported
-     * by the SAX parser are silently ignored.
-     * </p>
+     * by the SAX parser are silently ignored.</p>
      * <p>
      * Applications may register a new or different handler in the middle of a
-     * parse, and the SAX parser must begin using the new handler immediately.
-     * </p>
+     * parse, and the SAX parser must begin using the new handler immediately.</p>
      *
      * @param dtdHandler the DTD handler
      * @see #getDTDHandler()
@@ -603,12 +599,10 @@ public abstract class AbstractSAXParser extends AbstractXMLDocumentParser implem
      * Allows an application to register a content event handler.
      * <p>
      * If the application does not register a content handler, all content events
-     * reported by the SAX parser are silently ignored.
-     * </p>
+     * reported by the SAX parser are silently ignored.</p>
      * <p>
      * Applications may register a new or different handler in the middle of a
-     * parse, and the SAX parser must begin using the new handler immediately.
-     * </p>
+     * parse, and the SAX parser must begin using the new handler immediately.</p>
      *
      * @param contentHandler the content handler
      * @see #getContentHandler()
@@ -718,8 +712,7 @@ public abstract class AbstractSAXParser extends AbstractXMLDocumentParser implem
      * Queries the state of a feature.
      * <p>
      * Queries the current state of any feature in a SAX2 parser. The parser might not
-     * recognize the feature.
-     * </p>
+     * recognize the feature.</p>
      *
      * @param featureId the unique identifier (URI) of the feature being queried
      * @return the current state of the feature
@@ -831,8 +824,7 @@ public abstract class AbstractSAXParser extends AbstractXMLDocumentParser implem
      * Queries the value of a property.
      * <p>
      * Returns the current value of a property in a SAX2 parser. The parser might not
-     * recognize the property.
-     * </p>
+     * recognize the property.</p>
      *
      * @param propertyId the unique identifier (URI) of the property being queried
      * @return the current value of the property
@@ -892,11 +884,10 @@ public abstract class AbstractSAXParser extends AbstractXMLDocumentParser implem
     /**
      * Sets the lexical event handler.
      * <p>
-     * This method is the equivalent to the property:
+     * This method is the equivalent to the property:</p>
      * <pre>
      * http://xml.org/sax/properties/lexical-handler
      * </pre>
-     * </p>
      *
      * @param handler the lexical event handler
      * @throws SAXNotSupportedException on error

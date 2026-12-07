@@ -20,11 +20,10 @@ import org.w3c.dom.DOMException;
 
 /**
  * AttrNSImpl inherits from AttrImpl and adds namespace support.
- * <P>
+ * <p>
  * The qualified name is the node name, and we store localName which is also
  * used in all queries. On the other hand we recompute the prefix when
- * necessary.
- * <p>
+ * necessary.</p>
  *
  * @author Arnaud Le Hors, IBM
  * @author Andy Clark, IBM
@@ -41,7 +40,13 @@ public class AttrNSImpl extends AttrImpl {
     /** DOM2: localName. */
     private String localName_;
 
-    // DOM2: Constructor for Namespace implementation.
+    /**
+     * DOM2: Constructor for Namespace implementation.
+     *
+     * @param ownerDocument the owner document
+     * @param namespaceURI the namespace URI, may be null
+     * @param qualifiedName the qualified name
+     */
     protected AttrNSImpl(final CoreDocumentImpl ownerDocument, final String namespaceURI, final String qualifiedName) {
         super(ownerDocument, qualifiedName);
         setName(namespaceURI, qualifiedName);
@@ -81,7 +86,14 @@ public class AttrNSImpl extends AttrImpl {
         }
     }
 
-    // when local name is known
+    /**
+     * Constructor to be used when the local name is known.
+     *
+     * @param ownerDocument the owner document
+     * @param namespaceURI the namespace URI, may be null
+     * @param qualifiedName the qualified name
+     * @param localName the local name
+     */
     public AttrNSImpl(final CoreDocumentImpl ownerDocument, final String namespaceURI,
                         final String qualifiedName, final String localName) {
         super(ownerDocument, qualifiedName);
@@ -103,15 +115,15 @@ public class AttrNSImpl extends AttrImpl {
      * {@inheritDoc}
      *
      * Introduced in DOM Level 2.
-     * <p>
+     *
      *
      * The namespace URI of this node, or null if it is unspecified.
-     * <p>
+     *
      *
      * This is not a computed value that is the result of a namespace lookup based
      * on an examination of the namespace declarations in scope. It is merely the
      * namespace URI given at creation time.
-     * <p>
+     *
      *
      * For nodes created with a DOM Level 1 method, such as createElement from the
      * Document interface, this is null.
@@ -128,12 +140,12 @@ public class AttrNSImpl extends AttrImpl {
      * {@inheritDoc}
      *
      * Introduced in DOM Level 2.
-     * <p>
+     *
      *
      * The namespace prefix of this node, or null if it is unspecified.
      * <p>
      * For nodes created with a DOM Level 1 method, such as createElement from the
-     * Document interface, this is null.
+     * Document interface, this is null.</p>
      */
     @Override
     public String getPrefix() {
@@ -145,12 +157,11 @@ public class AttrNSImpl extends AttrImpl {
      * {@inheritDoc}
      *
      * Introduced in DOM Level 2.
-     * <p>
+     *
      *
      * Note that setting this attribute changes the nodeName attribute, which holds
      * the qualified name, as well as the tagName and name attributes of the Element
      * and Attr interfaces, when applicable.
-     * <p>
      *
      * @param prefix The namespace prefix of this node, or null(empty string) if it
      *               is unspecified.
@@ -201,7 +212,7 @@ public class AttrNSImpl extends AttrImpl {
      * {@inheritDoc}
      *
      * Introduced in DOM Level 2.
-     * <p>
+     *
      *
      * Returns the local part of the qualified name of this node.
      */
@@ -216,7 +227,7 @@ public class AttrNSImpl extends AttrImpl {
      * Introduced in DOM Level 3.
      * <p>
      * Checks if a type is derived from another by restriction. See:
-     * <a href="http://www.w3.org/TR/DOM-Level-3-Core/core.html#TypeInfo-isDerivedFrom">...</a>
+     * <a href="http://www.w3.org/TR/DOM-Level-3-Core/core.html#TypeInfo-isDerivedFrom">...</a></p>
      *
      * @param typeNamespaceArg The namspace of the ancestor type declaration
      * @param typeNameArg      The name of the ancestor type declaration

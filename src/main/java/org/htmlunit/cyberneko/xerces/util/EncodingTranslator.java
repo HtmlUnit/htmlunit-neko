@@ -15,8 +15,8 @@
 package org.htmlunit.cyberneko.xerces.util;
 
 /**
- * The tranlator to be used for mapping an encoding label to
- * the encoding to be used. This is used for the procession of
+ * The translator to be used for mapping an encoding label to
+ * the encoding to be used. This is used for the processing of
  * the meta tag.
  * see <a href='https://encoding.spec.whatwg.org/#names-and-labels'>
  * https://encoding.spec.whatwg.org/#names-and-labels</a>
@@ -24,5 +24,11 @@ package org.htmlunit.cyberneko.xerces.util;
  * @author Ronald Brill
  */
 public interface EncodingTranslator {
+    /**
+     * Returns the Java encoding name for an encoding label.
+     *
+     * @param encodingLabel the label, e.g. from the charset of a meta tag
+     * @return the Java encoding name, or null if the label is unknown
+     */
     String encodingNameFromLabel(String encodingLabel);
 }

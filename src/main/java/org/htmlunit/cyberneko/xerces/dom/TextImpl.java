@@ -22,19 +22,24 @@ import org.w3c.dom.Text;
 /**
  * Text nodes hold the non-markup, non-Entity content of an Element or
  * Attribute.
- * <P>
+ * <p>
  * When a document is first made available to the DOM, there is only one Text
  * object for each block of adjacent plain-text. Users (ie, applications) may
  * create multiple adjacent Texts during editing -- see
- * {@link org.w3c.dom.Element#normalize} for discussion.
- * <P>
+ * {@link org.w3c.dom.Element#normalize} for discussion.</p>
+ * <p>
  * Note that CDATASection is a subclass of Text. This is conceptually valid,
  * since they're really just two different ways of quoting characters when
- * they're written out as part of an XML stream.
+ * they're written out as part of an XML stream.</p>
  */
 public class TextImpl extends CharacterDataImpl implements Text {
 
-    // Factory constructor.
+    /**
+     * Factory constructor.
+     *
+     * @param ownerDoc the owner document
+     * @param data the text
+     */
     public TextImpl(final CoreDocumentImpl ownerDoc, final String data) {
         super(ownerDoc, data);
     }
@@ -66,7 +71,7 @@ public class TextImpl extends CharacterDataImpl implements Text {
      * Returns whether this text node contains element content whitespace, often
      * abusively called "ignorable whitespace". The text node is determined to
      * contain whitespace in element content during the load of the document or if
-     * validation occurs while using <code>Document.normalizeDocument()</code>.
+     * validation occurs while using <code>Document.normalizeDocument()</code>.</p>
      */
     @Override
     public boolean isElementContentWhitespace() {
@@ -117,7 +122,7 @@ public class TextImpl extends CharacterDataImpl implements Text {
 
     /**
      * Concatenates the text of all logically-adjacent text nodes to the right of
-     * this node
+     * this node.
      *
      * @param node   the node
      * @param builder the {@link StringBuilder}
@@ -164,7 +169,7 @@ public class TextImpl extends CharacterDataImpl implements Text {
 
     /**
      * Concatenates the text of all logically-adjacent text nodes to the left of the
-     * node
+     * node.
      *
      * @param node   the node
      * @param builder the {@link StringBuilder}
@@ -448,7 +453,7 @@ public class TextImpl extends CharacterDataImpl implements Text {
     }
 
     /**
-     * Check if an EntityReference node has Text Only child nodes
+     * Check if an EntityReference node has Text Only child nodes.
      *
      * @param node the node
      * @return true - Contains text only children
@@ -513,13 +518,20 @@ public class TextImpl extends CharacterDataImpl implements Text {
         return newText;
     }
 
-    // NON-DOM (used by DOMParser): Reset data for the node.
+    /**
+     * NON-DOM (used by DOMParser): Reset data for the node.
+     *
+     * @param value the new data
+     */
     public void replaceData(final String value) {
         data_ = value;
     }
 
-    // NON-DOM (used by DOMParser: Sets data to empty string.
-    // Returns the value the data was set to.
+    /**
+     * NON-DOM (used by DOMParser): Sets data to empty string.
+     *
+     * @return the data before it was removed
+     */
     public String removeData() {
         final String olddata = data_;
         data_ = "";

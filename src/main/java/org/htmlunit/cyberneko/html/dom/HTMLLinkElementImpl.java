@@ -18,6 +18,8 @@ package org.htmlunit.cyberneko.html.dom;
 import org.w3c.dom.html.HTMLLinkElement;
 
 /**
+ * Implementation of the {@link org.w3c.dom.html.HTMLLinkElement} interface.
+ *
  * @author <a href="mailto:arkin@exoffice.com">Assaf Arkin</a>
  * @see org.w3c.dom.html.HTMLLinkElement
  * @see org.htmlunit.cyberneko.xerces.dom.ElementImpl
@@ -118,6 +120,7 @@ public class HTMLLinkElementImpl extends HTMLElementImpl implements HTMLLinkElem
      * Constructor requires owner document.
      *
      * @param owner The owner HTML document
+     * @param name The tag name of the element
      */
     public HTMLLinkElementImpl(final HTMLDocumentImpl owner, final String name) {
         super(owner, name);

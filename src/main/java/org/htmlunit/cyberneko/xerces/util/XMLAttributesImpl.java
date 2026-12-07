@@ -27,8 +27,7 @@ import org.htmlunit.cyberneko.xerces.xni.XMLAttributes;
  * {@code startElement} method.
  * <p>
  * The attributes are read-write so that subsequent stages in the document
- * pipeline can modify values or change attributes propagated to the next stage.
- * </p>
+ * pipeline can modify values or change attributes propagated to the next stage.</p>
  *
  * @see org.htmlunit.cyberneko.xerces.xni.XMLDocumentHandler#startElement
  *
@@ -76,8 +75,7 @@ public class XMLAttributesImpl implements XMLAttributes {
      * <p>
      * <strong>Note:</strong> This implementation does <em>not</em> check whether an
      * attribute of the same name already exists. If duplicate prevention is required,
-     * the caller must verify uniqueness before calling this method.
-     * </p>
+     * the caller must verify uniqueness before calling this method.</p>
      *
      * @param name  the attribute name
      * @param type  the attribute type. The type name is determined by the type
@@ -105,13 +103,11 @@ public class XMLAttributesImpl implements XMLAttributes {
      * if an attribute of the same name already exists in the list before adding it.
      * To improve performance of namespace processing, this method allows
      * uniqueness checks to be deferred until all namespace information is
-     * available after the entire attribute specification has been read.
-     * </p>
+     * available after the entire attribute specification has been read.</p>
      * <p>
      * <strong>Caution:</strong> If this method is called, it should not be mixed
      * with standard {@code addAttribute} calls unless it has been determined that
-     * all attribute names are unique.
-     * </p>
+     * all attribute names are unique.</p>
      *
      * @param name      the attribute name
      * @param type      the attribute type
@@ -133,12 +129,10 @@ public class XMLAttributesImpl implements XMLAttributes {
      * <p>
      * This variant stores both the normalized {@code value} and the original
      * {@code nonNormalizedValue} so that downstream consumers can access the
-     * raw attribute text via {@link #getNonNormalizedValue(int)}.
-     * </p>
+     * raw attribute text via {@link #getNonNormalizedValue(int)}.</p>
      * <p>
      * Like other {@code addAttribute} overloads, this method does
-     * <em>not</em> check for duplicate attribute names.
-     * </p>
+     * <em>not</em> check for duplicate attribute names.</p>
      *
      * @param name               the attribute name
      * @param type               the attribute type (e.g., "CDATA")
@@ -171,8 +165,7 @@ public class XMLAttributesImpl implements XMLAttributes {
      * Removes the attribute at the specified index.
      * <p>
      * <strong>Note:</strong> This operation shifts the indices of all attributes
-     * following the specified index.
-     * </p>
+     * following the specified index.</p>
      *
      * @param attrIndex the zero-based attribute index
      */
@@ -241,8 +234,7 @@ public class XMLAttributesImpl implements XMLAttributes {
     /**
      * Returns the number of attributes in the list.
      * <p>
-     * Once you know the number of attributes, you can iterate through the list.
-     * </p>
+     * Once you know the number of attributes, you can iterate through the list.</p>
      *
      * @return the number of attributes in the list
      */
@@ -255,13 +247,11 @@ public class XMLAttributesImpl implements XMLAttributes {
      * Looks up an attribute's type by index.
      * <p>
      * The attribute type is one of the strings "CDATA", "ID", "IDREF", "IDREFS",
-     * "NMTOKEN", "NMTOKENS", "ENTITY", "ENTITIES", or "NOTATION" (always in upper case).
-     * </p>
+     * "NMTOKEN", "NMTOKENS", "ENTITY", "ENTITIES", or "NOTATION" (always in upper case).</p>
      * <p>
      * If the parser has not read a declaration for the attribute, or if it
      * does not report attribute types, it must return "CDATA" as stated in the
-     * XML 1.0 Recommendation (clause 3.3.3, "Attribute-Value Normalization").
-     * </p>
+     * XML 1.0 Recommendation (clause 3.3.3, "Attribute-Value Normalization").</p>
      *
      * @param index the zero-based attribute index
      * @return the attribute's type as a string, or {@code null} if out of range
@@ -278,8 +268,7 @@ public class XMLAttributesImpl implements XMLAttributes {
     /**
      * Looks up an attribute's type by XML 1.0 qualified name.
      * <p>
-     * See {@link #getType(int)} for a description of possible types.
-     * </p>
+     * See {@link #getType(int)} for a description of possible types.</p>
      *
      * @param qname the XML 1.0 qualified name
      * @return the attribute type as a string, or {@code null} if not found
@@ -294,8 +283,7 @@ public class XMLAttributesImpl implements XMLAttributes {
      * Looks up an attribute's value by index.
      * <p>
      * If the attribute value is a list of tokens (IDREFS, ENTITIES, or NMTOKENS),
-     * tokens are concatenated into a single string separated by a single space.
-     * </p>
+     * tokens are concatenated into a single string separated by a single space.</p>
      *
      * @param index the zero-based attribute index
      * @return the attribute's value as a string, or {@code null} if out of range
@@ -312,8 +300,7 @@ public class XMLAttributesImpl implements XMLAttributes {
     /**
      * Looks up an attribute's value by XML 1.0 qualified name.
      * <p>
-     * See {@link #getValue(int)} for a description of possible values.
-     * </p>
+     * See {@link #getValue(int)} for a description of possible values.</p>
      *
      * @param qname the XML 1.0 qualified name
      * @return the attribute value as a string, or {@code null} if not found
@@ -329,8 +316,7 @@ public class XMLAttributesImpl implements XMLAttributes {
      * <p>
      * Returns the raw (prefixed) name of the attribute at the given index.
      * This is a convenience shortcut equivalent to
-     * {@code getName(index).getRawname()} with bounds checking.
-     * </p>
+     * {@code getName(index).getRawname()} with bounds checking.</p>
      *
      * @param index the zero-based attribute index
      * @return the raw name of the indexed attribute, or {@code null} if out of range
@@ -430,8 +416,7 @@ public class XMLAttributesImpl implements XMLAttributes {
     /**
      * Looks up an attribute's type by Namespace name.
      * <p>
-     * See {@link #getType(int)} for a description of possible types.
-     * </p>
+     * See {@link #getType(int)} for a description of possible types.</p>
      *
      * @param uri       the Namespace URI, or {@code null} if none
      * @param localName the local name of the attribute
@@ -461,8 +446,7 @@ public class XMLAttributesImpl implements XMLAttributes {
     /**
      * Looks up an attribute's value by Namespace name.
      * <p>
-     * See {@link #getValue(int)} for a description of possible values.
-     * </p>
+     * See {@link #getValue(int)} for a description of possible values.</p>
      *
      * @param uri       the Namespace URI, or {@code null} if none
      * @param localName the local name of the attribute
@@ -548,8 +532,7 @@ public class XMLAttributesImpl implements XMLAttributes {
      * <span style="color:red">INTERNAL API - SUBJECT TO CHANGE AT ANY TIME - USE AT YOUR OWN RISK.</span>
      * <p>
      * Attribute information container.
-     * Only public to allow certain performance optimizations.
-     * </p>
+     * Only public to allow certain performance optimizations.</p>
      */
     public static class Attribute {
         /** Attribute qualified name. */

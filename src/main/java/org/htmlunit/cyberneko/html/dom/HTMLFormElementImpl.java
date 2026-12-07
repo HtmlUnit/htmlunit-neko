@@ -21,6 +21,8 @@ import org.w3c.dom.html.HTMLCollection;
 import org.w3c.dom.html.HTMLFormElement;
 
 /**
+ * Implementation of the {@link org.w3c.dom.html.HTMLFormElement} interface.
+ *
  * @author <a href="mailto:arkin@exoffice.com">Assaf Arkin</a>
  * @see org.w3c.dom.html.HTMLFormElement
  * @see org.htmlunit.cyberneko.xerces.dom.ElementImpl
@@ -138,6 +140,7 @@ public class HTMLFormElementImpl extends HTMLElementImpl implements HTMLFormElem
      * Constructor requires owner document.
      *
      * @param owner The owner HTML document
+     * @param name The tag name of the element
      */
     public HTMLFormElementImpl(final HTMLDocumentImpl owner, final String name) {
         super(owner, name);

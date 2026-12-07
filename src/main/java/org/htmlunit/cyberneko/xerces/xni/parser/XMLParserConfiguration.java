@@ -27,13 +27,11 @@ import org.htmlunit.cyberneko.xerces.xni.XNIException;
  * By separating the configuration of a parser from the specific parser
  * instance, applications can create new configurations and re-use the existing
  * parser components and external API generators (e.g. the DOMParser and
- * SAXParser).
- * </p>
+ * SAXParser).</p>
  * <p>
  * The internals of any specific parser configuration instance are hidden.
  * Therefore, each configuration may implement the parsing mechanism any way
- * necessary. However, the parser configuration should follow these guidelines:
- * </p>
+ * necessary. However, the parser configuration should follow these guidelines:</p>
  * <ul>
  * <li>Call the <code>reset</code> method on each component before parsing. This
  * is only required if the configuration is re-using existing components that
@@ -65,21 +63,17 @@ public interface XMLParserConfiguration {
      * <p>
      * The parser can use this method to instruct this configuration to begin
      * parsing an XML document from any valid input source (a character stream, a
-     * byte stream, or a URI).
-     * </p>
+     * byte stream, or a URI).</p>
      * <p>
      * Parsers may not invoke this method while a parse is in progress. Once a parse
-     * is complete, the parser may then parse another XML document.
-     * </p>
+     * is complete, the parser may then parse another XML document.</p>
      * <p>
      * This method is synchronous: it will not return until parsing has ended. If a
      * client application wants to terminate parsing early, it should throw an
-     * exception.
-     * </p>
+     * exception.</p>
      * <p>
      * When this method returns, all characters streams and byte streams opened by
-     * the parser are closed.
-     * </p>
+     * the parser are closed.</p>
      *
      * @param inputSource The input source for the top-level of the XML document.
      *

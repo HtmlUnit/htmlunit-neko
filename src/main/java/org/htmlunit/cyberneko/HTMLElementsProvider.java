@@ -25,6 +25,8 @@ import org.htmlunit.cyberneko.HTMLElements.Element;
 public interface HTMLElementsProvider {
 
     /**
+     * Returns the element information for the specified element name.
+     *
      * @return the element information for the specified element name.
      *
      * @param ename the element name.
@@ -32,6 +34,8 @@ public interface HTMLElementsProvider {
     Element getElement(String ename);
 
     /**
+     * Returns the element information for the specified element name.
+     *
      * @return the element information for the specified element name.
      *
      * @param ename the element name.
@@ -40,6 +44,8 @@ public interface HTMLElementsProvider {
     Element getElement(String ename, Element elementIfNotFound);
 
     /**
+     * Returns the element information for the specified element name.
+     *
      * @return the element information for the specified element name.
      *
      * @param enameLC the element name in lower case

@@ -44,25 +44,25 @@ import org.htmlunit.cyberneko.xerces.xni.parser.XMLParserConfiguration;
  * and tries to correct many common mistakes that human (and computer) HTML
  * document authors make. This tag balancer can:
  * <ul>
- * <li>add missing parent elements;
- * <li>automatically close elements with optional end tags; and
- * <li>handle mis-matched inline element tags.
+ * <li>add missing parent elements;</li>
+ * <li>automatically close elements with optional end tags; and</li>
+ * <li>handle mis-matched inline element tags.</li>
  * </ul>
  * <p>
- * This component recognizes the following features:
+ * This component recognizes the following features:</p>
  * <ul>
- * <li>http://cyberneko.org/html/features/augmentations
- * <li>http://cyberneko.org/html/features/report-errors
- * <li>http://cyberneko.org/html/features/balance-tags/document-fragment
- * <li>http://cyberneko.org/html/features/balance-tags/ignore-outside-content
+ * <li>http://cyberneko.org/html/features/augmentations</li>
+ * <li>http://cyberneko.org/html/features/report-errors</li>
+ * <li>http://cyberneko.org/html/features/balance-tags/document-fragment</li>
+ * <li>http://cyberneko.org/html/features/balance-tags/ignore-outside-content</li>
  * </ul>
  * <p>
- * This component recognizes the following properties:
+ * This component recognizes the following properties:</p>
  * <ul>
- * <li>http://cyberneko.org/html/properties/names/elems
- * <li>http://cyberneko.org/html/properties/names/attrs
- * <li>http://cyberneko.org/html/properties/error-reporter
- * <li>http://cyberneko.org/html/properties/balance-tags/current-stack
+ * <li>http://cyberneko.org/html/properties/names/elems</li>
+ * <li>http://cyberneko.org/html/properties/names/attrs</li>
+ * <li>http://cyberneko.org/html/properties/error-reporter</li>
+ * <li>http://cyberneko.org/html/properties/balance-tags/current-stack</li>
  * </ul>
  *
  * @see HTMLElements
@@ -123,7 +123,6 @@ public class HTMLTagBalancer
     protected static final String ERROR_REPORTER = "http://cyberneko.org/html/properties/error-reporter";
 
     /**
-     * &lt;font color="red"&gt;EXPERIMENTAL: may change in next release&lt;/font&gt;&lt;br/&gt;
      * Name of the property holding the stack of elements in which context a document fragment should be parsed.
      */
     public static final String FRAGMENT_CONTEXT_STACK
@@ -137,7 +136,7 @@ public class HTMLTagBalancer
      * before, which bounds the work (and the number of synthesized events)
      * caused by a single start tag on adversarial input.
      * <p>
-     * This is the default of the property {@link #MAX_ADOPTION_DEPTH}.
+     * This is the default of the property {@link #MAX_ADOPTION_DEPTH}.</p>
      */
     public static final int DEFAULT_MAX_ADOPTION_DEPTH = 100;
 
@@ -149,7 +148,7 @@ public class HTMLTagBalancer
      * so the search is cut off instead of walking the whole stack for every
      * start tag.
      * <p>
-     * This is the default of the property {@link #MAX_PARENT_SEARCH_DEPTH}.
+     * This is the default of the property {@link #MAX_PARENT_SEARCH_DEPTH}.</p>
      */
     public static final int DEFAULT_MAX_PARENT_SEARCH_DEPTH = 100;
 
@@ -164,9 +163,9 @@ public class HTMLTagBalancer
      * by many such start tags would otherwise cost one full stack walk per tag
      * (quadratic). Closing an element that is buried deeper than this limit is
      * not meaningful in real documents; in that case the new element is simply
-     * nested instead.
+     * nested instead.</p>
      * <p>
-     * This is the default of the property {@link #MAX_CLOSE_SEARCH_DEPTH}.
+     * This is the default of the property {@link #MAX_CLOSE_SEARCH_DEPTH}.</p>
      */
     public static final int DEFAULT_MAX_CLOSE_SEARCH_DEPTH = 100;
 
@@ -182,7 +181,7 @@ public class HTMLTagBalancer
      * An end tag whose element is buried deeper than this limit is treated like an end tag
      * without a matching start tag.
      * <p>
-     * This is the default of the property {@link #MAX_CONTEXT_SEARCH_DEPTH}.
+     * This is the default of the property {@link #MAX_CONTEXT_SEARCH_DEPTH}.</p>
      */
     public static final int DEFAULT_MAX_CONTEXT_SEARCH_DEPTH = 100;
 
@@ -193,7 +192,7 @@ public class HTMLTagBalancer
      * Firefox about 200); without a limit a few kilobytes of unclosed tags produce trees that are
      * deep enough to overflow the stack of every recursive tree walker (DoS protection).
      * <p>
-     * This is the default of the property {@link #MAX_ELEMENT_DEPTH}.
+     * This is the default of the property {@link #MAX_ELEMENT_DEPTH}.</p>
      */
     public static final int DEFAULT_MAX_ELEMENT_DEPTH = 512;
 
@@ -370,7 +369,7 @@ public class HTMLTagBalancer
      * ignored, as in browsers. Not used inside a template.
      * <p>
      * Whether svg, select or template elements are open is not tracked with flags but taken from
-     * the element stack ({@code fElementStack.isOpen(...)}), which is right for nested elements too.
+     * the element stack ({@code fElementStack.isOpen(...)}), which is right for nested elements too.</p>
      */
     protected boolean fOpenedForm;
 
@@ -382,6 +381,7 @@ public class HTMLTagBalancer
     /** A qualified name. */
     private final QName fQName = new QName();
 
+    /** The listener notified about ignored start and end elements, may be null. */
     protected HTMLTagBalancingListener tagBalancingListener;
     private final LostText lostText_ = new LostText();
 
@@ -395,7 +395,7 @@ public class HTMLTagBalancer
     private boolean documentEnded_;
 
     /**
-     * Stack of elements determining the context in which a document fragment should be parsed
+     * Stack of elements determining the context in which a document fragment should be parsed.
      */
     private QName[] fragmentContextStack_ = null;
     private int fragmentContextStackSize_ = 0; // not 0 only when a fragment is parsed and fragmentContextStack_ is set
@@ -762,14 +762,15 @@ public class HTMLTagBalancer
      * very end, after all outside content has been processed.
      * <p>
      * The size-1 and size-2 fast paths avoid allocating a copy of the
-     * buffer list. These cover the overwhelmingly common cases:
+     * buffer list. These cover the overwhelmingly common cases:</p>
      * <ul>
      *   <li><b>size 1</b> — only {@code </head>} was buffered.</li>
      *   <li><b>size 2</b> — {@code </body>} and {@code </html>} were
      *       buffered (or {@code </head>} followed by {@code </body>}).</li>
      * </ul>
-     * The general path (size &gt; 2) makes a defensive copy because
-     * {@link #endElement} may re-enter this method or modify the buffer.
+     * The general path (size &gt; 2) replays the entries that are in the buffer
+     * when it starts and removes them afterwards; entries that {@link #endElement}
+     * adds to the buffer meanwhile stay in it.
      */
     private void consumeBufferedEndElements() {
         final int s = endElementsBuffer_.size();
@@ -1210,7 +1211,7 @@ public class HTMLTagBalancer
     }
 
     /**
-     * Generates a missing <body> (which creates missing <head> when needed)
+     * Generates a missing {@code <body>} (which creates missing {@code <head>} when needed).
      */
     private void forceStartBody() {
         final QName body = createQName(fNamesElems == NAMES_UPPERCASE ? "BODY" : "body");
@@ -1374,6 +1375,9 @@ public class HTMLTagBalancer
     }
 
     /**
+     * Returns true if the stack has a select element in (default) scope (HTML spec); like the closes search, never
+     * looks further down than {@code fMaxCloseSearchDepth_} entries.
+     *
      * @return true if the stack has a select element in (default) scope (HTML spec); like the
      *         closes search, never looks further down than {@code fMaxCloseSearchDepth_} entries
      */
@@ -1400,6 +1404,8 @@ public class HTMLTagBalancer
     }
 
     /**
+     * Returns true for the elements closed by "generate implied end tags" (HTML spec).
+     *
      * @return true for the elements closed by "generate implied end tags" (HTML spec)
      */
     private static boolean hasImpliedEndTag(final short code) {
@@ -1414,6 +1420,8 @@ public class HTMLTagBalancer
     }
 
     /**
+     * Returns true if a svg element is open (e.g. a {@code <title>} inside is not raw text).
+     *
      * @return true if a svg element is open (e.g. a {@code <title>} inside is not raw text)
      */
     boolean isSvgOpen() {
@@ -1562,7 +1570,7 @@ public class HTMLTagBalancer
      * valid inside a cell, so in this case the caller closes the surrounding table or the form.
      * <p>
      * Answered by the O(1) open counters when none of the structure elements is open; otherwise the
-     * stack is scanned from the top, limited to {@link #MAX_CONTEXT_SEARCH_DEPTH} entries.
+     * stack is scanned from the top, limited to {@link #MAX_CONTEXT_SEARCH_DEPTH} entries.</p>
      *
      * @return {@code true} if table structure is reached before a table cell
      */
@@ -1634,12 +1642,12 @@ public class HTMLTagBalancer
      * opened <em>inside</em> it, so {@link #findLastOpen(short)} stops
      * searching when it passes one of them. Example: in
      * {@code <a href="1">1<object><a href="2">2</a></object>} the second
-     * anchor stays nested in the first one.
+     * anchor stays nested in the first one.</p>
      * <p>
      * Note: {@code OBJECT}, {@code APPLET} and {@code MARQUEE} were verified
      * against browsers. {@code TD}, {@code TH} and {@code CAPTION} follow the
      * specification, but their effect is mixed up with table foster parenting,
-     * which this balancer does not implement.
+     * which this balancer does not implement.</p>
      */
     private static final short[] AFE_MARKER_ELEMENTS = {
         HTMLElements.OBJECT, HTMLElements.APPLET, HTMLElements.MARQUEE,
@@ -1669,7 +1677,7 @@ public class HTMLTagBalancer
      * {@link #AFE_MARKER_ELEMENTS marker elements}.
      * <p>
      * The search runs from the top of the stack downwards and gives up
-     * (returns {@code -1}) when
+     * (returns {@code -1}) when</p>
      * <ul>
      * <li>no element with this code is open anywhere (answered in O(1) by the
      *     open counters, without touching the stack),</li>
@@ -1711,7 +1719,7 @@ public class HTMLTagBalancer
      * still open &ndash; even if other elements are open in between.
      * <p>
      * Example: {@code <a href="1">1<div><a href="2">2</a></div>} is turned
-     * into
+     * into</p>
      * <pre>
      * a[href=1] "1"
      * div
@@ -1721,7 +1729,7 @@ public class HTMLTagBalancer
      * instead of nesting the second anchor (and the div) inside the first one.
      * <p>
      * Procedure, with {@code popped[0]} being the element at {@code pos} and
-     * {@code popped[1..n]} the elements above it (bottom to top):
+     * {@code popped[1..n]} the elements above it (bottom to top):</p>
      * <ol>
      * <li>report the {@code HTML2008} warning (same key as for re-opened
      *     formatting elements),</li>
@@ -1738,14 +1746,14 @@ public class HTMLTagBalancer
      * the innermost re-opened element.
      * <p>
      * This relies on {@link Info#attributes} being retained for every element
-     * pushed while an {@code <a>}/{@code <nobr>} is open.
+     * pushed while an {@code <a>}/{@code <nobr>} is open.</p>
      * <p>
      * Limitations: this is the "single furthest block" case only. The full
      * algorithm (bookmark handling, one clone per intervening level, up to
      * eight outer iterations) is not implemented, e.g. for
      * {@code <a href="1">1<div><p><a href="2">2</a></p></div>} browsers also
      * leave an empty clone directly below the {@code div}, which is not
-     * reproduced here.
+     * reproduced here.</p>
      *
      * @param pos index in {@link #fElementStack} of the still open
      *        {@code <a>}/{@code <nobr>} to un-nest, as returned by
@@ -1801,7 +1809,14 @@ public class HTMLTagBalancer
         }
     }
 
-    // re-open inline elements
+    /**
+     * Re-opens the formatting elements that were closed implicitly (for example by a block
+     * element), outermost first.
+     *
+     * @param element the element whose end tag is processed, may be null
+     * @return true if the innermost formatting element to re-open is the given element itself;
+     *         nothing is re-opened then
+     */
     protected boolean reopenFormattingElements(final HTMLElements.Element element) {
         if (fFormattingStack.length == 0) {
             return false;
@@ -1833,7 +1848,12 @@ public class HTMLTagBalancer
         return false;
     }
 
-    // Returns an HTML element.
+    /**
+     * Returns the element information for an element name.
+     *
+     * @param elementName the element name
+     * @return the element information, the unknown element for an unknown name
+     */
     protected HTMLElements.Element getElement(final QName elementName) {
         String name = elementName.getRawname();
         if (fNamespaces && NamespaceBinder.XHTML_1_0_URI.equals(elementName.getUri())) {
@@ -1845,7 +1865,14 @@ public class HTMLTagBalancer
         return htmlConfiguration_.getHtmlElements().getElement(name);
     }
 
-    // Call document handler start element.
+    /**
+     * Calls startElement of the document handler.
+     *
+     * @param element the element
+     * @param attrs the attributes
+     * @param augs the augmentations
+     * @throws XNIException thrown by the document handler
+     */
     protected final void callStartElement(final QName element, final XMLAttributes attrs, final Augmentations augs)
         throws XNIException {
         documentHandler_.startElement(element, attrs, augs);
@@ -1866,13 +1893,22 @@ public class HTMLTagBalancer
         }
     }
 
-    // Call document handler end element.
+    /**
+     * Calls endElement of the document handler.
+     *
+     * @param element the element
+     * @param augs the augmentations
+     * @throws XNIException thrown by the document handler
+     */
     protected final void callEndElement(final QName element, final Augmentations augs)
         throws XNIException {
         documentHandler_.endElement(element, augs);
     }
 
     /**
+     * Returns the depth of the open tag associated with the specified element name or -1 if no matching
+     * element is found.
+     *
      * @return the depth of the open tag associated with the specified
      *      element name or -1 if no matching element is found.
      *
@@ -1922,7 +1958,7 @@ public class HTMLTagBalancer
      * Checks whether at least one of the parents required by the given
      * element is currently open, honoring the element's bounds.
      * <p>
-     * The check is done in tiers, cheapest first:
+     * The check is done in tiers, cheapest first:</p>
      * <ol>
      * <li><b>No bounds</b> ({@code element.bounds == -1}, which is the case
      *     for all elements except the table row/cell family): answered by
@@ -1946,7 +1982,7 @@ public class HTMLTagBalancer
      * Example: for {@code <td>} (parent {@code TR}, bounds {@code TABLE}) in
      * {@code <table><tr><div>...<td>} the {@code TR} is found as long as it
      * is within the search window; in {@code <tr><table><td>} the inner
-     * {@code TABLE} is hit first and no parent is found.
+     * {@code TABLE} is hit first and no parent is found.</p>
      *
      * @param element the element whose parents should be looked up
      * @return {@code true} if a required parent is open (and reachable
@@ -2011,7 +2047,11 @@ public class HTMLTagBalancer
         return false;
     }
 
-    // Returns an augmentations object with a synthesized item added.
+    /**
+     * Returns an augmentations object with a synthesized item added.
+     *
+     * @return the augmentations, or null if augmentations are not enabled
+     */
     protected final Augmentations synthesizedAugs() {
         if (fAugmentations) {
             return SynthesizedItem.INSTANCE;
@@ -2019,11 +2059,13 @@ public class HTMLTagBalancer
         return null;
     }
 
-     // Converts HTML names string value to constant value.
-     //
-     // @see #NAMES_NO_CHANGE
-     // @see #NAMES_LOWERCASE
-     // @see #NAMES_UPPERCASE
+    /**
+     * Converts a names property value ("upper", "lower", anything else) to the
+     * names constant (NAMES_UPPERCASE, NAMES_LOWERCASE or NAMES_NO_CHANGE).
+     *
+     * @param value the property value
+     * @return the names constant
+     */
     protected static short getNamesValue(final String value) {
         if ("lower".equals(value)) {
             return NAMES_LOWERCASE;
@@ -2045,7 +2087,7 @@ public class HTMLTagBalancer
      * attributes for every start element even if there are no unbalanced
      * inline elements in the document. However, if the attributes are
      * <em>not</em> saved, then important attributes such as style
-     * information would be lost.
+     * information would be lost.</p>
      *
      * @author Andy Clark
      */
@@ -2064,7 +2106,7 @@ public class HTMLTagBalancer
          * Creates an element information object.
          * <p>
          * <strong>Note:</strong>
-         * This constructor makes a copy of the element information.
+         * This constructor makes a copy of the element information.</p>
          *
          * @param element The HTML element definition.
          * @param qname   The element's qualified name (will be deep-copied).
@@ -2079,7 +2121,7 @@ public class HTMLTagBalancer
          * <strong>Note:</strong>
          * This constructor makes a deep copy of the qualified name and,
          * for inline elements, of the attributes so that formatting
-         * elements can be re-opened with their original attributes.
+         * elements can be re-opened with their original attributes.</p>
          *
          * @param element    The HTML element definition.
          * @param qname      The element's qualified name (will be deep-copied).
@@ -2129,11 +2171,20 @@ public class HTMLTagBalancer
         /** The stack data. */
         public Info[] data;
 
+        /**
+         * Creates an empty stack.
+         *
+         * @param initialSize the initial capacity
+         */
         public InfoStack(final int initialSize) {
             data = new Info[initialSize];
         }
 
-        // Pushes element information onto the stack.
+        /**
+         * Pushes element information onto the stack.
+         *
+         * @param info the element information
+         */
         public void push(final Info info) {
             if (length == data.length) {
                 final Info[] newarray = new Info[grownCapacity(length)];
@@ -2143,7 +2194,11 @@ public class HTMLTagBalancer
             data[length++] = info;
         }
 
-        // Pops the top item off of the stack.
+        /**
+         * Pops the top item off of the stack.
+         *
+         * @return the element information that was on top
+         */
         public Info pop() {
             final Info info = data[--length];
             data[length] = null;
@@ -2173,7 +2228,7 @@ public class HTMLTagBalancer
      * up to half of a very large array. This uses doubling for small and medium
      * stacks and switches to large fixed steps once the stack is huge: the copy cost
      * stays negligible (a stack of 10 million entries needs about 40 resizes) while
-     * the unused reserve never exceeds {@link #MAX_STACK_GROWTH} entries.
+     * the unused reserve never exceeds {@link #MAX_STACK_GROWTH} entries.</p>
      *
      * @param current the current (full) capacity
      * @return the new capacity, always greater than {@code current}
@@ -2203,6 +2258,11 @@ public class HTMLTagBalancer
         /** The capacity the stack starts with and is shrunk back to. */
         private final int initialSize;
 
+        /**
+         * Creates an empty stack.
+         *
+         * @param initialSize the initial capacity, also the capacity {@link #clear()} shrinks back to
+         */
         public InfoStackWithOpenCounters(final int initialSize) {
             this.initialSize = initialSize;
             data = new Info[initialSize];
@@ -2211,7 +2271,11 @@ public class HTMLTagBalancer
             openCounters = new int[200];
         }
 
-        // Pushes element information onto the stack.
+        /**
+         * Pushes element information onto the stack.
+         *
+         * @param info the element information
+         */
         public void push(final Info info) {
             if (length == data.length) {
                 final Info[] newarray = new Info[grownCapacity(length)];
@@ -2222,12 +2286,20 @@ public class HTMLTagBalancer
             openCounters[info.element.code]++;
         }
 
-        // Peeks at the top of the stack.
+        /**
+         * Peeks at the top of the stack.
+         *
+         * @return the element information on top
+         */
         public Info peek() {
             return data[length - 1];
         }
 
-        // Pops the top item off of the stack.
+        /**
+         * Pops the top item off of the stack.
+         *
+         * @return the element information that was on top
+         */
         public Info pop() {
             final Info info = data[--length];
             data[length] = null;
@@ -2238,14 +2310,17 @@ public class HTMLTagBalancer
         /**
          * Returns true if at least one element with this code is currently open.
          *
+         * @param elementCode the element code
          * @return true if at least one element with this code is currently open.
          */
         public boolean isOpen(final short elementCode) {
             return openCounters[elementCode] > 0;
         }
 
-        // Resets the stack and releases all Info references so they can be GC'd.
-        // An array that grew huge for one deep document is not kept for the parser's lifetime.
+        /**
+         * Resets the stack and releases all Info references so they can be GC'd.
+         * An array that grew huge for one deep document is not kept for the parser's lifetime.
+         */
         public void clear() {
             if (data.length > MAX_RETAINED_STACK_CAPACITY) {
                 data = new Info[initialSize];
@@ -2277,7 +2352,7 @@ public class HTMLTagBalancer
     }
 
     /**
-     * Notifies the tagBalancingListener (if any) of an ignored start element
+     * Notifies the tagBalancingListener (if any) of an ignored start element.
      */
     private void notifyDiscardedStartElement(final QName elem, final XMLAttributes attrs, final Augmentations augs) {
         if (tagBalancingListener != null) {
@@ -2290,7 +2365,7 @@ public class HTMLTagBalancer
     }
 
     /**
-     * Notifies the tagBalancingListener (if any) of an ignored end element
+     * Notifies the tagBalancingListener (if any) of an ignored end element.
      */
     private void notifyDiscardedEndElement(final QName element, final Augmentations augs) {
         if (tagBalancingListener != null) {
@@ -2299,7 +2374,7 @@ public class HTMLTagBalancer
     }
 
     /**
-     * Structure to hold information about an element placed in buffer to be consumed later
+     * Structure to hold information about an element placed in buffer to be consumed later.
      */
     static class ElementEntry {
         final QName name_;

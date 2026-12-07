@@ -23,25 +23,27 @@ import org.w3c.dom.Node;
  * of the Entity. Its data will be contained in the Entity's children, in
  * exactly the structure which an EntityReference to this name will present
  * within the document's body.
- * <P>
+ * <p>
  * Note that this object models the actual entity, _not_ the entity declaration
- * or the entity reference.
- * <P>
+ * or the entity reference.</p>
+ * <p>
  * An XML processor may choose to completely expand entities before the
  * structure model is passed to the DOM; in this case, there will be no
- * EntityReferences in the DOM tree.
- * <P>
- * Quoting the 10/01 DOM Proposal, <BLOCKQUOTE> "The DOM Level 1 does not
+ * EntityReferences in the DOM tree.</p>
+ * <p>
+ * Quoting the 10/01 DOM Proposal:</p>
+ * <blockquote>"The DOM Level 1 does not
  * support editing Entity nodes; if a user wants to make changes to the contents
  * of an Entity, every related EntityReference node has to be replaced in the
  * structure model by a clone of the Entity's contents, and then the desired
  * changes must be made to each of those clones instead. All the descendants of
- * an Entity node are readonly." </BLOCKQUOTE> I'm interpreting this as: It is
+ * an Entity node are readonly."</blockquote>
+ * <p>
+ * I'm interpreting this as: It is
  * the parser's responsibilty to call the non-DOM operation
  * setReadOnly(true,true) after it constructs the Entity. Since the DOM
  * explicitly decided not to deal with this, _any_ answer will involve a non-DOM
- * operation, and this is the simplest solution.
- * <p>
+ * operation, and this is the simplest solution.</p>
  *
  * @author Elena Litani, IBM
  */
@@ -56,22 +58,27 @@ public class EntityImpl extends ParentNode implements Entity {
     /** System identifier. */
     private String systemId_;
 
-    /** Encoding */
+    /** Encoding. */
     private String encoding_;
 
-    /** Input Encoding */
+    /** Input Encoding. */
     private String inputEncoding_;
 
-    /** Version */
+    /** Version. */
     private String version_;
 
     /** Notation name. */
     private String notationName_;
 
-    /** base uri */
+    /** base uri. */
     private String baseURI_;
 
-    // Factory constructor.
+    /**
+     * Factory constructor.
+     *
+     * @param ownerDoc the owner document
+     * @param name the entity name
+     */
     public EntityImpl(final CoreDocumentImpl ownerDoc, final String name) {
         super(ownerDoc);
         name_ = name;
@@ -183,8 +190,9 @@ public class EntityImpl extends ParentNode implements Entity {
     /**
      * NON-DOM encoding - An attribute specifying, as part of the text declaration,
      * the encoding of this entity, when it is an external parsed entity. This is
-     * null otherwise
+     * null otherwise.
      *
+     * @param value the encoding
      */
     public void setXmlEncoding(final String value) {
         encoding_ = value;
@@ -202,15 +210,22 @@ public class EntityImpl extends ParentNode implements Entity {
         return inputEncoding_;
     }
 
-    // NON-DOM, used to set the input encoding.
+    /**
+     * NON-DOM, used to set the input encoding.
+     *
+     * @param inputEncoding the input encoding
+     */
     public void setInputEncoding(final String inputEncoding) {
         inputEncoding_ = inputEncoding;
     }
 
-    // NON-DOM
-    // version - An attribute specifying, as part of the text declaration,
-    // the version number of this entity, when it is an external parsed entity.
-    // This is null otherwise
+    /**
+     * NON-DOM: version - An attribute specifying, as part of the text declaration,
+     * the version number of this entity, when it is an external parsed entity.
+     * This is null otherwise.
+     *
+     * @param value the version
+     */
     public void setXmlVersion(final String value) {
         version_ = value;
     }
@@ -253,7 +268,11 @@ public class EntityImpl extends ParentNode implements Entity {
         return (baseURI_ != null) ? baseURI_ : getOwnerDocument().getBaseURI();
     }
 
-    // NON-DOM: set base uri
+    /**
+     * NON-DOM: set base uri.
+     *
+     * @param uri the base URI
+     */
     public void setBaseURI(final String uri) {
         baseURI_ = uri;
     }

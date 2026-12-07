@@ -18,6 +18,8 @@ package org.htmlunit.cyberneko.html.dom;
 import org.w3c.dom.html.HTMLBaseElement;
 
 /**
+ * Implementation of the {@link org.w3c.dom.html.HTMLBaseElement} interface.
+ *
  * @author <a href="mailto:arkin@exoffice.com">Assaf Arkin</a>
  * @see org.w3c.dom.html.HTMLBaseElement
  * @see org.htmlunit.cyberneko.xerces.dom.ElementImpl
@@ -48,6 +50,7 @@ public class HTMLBaseElementImpl extends HTMLElementImpl implements HTMLBaseElem
      * Constructor requires owner document.
      *
      * @param owner The owner HTML document
+     * @param name The tag name of the element
      */
     public HTMLBaseElementImpl(final HTMLDocumentImpl owner, final String name) {
         super(owner, name);

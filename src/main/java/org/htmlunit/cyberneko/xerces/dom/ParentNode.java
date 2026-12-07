@@ -31,13 +31,11 @@ import org.w3c.dom.NodeList;
  * DETAIL; applications should _never_ assume that this identity exists. On the
  * other hand, subclasses may need to override this, in case of conflicting
  * names. This is the case for the classes HTMLSelectElementImpl and
- * HTMLFormElementImpl of the HTML DOM.
- * </p>
+ * HTMLFormElementImpl of the HTML DOM.</p>
  * <p>
  * While we have a direct reference to the first child, the last child is stored
  * as the previous sibling of the first child. First child nodes are marked as
- * being so, and getNextSibling hides this fact.
- * </p>
+ * being so, and getNextSibling hides this fact.</p>
  * <p>
  * Note: Not all parent nodes actually need to also be a child. At some point we
  * used to have ParentNode inheriting from NodeImpl and another class called
@@ -47,17 +45,14 @@ import org.w3c.dom.NodeList;
  * DocumentFragment, Entity, and Attribute) cannot be a child so the gain in
  * memory wasn't really worth it. The only type for which this would be the case
  * is Attribute, but we deal with there in another special way, so this is not
- * applicable.
- * </p>
+ * applicable.</p>
  * <p>
  * This class doesn't directly support mutation events, however, it notifies the
- * document when mutations are performed so that the document class do so.
- * </p>
+ * document when mutations are performed so that the document class do so.</p>
  *
  * <p>
  * <b>WARNING</b>: Some of the code here is partially duplicated in AttrImpl, be
- * careful to keep these two classes in sync!
- * </p>
+ * careful to keep these two classes in sync!</p>
  *
  * @author Arnaud Le Hors, IBM
  * @author Joe Kesselman, IBM
@@ -94,18 +89,15 @@ public abstract class ParentNode extends ChildNode {
      * has been made will not affect the other.
      * <p>
      * Example: Cloning a Text node will copy both the node and the text it
-     * contains.
-     * </p>
+     * contains.</p>
      * <p>
      * Example: Cloning something that has children -- Element or Attr, for example
      * -- will _not_ clone those children unless a "deep clone" has been requested.
-     * A shallow clone of an Attr node will yield an empty Attr of the same name.
-     * </p>
+     * A shallow clone of an Attr node will yield an empty Attr of the same name.</p>
      * <p>
      * NOTE: Clones will always be read/write, even if the node being cloned is
      * read-only, to permit applications using only the DOM API to obtain editable
-     * copies of locked portions of the tree.
-     * </p>
+     * copies of locked portions of the tree.</p>
      */
     @Override
     public Node cloneNode(final boolean deep) {
@@ -197,12 +189,10 @@ public abstract class ParentNode extends ChildNode {
      * NodeLists are "live"; as children are added/removed the NodeList will
      * immediately reflect those changes. Also, the NodeList refers to the actual
      * nodes, so changes to those nodes made via the DOM tree will be reflected in
-     * the NodeList and vice versa.
-     * </p>
+     * the NodeList and vice versa.</p>
      * <p>
      * In this implementation, Nodes implement the NodeList interface and provide
-     * their own getChildNodes() support. Other DOMs may solve this differently.
-     * </p>
+     * their own getChildNodes() support. Other DOMs may solve this differently.</p>
      */
     @Override
     public NodeList getChildNodes() {

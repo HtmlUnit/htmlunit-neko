@@ -25,13 +25,13 @@ import org.w3c.dom.Node;
  * AttributeMap inherits from NamedNodeMapImpl and extends it to deal with the
  * specifics of storing attributes. These are:
  * <ul>
- * <li>managing ownership of attribute nodes
- * <li>managing default attributes
- * <li>firing mutation events
+ * <li>managing ownership of attribute nodes</li>
+ * <li>managing default attributes</li>
+ * <li>firing mutation events</li>
  * </ul>
  * <p>
  * This class doesn't directly support mutation events, however, it notifies the
- * document when mutations are performed so that the document class do so.
+ * document when mutations are performed so that the document class do so.</p>
  *
  */
 public class AttributeMap extends NamedNodeMapImpl {
@@ -213,11 +213,11 @@ public class AttributeMap extends NamedNodeMapImpl {
     }
 
     /**
-     * NON-DOM: Remove the node object
+     * NON-DOM: Remove the node object.
      * <p>
      * NOTE: Specifically removes THIS NODE -- not the node with this name, nor the
      * node with these contents. If node does not belong to this named node map, we
-     * throw a DOMException.
+     * throw a DOMException.</p>
      *
      * @param item The node to remove
      * @return Removed node
@@ -291,7 +291,7 @@ public class AttributeMap extends NamedNodeMapImpl {
     /**
      * Introduced in DOM Level 2.
      * <p>
-     * Removes an attribute specified by local name and namespace URI.
+     * Removes an attribute specified by local name and namespace URI.</p>
      *
      * @param namespaceURI The namespace URI of the node to remove. When it is null
      *                     or an empty string, this method behaves like
@@ -399,7 +399,7 @@ public class AttributeMap extends NamedNodeMapImpl {
     }
 
     /**
-     * Move specified attributes from the given map to this one
+     * Move specified attributes from the given map to this one.
      *
      * @param srcmap the source map
      */

@@ -34,10 +34,18 @@ public class NekoParserAdapter implements Parser {
 
     private final org.htmlunit.cyberneko.parsers.SAXParser parser_;
 
+    /**
+     * Creates an adapter for a new SAX parser.
+     */
     public NekoParserAdapter() {
         parser_ = new org.htmlunit.cyberneko.parsers.SAXParser();
     }
 
+    /**
+     * Returns the adapted SAX parser.
+     *
+     * @return the SAX parser
+     */
     public org.htmlunit.cyberneko.parsers.SAXParser getSAXParser() {
         return parser_;
     }

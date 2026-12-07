@@ -25,7 +25,6 @@ import org.w3c.dom.html.HTMLDocument;
  * of any particular instance of the document object model. This class is
  * unconstructable, the only way to obtain an instance of a DOM implementation
  * is by calling the static method {@link #getDOMImplementation}.
- * <p>
  *
  * @author <a href="mailto:arkin@exoffice.com">Assaf Arkin</a>
  * @see org.w3c.dom.DOMImplementation
@@ -47,7 +46,7 @@ public final class HTMLDOMImplementationImpl extends DOMImplementationImpl imple
     }
 
     /**
-     * Create a new HTML document of the specified <TT>TITLE</TT> text.
+     * Create a new HTML document of the specified {@code title} text.
      *
      * @param title The document title text
      * @return New HTML document

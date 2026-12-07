@@ -24,18 +24,17 @@ import org.w3c.dom.UserDataHandler;
  * This class represents a Document Type <em>declaraction</em> in the document
  * itself, <em>not</em> a Document Type Definition (DTD). An XML document may
  * (or may not) have such a reference.
- * <P>
+ * <p>
  * DocumentType is an Extended DOM feature, used in XML documents but not in
- * HTML.
- * <P>
+ * HTML.</p>
+ * <p>
  * Note that Entities and Notations are no longer children of the DocumentType,
- * but are parentless nodes hung only in their appropriate NamedNodeMaps.
- * <P>
+ * but are parentless nodes hung only in their appropriate NamedNodeMaps.</p>
+ * <p>
  * This area is UNDERSPECIFIED IN REC-DOM-Level-1-19981001 Most notably,
  * absolutely no provision was made for storing and using Element and Attribute
  * information. Nor was the linkage between Entities and Entity References
- * nailed down solidly.
- * <p>
+ * nailed down solidly.</p>
  *
  * @author Arnaud Le Hors, IBM
  * @author Joe Kesselman, IBM
@@ -88,7 +87,14 @@ public class DocumentTypeImpl extends ParentNode implements DocumentType {
 
     }
 
-    // Factory method for creating a document type node.
+    /**
+     * Factory method for creating a document type node.
+     *
+     * @param ownerDocument the owner document
+     * @param qualifiedName the qualified name of the document element
+     * @param publicID the public identifier, may be null
+     * @param systemID the system identifier, may be null
+     */
     public DocumentTypeImpl(final CoreDocumentImpl ownerDocument, final String qualifiedName,
                                 final String publicID, final String systemID) {
         this(ownerDocument, qualifiedName);
@@ -101,7 +107,7 @@ public class DocumentTypeImpl extends ParentNode implements DocumentType {
      * {@inheritDoc}
      *
      * Introduced in DOM Level 2.
-     * <p>
+     *
      *
      * Return the public identifier of this Document type.
      */
@@ -114,7 +120,7 @@ public class DocumentTypeImpl extends ParentNode implements DocumentType {
      * {@inheritDoc}
      *
      * Introduced in DOM Level 2.
-     * <p>
+     *
      *
      * Return the system identifier of this Document type.
      */
@@ -123,8 +129,11 @@ public class DocumentTypeImpl extends ParentNode implements DocumentType {
         return systemID_;
     }
 
-    // NON-DOM
-    // Set the internalSubset given as a string.
+    /**
+     * NON-DOM: Set the internalSubset given as a string.
+     *
+     * @param internalSubset the internal subset
+     */
     public void setInternalSubset(final String internalSubset) {
         internalSubset_ = internalSubset;
     }
@@ -133,7 +142,7 @@ public class DocumentTypeImpl extends ParentNode implements DocumentType {
      * {@inheritDoc}
      *
      * Introduced in DOM Level 2.
-     * <p>
+     *
      *
      * Return the internalSubset given as a string.
      */
@@ -351,14 +360,14 @@ public class DocumentTypeImpl extends ParentNode implements DocumentType {
      * </pre>
      * <p>
      * The Entities map includes foo and bar, but not baz. It is promised that only
-     * Nodes which are Entities will exist in this NamedNodeMap.
+     * Nodes which are Entities will exist in this NamedNodeMap.</p>
      * <p>
-     * For HTML, this will always be null.
+     * For HTML, this will always be null.</p>
      * <p>
      * Note that "built in" entities such as &amp; and &lt; should be converted to
      * their actual characters before being placed in the DOM's contained text, and
      * should be converted back when the DOM is rendered as XML or HTML, and hence
-     * DO NOT appear here.
+     * DO NOT appear here.</p>
      */
     @Override
     public NamedNodeMap getEntities() {
@@ -383,8 +392,11 @@ public class DocumentTypeImpl extends ParentNode implements DocumentType {
         return notations_;
     }
 
-    // NON-DOM: Access the collection of ElementDefinitions.
-    // @see ElementDefinitionImpl
+    /**
+     * NON-DOM: Access the collection of element definitions.
+     *
+     * @return the element definitions
+     */
     public NamedNodeMap getElements() {
         if (needsSyncChildren()) {
             synchronizeChildren();

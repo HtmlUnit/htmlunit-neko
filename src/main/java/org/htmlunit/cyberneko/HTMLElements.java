@@ -40,143 +40,281 @@ public class HTMLElements implements HTMLElementsProvider {
     //       sequence. The parent and closes references depends on
     //       this assumption. -Ac
 
+    /** Element code of {@code <a>}. */
     public static final short A = 0;
+    /** Element code of {@code <abbr>}. */
     public static final short ABBR = A + 1;
+    /** Element code of {@code <acronym>}. */
     public static final short ACRONYM = ABBR + 1;
+    /** Element code of {@code <address>}. */
     public static final short ADDRESS = ACRONYM + 1;
+    /** Element code of {@code <applet>}. */
     public static final short APPLET = ADDRESS + 1;
+    /** Element code of {@code <area>}. */
     public static final short AREA = APPLET + 1;
+    /** Element code of {@code <article>}. */
     public static final short ARTICLE = AREA + 1;
+    /** Element code of {@code <aside>}. */
     public static final short ASIDE = ARTICLE + 1;
+    /** Element code of {@code <audio>}. */
     public static final short AUDIO = ASIDE + 1;
+    /** Element code of {@code <b>}. */
     public static final short B = AUDIO + 1;
+    /** Element code of {@code <base>}. */
     public static final short BASE = B + 1;
+    /** Element code of {@code <basefont>}. */
     public static final short BASEFONT = BASE + 1;
+    /** Element code of {@code <bdi>}. */
     public static final short BDI = BASEFONT + 1;
+    /** Element code of {@code <bdo>}. */
     public static final short BDO = BDI + 1;
+    /** Element code of {@code <bgsound>}. */
     public static final short BGSOUND = BDO + 1;
+    /** Element code of {@code <big>}. */
     public static final short BIG = BGSOUND + 1;
+    /** Element code of {@code <blockquote>}. */
     public static final short BLOCKQUOTE = BIG + 1;
+    /** Element code of {@code <body>}. */
     public static final short BODY = BLOCKQUOTE + 1;
+    /** Element code of {@code <br>}. */
     public static final short BR = BODY + 1;
+    /** Element code of {@code <button>}. */
     public static final short BUTTON = BR + 1;
+    /** Element code of {@code <canvas>}. */
     public static final short CANVAS = BUTTON + 1;
+    /** Element code of {@code <caption>}. */
     public static final short CAPTION = CANVAS + 1;
+    /** Element code of {@code <center>}. */
     public static final short CENTER = CAPTION + 1;
+    /** Element code of {@code <cite>}. */
     public static final short CITE = CENTER + 1;
+    /** Element code of {@code <code>}. */
     public static final short CODE = CITE + 1;
+    /** Element code of {@code <col>}. */
     public static final short COL = CODE + 1;
+    /** Element code of {@code <colgroup>}. */
     public static final short COLGROUP = COL + 1;
+    /** Element code of {@code <data>}. */
     public static final short DATA = COLGROUP + 1;
+    /** Element code of {@code <datalist>}. */
     public static final short DATALIST = DATA + 1;
+    /** Element code of {@code <del>}. */
     public static final short DEL = DATALIST + 1;
+    /** Element code of {@code <details>}. */
     public static final short DETAILS = DEL + 1;
+    /** Element code of {@code <dfn>}. */
     public static final short DFN = DETAILS + 1;
+    /** Element code of {@code <dialog>}. */
     public static final short DIALOG = DFN + 1;
+    /** Element code of {@code <dir>}. */
     public static final short DIR = DIALOG + 1;
+    /** Element code of {@code <div>}. */
     public static final short DIV = DIR + 1;
+    /** Element code of {@code <dd>}. */
     public static final short DD = DIV + 1;
+    /** Element code of {@code <dl>}. */
     public static final short DL = DD + 1;
+    /** Element code of {@code <dt>}. */
     public static final short DT = DL + 1;
+    /** Element code of {@code <em>}. */
     public static final short EM = DT + 1;
+    /** Element code of {@code <embed>}. */
     public static final short EMBED = EM + 1;
+    /** Element code of {@code <fieldset>}. */
     public static final short FIELDSET = EMBED + 1;
+    /** Element code of {@code <figcaption>}. */
     public static final short FIGCAPTION = FIELDSET + 1;
+    /** Element code of {@code <figure>}. */
     public static final short FIGURE = FIGCAPTION + 1;
+    /** Element code of {@code <font>}. */
     public static final short FONT = FIGURE + 1;
+    /** Element code of {@code <footer>}. */
     public static final short FOOTER = FONT + 1;
+    /** Element code of {@code <form>}. */
     public static final short FORM = FOOTER + 1;
+    /** Element code of {@code <frame>}. */
     public static final short FRAME = FORM + 1;
+    /** Element code of {@code <frameset>}. */
     public static final short FRAMESET = FRAME + 1;
+    /** Element code of {@code <h1>}. */
     public static final short H1 = FRAMESET + 1;
+    /** Element code of {@code <h2>}. */
     public static final short H2 = H1 + 1;
+    /** Element code of {@code <h3>}. */
     public static final short H3 = H2 + 1;
+    /** Element code of {@code <h4>}. */
     public static final short H4 = H3 + 1;
+    /** Element code of {@code <h5>}. */
     public static final short H5 = H4 + 1;
+    /** Element code of {@code <h6>}. */
     public static final short H6 = H5 + 1;
+    /** Element code of {@code <head>}. */
     public static final short HEAD = H6 + 1;
+    /** Element code of {@code <header>}. */
     public static final short HEADER = HEAD + 1;
+    /** Element code of {@code <hgroup>}. */
     public static final short HGROUP = HEADER + 1;
+    /** Element code of {@code <hr>}. */
     public static final short HR = HGROUP + 1;
+    /** Element code of {@code <html>}. */
     public static final short HTML = HR + 1;
+    /** Element code of {@code <i>}. */
     public static final short I = HTML + 1;
+    /** Element code of {@code <iframe>}. */
     public static final short IFRAME = I + 1;
+    /** Element code of {@code <img>}. */
     public static final short IMG = IFRAME + 1;
+    /** Element code of {@code <image>}. */
     public static final short IMAGE = IMG + 1;
+    /** Element code of {@code <input>}. */
     public static final short INPUT = IMAGE + 1;
+    /** Element code of {@code <ins>}. */
     public static final short INS = INPUT + 1;
+    /** Element code of {@code <kbd>}. */
     public static final short KBD = INS + 1;
+    /** Element code of {@code <keygen>}. */
     public static final short KEYGEN = KBD + 1;
+    /** Element code of {@code <label>}. */
     public static final short LABEL = KEYGEN + 1;
+    /** Element code of {@code <legend>}. */
     public static final short LEGEND = LABEL + 1;
+    /** Element code of {@code <li>}. */
     public static final short LI = LEGEND + 1;
+    /** Element code of {@code <link>}. */
     public static final short LINK = LI + 1;
+    /** Element code of {@code <listing>}. */
     public static final short LISTING = LINK + 1;
+    /** Element code of {@code <main>}. */
     public static final short MAIN = LISTING + 1;
+    /** Element code of {@code <map>}. */
     public static final short MAP = MAIN + 1;
+    /** Element code of {@code <mark>}. */
     public static final short MARK = MAP + 1;
+    /** Element code of {@code <marquee>}. */
     public static final short MARQUEE = MARK + 1;
+    /** Element code of {@code <menu>}. */
     public static final short MENU = MARQUEE + 1;
+    /** Element code of {@code <meta>}. */
     public static final short META = MENU + 1;
+    /** Element code of {@code <meter>}. */
     public static final short METER = META + 1;
+    /** Element code of {@code <nav>}. */
     public static final short NAV = METER + 1;
+    /** Element code of {@code <nobr>}. */
     public static final short NOBR = NAV + 1;
+    /** Element code of {@code <noembed>}. */
     public static final short NOEMBED = NOBR + 1;
+    /** Element code of {@code <noframes>}. */
     public static final short NOFRAMES = NOEMBED + 1;
+    /** Element code of {@code <noscript>}. */
     public static final short NOSCRIPT = NOFRAMES + 1;
+    /** Element code of {@code <object>}. */
     public static final short OBJECT = NOSCRIPT + 1;
+    /** Element code of {@code <ol>}. */
     public static final short OL = OBJECT + 1;
+    /** Element code of {@code <optgroup>}. */
     public static final short OPTGROUP = OL + 1;
+    /** Element code of {@code <option>}. */
     public static final short OPTION = OPTGROUP + 1;
+    /** Element code of {@code <p>}. */
     public static final short P = OPTION + 1;
+    /** Element code of {@code <param>}. */
     public static final short PARAM = P + 1;
+    /** Element code of {@code <picture>}. */
     public static final short PICTURE = PARAM + 1;
+    /** Element code of {@code <plaintext>}. */
     public static final short PLAINTEXT = PICTURE + 1;
+    /** Element code of {@code <pre>}. */
     public static final short PRE = PLAINTEXT + 1;
+    /** Element code of {@code <progress>}. */
     public static final short PROGRESS = PRE + 1;
+    /** Element code of {@code <q>}. */
     public static final short Q = PROGRESS + 1;
+    /** Element code of {@code <rb>}. */
     public static final short RB = Q + 1;
+    /** Element code of {@code <rbc>}. */
     public static final short RBC = RB + 1;
+    /** Element code of {@code <rp>}. */
     public static final short RP = RBC + 1;
+    /** Element code of {@code <rt>}. */
     public static final short RT = RP + 1;
+    /** Element code of {@code <rtc>}. */
     public static final short RTC = RT + 1;
+    /** Element code of {@code <ruby>}. */
     public static final short RUBY = RTC + 1;
+    /** Element code of {@code <s>}. */
     public static final short S = RUBY + 1;
+    /** Element code of {@code <samp>}. */
     public static final short SAMP = S + 1;
+    /** Element code of {@code <script>}. */
     public static final short SCRIPT = SAMP + 1;
+    /** Element code of {@code <section>}. */
     public static final short SECTION = SCRIPT + 1;
+    /** Element code of {@code <select>}. */
     public static final short SELECT = SECTION + 1;
+    /** Element code of {@code <slot>}. */
     public static final short SLOT = SELECT + 1;
+    /** Element code of {@code <small>}. */
     public static final short SMALL = SLOT + 1;
+    /** Element code of {@code <source>}. */
     public static final short SOURCE = SMALL + 1;
+    /** Element code of {@code <span>}. */
     public static final short SPAN = SOURCE + 1;
+    /** Element code of {@code <strike>}. */
     public static final short STRIKE = SPAN + 1;
+    /** Element code of {@code <strong>}. */
     public static final short STRONG = STRIKE + 1;
+    /** Element code of {@code <style>}. */
     public static final short STYLE = STRONG + 1;
+    /** Element code of {@code <sub>}. */
     public static final short SUB = STYLE + 1;
+    /** Element code of {@code <summary>}. */
     public static final short SUMMARY = SUB + 1;
+    /** Element code of {@code <sup>}. */
     public static final short SUP = SUMMARY + 1;
+    /** Element code of {@code <svg>}. */
     public static final short SVG = SUP + 1;
+    /** Element code of {@code <table>}. */
     public static final short TABLE = SVG + 1;
+    /** Element code of {@code <tbody>}. */
     public static final short TBODY = TABLE + 1;
+    /** Element code of {@code <td>}. */
     public static final short TD = TBODY + 1;
+    /** Element code of {@code <template>}. */
     public static final short TEMPLATE = TD + 1;
+    /** Element code of {@code <textarea>}. */
     public static final short TEXTAREA = TEMPLATE + 1;
+    /** Element code of {@code <tfoot>}. */
     public static final short TFOOT = TEXTAREA + 1;
+    /** Element code of {@code <th>}. */
     public static final short TH = TFOOT + 1;
+    /** Element code of {@code <thead>}. */
     public static final short THEAD = TH + 1;
+    /** Element code of {@code <time>}. */
     public static final short TIME = THEAD + 1;
+    /** Element code of {@code <title>}. */
     public static final short TITLE = TIME + 1;
+    /** Element code of {@code <tr>}. */
     public static final short TR = TITLE + 1;
+    /** Element code of {@code <track>}. */
     public static final short TRACK = TR + 1;
+    /** Element code of {@code <tt>}. */
     public static final short TT = TRACK + 1;
+    /** Element code of {@code <output>}. */
     public static final short OUTPUT = TT + 1;
+    /** Element code of {@code <u>}. */
     public static final short U = OUTPUT + 1;
+    /** Element code of {@code <ul>}. */
     public static final short UL = U + 1;
+    /** Element code of {@code <var>}. */
     public static final short VAR = UL + 1;
+    /** Element code of {@code <video>}. */
     public static final short VIDEO = VAR + 1;
+    /** Element code of {@code <wbr>}. */
     public static final short WBR = VIDEO + 1;
+    /** Element code of {@code <xmp>}. */
     public static final short XMP = WBR + 1;
+    /** Element code of an element that is not known to the parser. */
     public static final short UNKNOWN = XMP + 1;
 
     // information
@@ -190,6 +328,9 @@ public class HTMLElements implements HTMLElementsProvider {
     // this is an optimized version which will be later queried
     FastHashMap<String, Element> elementsByName_;
 
+    /**
+     * Creates the element information for all elements known to the parser.
+     */
     public HTMLElements() {
         final Element[][] elementsArray = new Element[26][];
         // <!ENTITY % heading "H1|H2|H3|H4|H5|H6">
@@ -648,12 +789,10 @@ public class HTMLElements implements HTMLElementsProvider {
      * <p>
      * This class is optimized for repeated element name lookups, especially for names
      * that are not present in the known elements set. It avoids repeated lowercasing
-     * and unnecessary lookups for unknown elements by caching misses.
-     * </p>
+     * and unnecessary lookups for unknown elements by caching misses.</p>
      *
      * <p>
-     * This implementation is not thread-safe.
-     * </p>
+     * This implementation is not thread-safe.</p>
      *
      */
     public static class HTMLElementsWithCache implements HTMLElementsProvider {
@@ -663,6 +802,11 @@ public class HTMLElements implements HTMLElementsProvider {
         // this map helps us to know what elements we don't have and speed things up
         private final FastHashMap<String, Boolean> unknownElements_;
 
+        /**
+         * Creates a provider that caches the lookups of unknown element names.
+         *
+         * @param htmlElements the element information to delegate to
+         */
         public HTMLElementsWithCache(final HTMLElements htmlElements) {
             htmlElements_ = htmlElements;
             unknownElements_ = new FastHashMap<>(11, 0.50f);
@@ -853,6 +997,8 @@ public class HTMLElements implements HTMLElementsProvider {
         }
 
         /**
+         * Returns true if this element is an inline element.
+         *
          * @return true if this element is an inline element.
          */
         public final boolean isInline() {
@@ -860,6 +1006,8 @@ public class HTMLElements implements HTMLElementsProvider {
         }
 
         /**
+         * Returns true if this element is a block element.
+         *
          * @return true if this element is a block element.
          */
         public final boolean isBlock() {
@@ -867,6 +1015,8 @@ public class HTMLElements implements HTMLElementsProvider {
         }
 
         /**
+         * Returns true if this element is an empty element.
+         *
          * @return true if this element is an empty element.
          */
         public final boolean isEmpty() {
@@ -874,6 +1024,8 @@ public class HTMLElements implements HTMLElementsProvider {
         }
 
         /**
+         * Returns true if this element is a container element.
+         *
          * @return true if this element is a container element.
          */
         public final boolean isContainer() {
@@ -881,6 +1033,8 @@ public class HTMLElements implements HTMLElementsProvider {
         }
 
         /**
+         * Returns true if this element is special -- if its content should be parsed ignoring markup.
+         *
          * @return true if this element is special -- if its content
          *     should be parsed ignoring markup.
          */
@@ -889,20 +1043,26 @@ public class HTMLElements implements HTMLElementsProvider {
         }
 
         /**
-         * @return true if this element is a script-supporting one.
+         * Returns true if this element is a script-supporting element.
+         *
+         * @return true if this element is a script-supporting element.
          */
         public final boolean isScriptSupporting() {
             return (flags & SCRIPT_SUPPORTING) != 0;
         }
 
         /**
-         * @return true if this element is formatting one.
+         * Returns true if this element is a formatting element.
+         *
+         * @return true if this element is a formatting element.
          */
         public final boolean isFormatting() {
             return (flags & FORMATTING) != 0;
         }
 
         /**
+         * Returns true if this element belongs to the "special" category of the HTML5 parsing algorithm.
+         *
          * @return true if this element belongs to the "special" category of the HTML5 parsing algorithm
          */
         public boolean isHtml5Special() {
@@ -910,6 +1070,8 @@ public class HTMLElements implements HTMLElementsProvider {
         }
 
         /**
+         * Returns true if this element can close the specified Element.
+         *
          * @return true if this element can close the specified Element.
          *
          * @param tag The element.
@@ -926,6 +1088,8 @@ public class HTMLElements implements HTMLElementsProvider {
         }
 
         /**
+         * Returns a hash code for this object.
+         *
          * @return a hash code for this object.
          */
         @Override
@@ -934,6 +1098,8 @@ public class HTMLElements implements HTMLElementsProvider {
         }
 
         /**
+         * Returns true if the objects are equal.
+         *
          * @return true if the objects are equal.
          */
         @Override
@@ -945,6 +1111,8 @@ public class HTMLElements implements HTMLElementsProvider {
         }
 
         /**
+         * Returns a simple representation to make debugging easier.
+         *
          * @return a simple representation to make debugging easier
          */
         @Override

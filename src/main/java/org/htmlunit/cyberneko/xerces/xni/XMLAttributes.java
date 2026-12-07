@@ -24,8 +24,7 @@ import org.xml.sax.ext.Attributes2;
  * <p>
  * The attributes are read-write so that subsequent stages in the document
  * pipeline can modify the values or change the attributes that are propagated
- * to the next stage.
- * </p>
+ * to the next stage.</p>
  *
  * @see XMLDocumentHandler#startElement
  *
@@ -40,8 +39,7 @@ public interface XMLAttributes extends Attributes2 {
      * using the <code>setSpecified</code> method.
      * <p>
      * <strong>Note:</strong> If an attribute of the same name already exists, the
-     * old values for the attribute are replaced by the new values.
-     * </p>
+     * old values for the attribute are replaced by the new values.</p>
      *
      * @param attrName  The attribute name.
      * @param attrType  The attribute type. The type name is determined by the type
@@ -69,8 +67,7 @@ public interface XMLAttributes extends Attributes2 {
      * Removes the attribute at the specified index.
      * <p>
      * <strong>Note:</strong> This operation changes the indexes of all attributes
-     * following the attribute at the specified index.
-     * </p>
+     * following the attribute at the specified index.</p>
      *
      * @param attrIndex The attribute index.
      */
@@ -99,6 +96,7 @@ public interface XMLAttributes extends Attributes2 {
      * shortcut route.
      *
      * @param attrIndex The attribute index.
+     * @return the QName of the attribute
      */
     QName getName(int attrIndex);
 

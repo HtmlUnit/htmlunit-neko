@@ -18,6 +18,8 @@ package org.htmlunit.cyberneko.html.dom;
 import org.w3c.dom.html.HTMLFieldSetElement;
 
 /**
+ * Implementation of the {@link org.w3c.dom.html.HTMLFieldSetElement} interface.
+ *
  * @author <a href="mailto:arkin@exoffice.com">Assaf Arkin</a>
  * @see org.w3c.dom.html.HTMLFieldSetElement
  * @see org.htmlunit.cyberneko.xerces.dom.ElementImpl
@@ -28,6 +30,7 @@ public class HTMLFieldSetElementImpl extends HTMLElementImpl implements HTMLFiel
      * Constructor requires owner document.
      *
      * @param owner The owner HTML document
+     * @param name The tag name of the element
      */
     public HTMLFieldSetElementImpl(final HTMLDocumentImpl owner, final String name) {
         super(owner, name);

@@ -21,7 +21,7 @@ import java.util.Arrays;
  * in a start tag. Names are compared ignoring the case of ASCII letters only, as the HTML tokenizer
  * lower cases ASCII letters in attribute names.
  * <p>
- * Tuned for the common case of a few distinct names that are added once and then cleared:
+ * Tuned for the common case of a few distinct names that are added once and then cleared:</p>
  * <ul>
  * <li>A 64 bit mask holds one bit per name fingerprint (length, first and last character).
  *     A name whose bit is not set is new; that costs one bit test, no hashing and no compare.</li>
@@ -100,6 +100,8 @@ public class FastNameSet {
     }
 
     /**
+     * Returns whether the set contains the name, ignoring ASCII case.
+     *
      * @param name the name, not null
      * @return {@code true} if a name equal to it (ignoring ASCII case) is in the set
      */
@@ -129,6 +131,8 @@ public class FastNameSet {
     }
 
     /**
+     * Returns the number of names in the set.
+     *
      * @return the number of names in the set
      */
     public int size() {

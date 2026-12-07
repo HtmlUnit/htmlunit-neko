@@ -25,19 +25,16 @@ import org.xml.sax.ext.LexicalHandler;
 /**
  * <p>This class is meant to replace the old {@link XMLString} in all areas
  * where performance and memory-efficiency is key. XMLString compatibility
- * remains in place in case one has used that in their own code.
- * </p>
+ * remains in place in case one has used that in their own code.</p>
  *
  * <p>This buffer is mutable and when you use it, make sure you work with
  * it responsibly. In many cases, we will reuse the buffer to avoid fresh
  * memory allocations, hence you have to pay attention to its usage pattern.
- * It is not meant to be a general String replacement.
- * </p>
+ * It is not meant to be a general String replacement.</p>
  *
  * <p>This class avoids many of the standard runtime checks that will result
  * in a runtime or array exception anyway. Why check twice and raise the
- * same exception?
- * </p>
+ * same exception?</p>
  *
  * @author René Schwietzke
  * @since 3.10.0
@@ -52,15 +49,20 @@ public class XMLString implements CharSequence {
     // the current size of the string data
     private final int growBy_;
 
-    // how much do we grow if needed, half a cache line
+    /**
+     * How much do we grow if needed, half a cache line.
+     */
     public static final int CAPACITY_GROWTH = 64 / 2;
 
-    // what is our start size?
-    // a cache line is 64 byte mostly, the overhead is mostly 24 bytes
-    // a char is two bytes, let's use one cache lines
+    /**
+     * What is our start size? A cache line is 64 byte mostly, the overhead is
+     * mostly 24 bytes, a char is two bytes, let's use one cache line.
+     */
     public static final int INITIAL_CAPACITY = (64 - 24) / 2;
 
-    // static empty version; DON'T MODIFY IT
+    /**
+     * Static empty version; DON'T MODIFY IT.
+     */
     public static final XMLString EMPTY = new XMLString(0);
 
     // the � character
@@ -589,6 +591,7 @@ public class XMLString implements CharSequence {
      * operation. If the buffer is empty, we get a constant empty String back
      * to avoid any overhead. Method exists to deliver null-safety.
      *
+     * @param seq the buffer, may be null
      * @return a string of the content of this buffer
      */
     public static String toString(final XMLString seq) {
@@ -607,8 +610,7 @@ public class XMLString implements CharSequence {
      * support concurrency in case you use that in a concurrent context.
      *
      * <p> The cache will be filled with a copy of the XMLString to ensure
-     * immutability. This copy is minimally sized.
-     * </p>
+     * immutability. This copy is minimally sized.</p>
      *
      * @param cache the cache to be used
      * @return a string of the content of this buffer, preferably taken from the cache
@@ -630,8 +632,7 @@ public class XMLString implements CharSequence {
      * support concurrency in case you use that in a concurrent context.
      *
      * <p> The cache will be filled with a copy of the XMLString to ensure
-     * immutability. This copy is minimally sized.
-     * </p>
+     * immutability. This copy is minimally sized.</p>
      *
      * @param seq the XMLString to convert
      * @param cache the cache to be used
@@ -702,18 +703,18 @@ public class XMLString implements CharSequence {
     /**
      * Returns a <code>CharSequence</code> that is a subsequence of this sequence.
      * The subsequence starts with the <code>char</code> value at the specified index and
-     * ends with the <code>char</code> value at index <tt>end - 1</tt>.  The length
+     * ends with the <code>char</code> value at index {@code end - 1}.  The length
      * (in <code>char</code>s) of the
-     * returned sequence is <tt>end - start</tt>, so if <tt>start == end</tt>
+     * returned sequence is {@code end - start}, so if {@code start == end}
      * then an empty sequence is returned.
      *
      * @param start the start index, inclusive
      * @param end the end index, exclusive
      * @return the specified subsequence
      * @throws IndexOutOfBoundsException
-     *          if <tt>start</tt> or <tt>end</tt> are negative,
-     *          if <tt>end</tt> is greater than <tt>length()</tt>,
-     *          or if <tt>start</tt> is greater than <tt>end</tt>
+     *          if {@code start} or {@code end} are negative,
+     *          if {@code end} is greater than {@code length()},
+     *          or if {@code start} is greater than {@code end}
      */
     @Override
     public CharSequence subSequence(final int start, final int end) {
@@ -848,8 +849,7 @@ public class XMLString implements CharSequence {
      * <p>We cannot correctly deal with ß for instance.</p>
      *
      * <p>Note: We change the current XMLString and don't get a copy back
-     * but this instance.
-     * </p>
+     * but this instance.</p>
      *
      * @param locale the locale to use in case we have to bail out and convert
      *        using String, this also means, that the result is not perfect
@@ -904,8 +904,7 @@ public class XMLString implements CharSequence {
      * locales. See {@link String#toLowerCase()}.
      *
      * <p>Note: We change the current XMLString and don't get a copy back
-     * but this instance.
-     * </p>
+     * but this instance.</p>
      *
      * @param locale the locale to use in case we have to bail out and convert
      *        using String, this also means, that the result is not perfect
@@ -979,12 +978,10 @@ public class XMLString implements CharSequence {
      * The locales tr, at, lt and the extra letters GREEK CAPITAL LETTER SIGMA
      * and LATIN CAPITAL LETTER I WITH DOT ABOVE are our challengers. If the
      * input would match with {@link #equals(Object)}, everything is fine, just
-     * in case we have to check for a casing difference, we might see a problem.
-     * </p>
+     * in case we have to check for a casing difference, we might see a problem.</p>
      *
      * <p>But this is for XML/HTML characters and we know what we compare, hence
-     * this should not be any issue for us.
-     * </p>
+     * this should not be any issue for us.</p>
      *
      * @param s the sequence to compare to, null is permitted
      * @return true if the sequences match case-insensitive, false otherwise
@@ -1125,17 +1122,35 @@ public class XMLString implements CharSequence {
         return s != null && indexOf(data_, 0, length_, s.data_, 0, s.length_, 0) > -1;
     }
 
-    // this stuff is here for performance reasons to avoid a copy
-    // it has been taken from the old XMLString and because there was no JavaDoc
-    // we still don't have any, legacy code
+    /**
+     * Sends the content to {@link ContentHandler#characters(char[], int, int)}
+     * without copying it.
+     *
+     * @param contentHandler the handler
+     * @throws SAXException thrown by the handler
+     */
     public void characters(final ContentHandler contentHandler) throws SAXException {
         contentHandler.characters(data_, 0, length_);
     }
 
+    /**
+     * Sends the content to {@link ContentHandler#ignorableWhitespace(char[], int, int)}
+     * without copying it.
+     *
+     * @param contentHandler the handler
+     * @throws SAXException thrown by the handler
+     */
     public void ignorableWhitespace(final ContentHandler contentHandler) throws SAXException {
         contentHandler.ignorableWhitespace(data_, 0, length_);
     }
 
+    /**
+     * Sends the content to {@link LexicalHandler#comment(char[], int, int)}
+     * without copying it.
+     *
+     * @param lexicalHandler the handler
+     * @throws SAXException thrown by the handler
+     */
     public void comment(final LexicalHandler lexicalHandler) throws SAXException {
         lexicalHandler.comment(data_, 0, length_);
     }

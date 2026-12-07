@@ -99,8 +99,7 @@ public interface XMLDocumentHandler {
      * pseudo-attributes. These pseudo-attributes follow the form of element
      * attributes but are <strong>not</strong> parsed or presented to the
      * application as anything other than text. The application is responsible for
-     * parsing the data.
-     * </p>
+     * parsing the data.</p>
      *
      * @param target The target.
      * @param data   The data or null if none specified.

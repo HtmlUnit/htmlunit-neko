@@ -32,7 +32,6 @@ import org.w3c.dom.html.HTMLFormElement;
  * the <code>id</code>, <code>title</code>, <code>lang</code>,
  * <code>dir</code> and <code>class</code> attributes. Other elements
  * add their own specific attributes.
- * <p>
  *
  * @author <a href="mailto:arkin@exoffice.com">Assaf Arkin</a>
  * @see org.w3c.dom.html.HTMLElement
@@ -229,6 +228,8 @@ public class HTMLElementImpl extends ElementImpl implements HTMLElement {
      * Convenience method returns the form in which this form element is contained.
      * This method is exposed for form elements through the DOM API, but other
      * elements have no access to it through the API.
+     *
+     * @return the form element this element is contained in, or null
      */
     public HTMLFormElement getForm() {
         Node parent = getParentNode();

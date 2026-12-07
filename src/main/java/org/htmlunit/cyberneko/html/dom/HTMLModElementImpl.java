@@ -18,6 +18,8 @@ package org.htmlunit.cyberneko.html.dom;
 import org.w3c.dom.html.HTMLModElement;
 
 /**
+ * Implementation of the {@link org.w3c.dom.html.HTMLModElement} interface.
+ *
  * @author <a href="mailto:arkin@exoffice.com">Assaf Arkin</a>
  * @see org.w3c.dom.html.HTMLModElement
  * @see org.htmlunit.cyberneko.xerces.dom.ElementImpl
@@ -48,6 +50,7 @@ public class HTMLModElementImpl extends HTMLElementImpl implements HTMLModElemen
      * Constructor requires owner document and tag name.
      *
      * @param owner The owner HTML document
+     * @param name The tag name of the element
      */
     public HTMLModElementImpl(final HTMLDocumentImpl owner, final String name) {
         super(owner, name);

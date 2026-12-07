@@ -239,7 +239,7 @@ public class DOMFragmentParser implements XMLDocumentHandler {
      * Query the state of a feature.
      * <p>
      * Query the current state of any feature in a SAX2 parser.  The
-     * parser might not recognize the feature.
+     * parser might not recognize the feature.</p>
      *
      * @param featureId The unique identifier (URI) of the feature
      *                  being set.
@@ -423,7 +423,10 @@ public class DOMFragmentParser implements XMLDocumentHandler {
     }
 
     /**
-     * @return the XMLParserConfiguration */
+     * Returns the parser configuration.
+     *
+     * @return the XMLParserConfiguration
+     */
     public XMLParserConfiguration getXMLParserConfiguration() {
         return parserConfiguration_;
     }

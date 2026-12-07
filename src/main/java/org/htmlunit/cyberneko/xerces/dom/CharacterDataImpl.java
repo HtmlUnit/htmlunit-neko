@@ -26,13 +26,14 @@ import org.w3c.dom.NodeList;
  * <p>
  * Since ProcessingInstructionImpl inherits from this class to reuse the
  * setNodeValue method, this class isn't declared as implementing the interface
- * CharacterData. This is done by relevant subclasses (TexImpl, CommentImpl).
+ * CharacterData. This is done by relevant subclasses (TexImpl, CommentImpl).</p>
  * <p>
  * This class doesn't directly support mutation events, however, it notifies the
- * document when mutations are performed so that the document class do so.
+ * document when mutations are performed so that the document class do so.</p>
  */
 public abstract class CharacterDataImpl extends ChildNode {
 
+    /** The character data. */
     protected String data_;
 
     /** Empty child nodes. */
@@ -91,7 +92,7 @@ public abstract class CharacterDataImpl extends ChildNode {
      * <p>
      * This is important, because we do one type of Range fix-up, from the
      * high-level functions in CharacterData, and another type if the client simply
-     * calls setNodeValue(value).
+     * calls setNodeValue(value).</p>
      *
      * @param value   the value
      * @param replace flag to signal replace
@@ -130,6 +131,8 @@ public abstract class CharacterDataImpl extends ChildNode {
     }
 
     /**
+     * Returns character data currently stored in this node.
+     *
      * @return character data currently stored in this node.
      */
     public String getData() {
@@ -299,7 +302,6 @@ public abstract class CharacterDataImpl extends ChildNode {
      *
      * @param offset Zero-based offset of first character to retrieve.
      * @param count  Number of characters to retrieve.
-     *               <p>
      *               If the sum of offset and count exceeds the length, all
      *               characters to end of data are returned.
      * @return the substring

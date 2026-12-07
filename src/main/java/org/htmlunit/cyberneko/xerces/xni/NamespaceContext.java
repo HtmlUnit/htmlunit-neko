@@ -18,8 +18,7 @@ package org.htmlunit.cyberneko.xerces.xni;
  * Represents an interface to query namespace information.
  * <p>
  * The prefix and namespace must be identical references for equal strings, thus
- * each string should be internalized ({@link String#intern()}).
- * </p>
+ * each string should be internalized ({@link String#intern()}).</p>
  *
  * @author Andy Clark, IBM
  * @author Ronald Brill
@@ -45,8 +44,7 @@ public interface NamespaceContext {
      * A new context should be pushed at the beginning of each XML element: the new
      * context will automatically inherit the declarations of its parent context,
      * but it will also keep track of which declarations were made within this
-     * context.
-     * </p>
+     * context.</p>
      *
      * @see #popContext
      */
@@ -57,12 +55,10 @@ public interface NamespaceContext {
      * <p>
      * The context should be popped at the end of each XML element. After popping
      * the context, all Namespace prefix mappings that were previously in force are
-     * restored.
-     * </p>
+     * restored.</p>
      * <p>
      * Users must not attempt to declare additional Namespace prefixes after popping
-     * a context unless another context is pushed first.
-     * </p>
+     * a context unless another context is pushed first.</p>
      *
      * @see #pushContext
      */
@@ -73,12 +69,10 @@ public interface NamespaceContext {
      * <p>
      * This method declares a prefix in the current Namespace context; the prefix
      * will remain in force until this context is popped, unless it is shadowed in a
-     * descendant context.
-     * </p>
+     * descendant context.</p>
      * <p>
      * Note that to declare a default Namespace, use the empty string. The prefixes
-     * "xml" and "xmlns" cannot be rebound.
-     * </p>
+     * "xml" and "xmlns" cannot be rebound.</p>
      *
      * @param prefix the prefix to declare, or {@code null} or empty string for the default namespace
      * @param uri    the Namespace URI to associate with the prefix
@@ -93,8 +87,7 @@ public interface NamespaceContext {
      * <p>
      * This method looks up the prefix in the current context. If no mapping is
      * found, this method will continue lookup in the parent context(s). Use the
-     * empty string ({@code ""}) for the default Namespace.
-     * </p>
+     * empty string ({@code ""}) for the default Namespace.</p>
      *
      * @param prefix the prefix to look up
      * @return the associated Namespace URI, or {@code null} if the prefix is undeclared
@@ -120,12 +113,10 @@ public interface NamespaceContext {
      * Resets this Namespace support object for reuse.
      * <p>
      * It is necessary to invoke this method before reusing the Namespace support
-     * object for a new session.
-     * </p>
+     * object for a new session.</p>
      * <p>
      * Note that implementations of this method need to ensure that the declarations
-     * of the prefixes "xmlns" and "xml" remain available.
-     * </p>
+     * of the prefixes "xmlns" and "xml" remain available.</p>
      */
     void reset();
 }

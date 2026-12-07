@@ -17,7 +17,7 @@ package org.htmlunit.cyberneko.xerces.dom;
 /**
  * This class is used, via a pool managed on CoreDocumentImpl, in ParentNode to
  * improve performance of the NodeList accessors, getLength() and item(i).
- * <p>
+ *
  *
  * @author Arnaud Le Hors, IBM
  */
@@ -32,7 +32,7 @@ class NodeListCache {
     /** Last requested node. */
     ChildNode fChild;
 
-    /** Owner of this cache */
+    /** Owner of this cache. */
     ParentNode fOwner;
 
     /**

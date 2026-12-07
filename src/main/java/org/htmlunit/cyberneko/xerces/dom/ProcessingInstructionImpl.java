@@ -22,13 +22,19 @@ import org.w3c.dom.ProcessingInstruction;
  * information alongside their actual content. PIs are most common in XML, but
  * they are supported in HTML as well.
  * <p>
- * This class inherits from CharacterDataImpl to reuse its setNodeValue method.
+ * This class inherits from CharacterDataImpl to reuse its setNodeValue method.</p>
  */
 public class ProcessingInstructionImpl extends CharacterDataImpl implements ProcessingInstruction {
 
     private final String target_;
 
-    // Factory constructor.
+    /**
+     * Factory constructor.
+     *
+     * @param ownerDoc the owner document
+     * @param target the target
+     * @param data the data
+     */
     public ProcessingInstructionImpl(final CoreDocumentImpl ownerDoc, final String target, final String data) {
         super(ownerDoc, data);
         this.target_ = target;
@@ -62,11 +68,11 @@ public class ProcessingInstructionImpl extends CharacterDataImpl implements Proc
      * directed to. It is defined differently in HTML and XML.
      * <p>
      * In XML, a PI's "target" is the first (whitespace-delimited) token following
-     * the "&lt;?" token that begins the PI.
+     * the "&lt;?" token that begins the PI.</p>
      * <p>
-     * In HTML, target is always null.
+     * In HTML, target is always null.</p>
      * <p>
-     * Note that getNodeName is aliased to getTarget.
+     * Note that getNodeName is aliased to getTarget.</p>
      */
     @Override
     public String getTarget() {

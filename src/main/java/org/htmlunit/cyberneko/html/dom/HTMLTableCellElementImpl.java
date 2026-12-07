@@ -20,6 +20,8 @@ import org.w3c.dom.html.HTMLTableCellElement;
 import org.w3c.dom.html.HTMLTableRowElement;
 
 /**
+ * Implementation of the {@link org.w3c.dom.html.HTMLTableCellElement} interface.
+ *
  * @author <a href="mailto:arkin@exoffice.com">Assaf Arkin</a>
  * @see org.w3c.dom.html.HTMLTableCellElement
  * @see org.htmlunit.cyberneko.xerces.dom.ElementImpl
@@ -202,6 +204,7 @@ public class HTMLTableCellElementImpl extends HTMLElementImpl implements HTMLTab
      * Constructor requires owner document.
      *
      * @param owner The owner HTML document
+     * @param name The tag name of the element
      */
     public HTMLTableCellElementImpl(final HTMLDocumentImpl owner, final String name) {
         super(owner, name);

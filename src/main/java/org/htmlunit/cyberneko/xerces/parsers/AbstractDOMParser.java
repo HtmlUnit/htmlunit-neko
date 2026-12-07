@@ -109,11 +109,14 @@ public class AbstractDOMParser extends AbstractXMLDocumentParser {
 
     /** Current node. */
     protected Node fCurrentNode;
+
+    /** The CDATA section being built, null outside of a CDATA section. */
     protected CDATASection fCurrentCDATASection;
 
     /** Character buffer. */
     protected final XMLString fStringBuffer = new XMLString();
 
+    /** Whether the document is built with namespaces. */
     protected boolean fNamespaceAware;
 
     /** True if inside CDATA section. */
@@ -236,8 +239,7 @@ public class AbstractDOMParser extends AbstractXMLDocumentParser {
      * pseudo-attributes. These pseudo-attributes follow the form of element
      * attributes but are <strong>not</strong> parsed or presented to the
      * application as anything other than text. The application is responsible for
-     * parsing the data.
-     * </p>
+     * parsing the data.</p>
      *
      * @param target the target
      * @param data   the data, or {@code null} if none specified
@@ -676,13 +678,12 @@ public class AbstractDOMParser extends AbstractXMLDocumentParser {
     /**
      * Parses the input source specified by the given system identifier.
      * <p>
-     * This method is equivalent to the following:
+     * This method is equivalent to the following:</p>
      * <pre>
      * parse(new InputSource(systemId));
      * </pre>
-     * </p>
      *
-     0* @param systemId the system identifier (URI)
+     * @param systemId the system identifier (URI)
      * @throws SAXException thrown on SAX error
      * @throws IOException  thrown on I/O error
      */
@@ -798,12 +799,10 @@ public class AbstractDOMParser extends AbstractXMLDocumentParser {
      * If the application does not register an error handler, all error events
      * reported by the SAX parser will be silently ignored; however, normal
      * processing may not continue. It is highly recommended that all SAX
-     * applications implement an error handler to avoid unexpected bugs.
-     * </p>
+     * applications implement an error handler to avoid unexpected bugs.</p>
      * <p>
      * Applications may register a new or different handler in the middle of a
-     * parse, and the SAX parser must begin using the new handler immediately.
-     * </p>
+     * parse, and the SAX parser must begin using the new handler immediately.</p>
      *
      * @param errorHandler the error handler
      * @see #getErrorHandler()
@@ -874,8 +873,7 @@ public class AbstractDOMParser extends AbstractXMLDocumentParser {
      * Queries the state of a feature.
      * <p>
      * Queries the current state of any feature in a SAX2 parser. The parser might not
-     * recognize the feature.
-     * </p>
+     * recognize the feature.</p>
      *
      * @param featureId the unique identifier (URI) of the feature being queried
      * @return the current state of the feature

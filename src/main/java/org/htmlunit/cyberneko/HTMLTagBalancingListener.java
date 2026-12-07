@@ -25,15 +25,26 @@ import org.htmlunit.cyberneko.xerces.xni.XMLDocumentHandler;
  * {@link XMLDocumentHandler} implementing this interface will get notified of elements discarded
  * by the tag balancer when they:
  * <ul>
- * <li>are configured using {@link HTMLConfiguration}
- * <li>activate the tag balancing feature
+ * <li>are configured using {@link HTMLConfiguration}</li>
+ * <li>activate the tag balancing feature</li>
  * </ul>
  * @author Marc Guillemot
  */
 public interface HTMLTagBalancingListener {
-    // Notifies that the start element has been ignored.
+    /**
+     * Notifies that the start element has been ignored.
+     *
+     * @param elem the element
+     * @param attrs the attributes of the element
+     * @param augs the augmentations
+     */
     void ignoredStartElement(QName elem, XMLAttributes attrs, Augmentations augs);
 
-    // Notifies that the end element has been ignored.
+    /**
+     * Notifies that the end element has been ignored.
+     *
+     * @param element the element
+     * @param augs the augmentations
+     */
     void ignoredEndElement(QName element, Augmentations augs);
 }

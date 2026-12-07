@@ -24,13 +24,13 @@ import org.htmlunit.cyberneko.xerces.xni.XMLString;
 
 /**
  * Container for text that should be hold and re-feed later like text before &lt;html&gt; that will be re-feed
- * in &lt;body&gt;
+ * in &lt;body&gt;.
  *
  * @author Marc Guillemot
  */
 class LostText {
     /**
-     * Pair of (text, augmentation)
+     * Pair of (text, augmentation).
      */
     private static final class Entry {
         final XMLString text_;
@@ -54,7 +54,7 @@ class LostText {
     }
 
     /**
-     * Pushes the characters into the {@link XMLDocumentHandler}
+     * Pushes the characters into the {@link XMLDocumentHandler}.
      * @param tagBalancer the tag balancer that will receive the events
      */
     public void refeed(final XMLDocumentHandler tagBalancer) {
@@ -68,7 +68,7 @@ class LostText {
     }
 
     /**
-     * Indicates if this container contains something
+     * Indicates if this container contains something.
      * @return <code>true</code> if no lost text has been collected
      */
     public boolean isEmpty() {
@@ -76,7 +76,7 @@ class LostText {
     }
 
     /**
-     * Clears the list
+     * Clears the list.
      */
     public void clear() {
         entries_.clear();

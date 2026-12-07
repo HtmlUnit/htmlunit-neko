@@ -26,17 +26,21 @@ import org.w3c.dom.Element;
  * The DOMImplementation class is description of a particular implementation of
  * the Document Object Model. As such its data is static, shared by all
  * instances of this implementation.
- * <P>
+ * <p>
  * The DOM API requires that it be a real object rather than static methods.
  * However, there's nothing that says it can't be a singleton, so that's how
- * I've implemented it.
+ * I've implemented it.</p>
  */
 public class DOMImplementationImpl implements DOMImplementation {
 
     /** Dom implementation singleton. */
     private static final DOMImplementationImpl INSTANCE = new DOMImplementationImpl();
 
-    // NON-DOM: Obtain and return the single shared object
+    /**
+     * NON-DOM: Obtain and return the single shared object.
+     *
+     * @return the DOM implementation
+     */
     public static DOMImplementation getDOMImplementation() {
         return INSTANCE;
     }
@@ -116,6 +120,12 @@ public class DOMImplementationImpl implements DOMImplementation {
         return false;
     }
 
+    /**
+     * Creates the document for {@code createDocument}.
+     *
+     * @param doctype the document type, may be null
+     * @return the new document
+     */
     protected CoreDocumentImpl createDocument(final DocumentType doctype) {
         return new DocumentImpl(doctype);
     }
@@ -124,7 +134,7 @@ public class DOMImplementationImpl implements DOMImplementation {
      * {@inheritDoc}
      *
      * Introduced in DOM Level 2.
-     * <p>
+     *
      *
      * Creates an empty DocumentType node.
      *
@@ -187,7 +197,7 @@ public class DOMImplementationImpl implements DOMImplementation {
      * {@inheritDoc}
      *
      * Introduced in DOM Level 2.
-     * <p>
+     *
      *
      * Creates an XML Document object of the specified type with its document
      * element.
@@ -196,8 +206,6 @@ public class DOMImplementationImpl implements DOMImplementation {
      *                      null.
      * @param qualifiedName The qualified name of the document element to create.
      * @param doctype       The type of document to be created or null.
-     *                      <p>
-     *
      *                      When doctype is not null, its Node.ownerDocument
      *                      attribute is set to the document being created.
      * @return Document A new Document object.
@@ -234,12 +242,20 @@ public class DOMImplementationImpl implements DOMImplementation {
         return null;
     }
 
-    // NON-DOM: increment document/doctype counter
+    /**
+     * NON-DOM: increment document/doctype counter.
+     *
+     * @return the new counter value, the number of a document
+     */
     protected synchronized int assignDocumentNumber() {
         return ++docAndDoctypeCounter_;
     }
 
-    // NON-DOM: increment document/doctype counter
+    /**
+     * NON-DOM: increment document/doctype counter.
+     *
+     * @return the new counter value, the number of a document type
+     */
     protected synchronized int assignDocTypeNumber() {
         return ++docAndDoctypeCounter_;
     }

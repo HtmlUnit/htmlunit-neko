@@ -64,6 +64,8 @@ final class LocationItem implements Augmentations {
     }
 
     /**
+     * Returns the line number of the beginning of this event.
+     *
      * @return the line number of the beginning of this event.
      */
     @Override
@@ -72,6 +74,8 @@ final class LocationItem implements Augmentations {
     }
 
     /**
+     * Returns the column number of the beginning of this event.
+     *
      * @return the column number of the beginning of this event.
      */
     @Override
@@ -80,6 +84,8 @@ final class LocationItem implements Augmentations {
     }
 
     /**
+     * Returns the character offset of the beginning of this event.
+     *
      * @return the character offset of the beginning of this event.
      */
     @Override
@@ -88,6 +94,8 @@ final class LocationItem implements Augmentations {
     }
 
     /**
+     * Returns the line number of the end of this event.
+     *
      * @return the line number of the end of this event.
      */
     @Override
@@ -96,6 +104,8 @@ final class LocationItem implements Augmentations {
     }
 
     /**
+     * Returns the column number of the end of this event.
+     *
      * @return the column number of the end of this event.
      */
     @Override
@@ -104,6 +114,8 @@ final class LocationItem implements Augmentations {
     }
 
     /**
+     * Returns the character offset of the end of this event.
+     *
      * @return the character offset of the end of this event.
      */
     @Override
@@ -114,6 +126,8 @@ final class LocationItem implements Augmentations {
     // other information
 
     /**
+     * Returns true if this corresponding event was synthesized.
+     *
      * @return true if this corresponding event was synthesized.
      */
     @Override
@@ -122,6 +136,8 @@ final class LocationItem implements Augmentations {
     }
 
     /**
+     * Returns a string representation of this object.
+     *
      * @return a string representation of this object.
      */
     @Override

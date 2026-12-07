@@ -23,11 +23,12 @@ package org.htmlunit.cyberneko;
  * Consume the maximum number of characters possible, with the consumed characters matching
  * one of the identifiers in the first column of the named character references table
  * (in a case-sensitive manner).
- * Append each character to the temporary buffer when it's consumed.
+ * Append each character to the temporary buffer when it's consumed.</p>
  *
  * @author Ronald Brill
  */
 public class HTMLUnicodeEntitiesParser {
+    /** The state before the first character after "&amp;#". */
     public static final int STATE_START = 0;
 
     private static final int STATE_HEXADECIMAL_CHAR = -102;
@@ -43,14 +44,28 @@ public class HTMLUnicodeEntitiesParser {
     private int code_;
     private int matchLength_;
 
+    /**
+     * Returns the resolved character reference.
+     *
+     * @return the resolved value, or null if there is no match (yet)
+     */
     public String getMatch() {
         return match_;
     }
 
+    /**
+     * Returns the number of consumed characters that are not part of the match
+     * and have to be processed again.
+     *
+     * @return the number of characters to rewind
+     */
     public int getRewindCount() {
         return consumedCount_ - matchLength_;
     }
 
+    /**
+     * Creates a parser in its initial state.
+     */
     public HTMLUnicodeEntitiesParser() {
         reset();
     }
@@ -68,6 +83,11 @@ public class HTMLUnicodeEntitiesParser {
         matchLength_ = 0;
     }
 
+    /**
+     * Sets the match from the code point parsed so far; invalid code points
+     * (0, surrogates, above 0x10FFFF) become U+FFFD and 0x80 to 0x9F are mapped
+     * with the table of the HTML spec.
+     */
     public void setMatchFromCode() {
         // If the number is 0x00, then this is a null-character-reference parse error.
         // Set the character reference code to 0xFFFD.
@@ -326,6 +346,10 @@ public class HTMLUnicodeEntitiesParser {
         return false;
     }
 
+    /**
+     * Finishes a numeric character reference at the end of the input, like a
+     * reference without the terminating semicolon.
+     */
     public void finalizeNumericAtEOF() {
         if (match_ != null) {
             return;

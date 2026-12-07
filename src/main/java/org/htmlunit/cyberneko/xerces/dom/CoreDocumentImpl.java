@@ -47,16 +47,15 @@ import org.w3c.dom.events.EventListener;
  * The Document interface represents the entire HTML or XML document.
  * Conceptually, it is the root of the document tree, and provides the primary
  * access to the document's data.
- * <P>
+ * <p>
  * Since elements, text nodes, comments, processing instructions, etc. cannot
  * exist outside the context of a Document, the Document interface also contains
  * the factory methods needed to create these objects. The Node objects created
  * have a ownerDocument attribute which associates them with the Document within
- * whose context they were created.
+ * whose context they were created.</p>
  * <p>
  * The CoreDocumentImpl class only implements the DOM Core. Additional modules
- * are supported by the more complete DocumentImpl subclass.
- * <p>
+ * are supported by the more complete DocumentImpl subclass.</p>
  *
  * @author Arnaud Le Hors, IBM
  * @author Joe Kesselman, IBM
@@ -72,22 +71,22 @@ public class CoreDocumentImpl extends ParentNode implements Document {
     /** Document element. */
     private ElementImpl docElement_;
 
-    /** NodeListCache free list */
+    /** NodeListCache free list. */
     private NodeListCache fFreeNLCache_;
 
-    /** Experimental DOM Level 3 feature: Document encoding */
+    /** Experimental DOM Level 3 feature: Document encoding. */
     private String encoding_;
 
-    /** Experimental DOM Level 3 feature: Document actualEncoding */
+    /** Experimental DOM Level 3 feature: Document actualEncoding. */
     private String actualEncoding_;
 
-    /** Experimental DOM Level 3 feature: Document version */
+    /** Experimental DOM Level 3 feature: Document version. */
     private String version_;
 
-    /** Experimental DOM Level 3 feature: Document standalone */
+    /** Experimental DOM Level 3 feature: Document standalone. */
     private boolean standalone_;
 
-    /** Experimental DOM Level 3 feature: documentURI */
+    /** Experimental DOM Level 3 feature: documentURI. */
     private String fDocumentURI_;
 
     /** Identifiers. */
@@ -103,20 +102,20 @@ public class CoreDocumentImpl extends ParentNode implements Document {
      * <p>
      * Any method that alters the tree structure MUST cause or be accompanied by a
      * call to changed(), to inform it that any outstanding NodeLists may have to be
-     * updated.
+     * updated.</p>
      * <p>
      * (Required because NodeList is simultaneously "live" and integer- indexed -- a
-     * bad decision in the DOM's design.)
+     * bad decision in the DOM's design.)</p>
      * <p>
      * Note that changes which do not affect the tree's structure -- changing the
-     * node's name, for example -- do _not_ have to call changed().
+     * node's name, for example -- do _not_ have to call changed().</p>
      * <p>
      * Alternative implementation would be to use a cryptographic Digest value
      * rather than a count. This would have the advantage that "harmless" changes
      * (those producing equal() trees) would not force NodeList to resynchronize.
      * Disadvantage is that it's slightly more prone to "false negatives", though
      * that's the difference between "wildly unlikely" and "absurdly unlikely". IF
-     * we start maintaining digests, we should consider taking advantage of them.
+     * we start maintaining digests, we should consider taking advantage of them.</p>
      * <p>
      * Note: This used to be done a node basis, so that we knew what subtree
      * changed. But since only DeepNodeList really use this today, the gain appears
@@ -125,7 +124,7 @@ public class CoreDocumentImpl extends ParentNode implements Document {
      * branch as changed everytime a node is changed. So we now have a single
      * counter global to the document. It means that some objects may flush their
      * cache more often than necessary, but this makes nodes smaller and only the
-     * document needs to be marked as changed.
+     * document needs to be marked as changed.</p>
      */
     protected int changes = 0;
 
@@ -135,7 +134,7 @@ public class CoreDocumentImpl extends ParentNode implements Document {
     protected boolean errorChecking = true;
 
     /**
-     * The following are required for compareDocumentPosition
+     * The following are required for compareDocumentPosition.
      */
     // Document number. Documents are ordered across the implementation using
     // positive integer values. Documents are assigned numbers on demand.
@@ -245,7 +244,13 @@ public class CoreDocumentImpl extends ParentNode implements Document {
         return newdoc;
     }
 
-    // internal method to share code with subclass
+    /**
+     * Internal method to share code with subclass: copies the content of this
+     * document into the new document.
+     *
+     * @param newdoc the new document
+     * @param deep if true, the children are cloned
+     */
     protected void cloneNode(final CoreDocumentImpl newdoc, final boolean deep) {
         // clone the children by importing them
         if (needsSyncChildren()) {
@@ -279,10 +284,10 @@ public class CoreDocumentImpl extends ParentNode implements Document {
      * insertBefore(,null), altering the latter fixes both.
      * <p>
      * While I'm doing so, I've taken advantage of the opportunity to cache
-     * documentElement and docType so we don't have to search for them.
+     * documentElement and docType so we don't have to search for them.</p>
      * <p>
      * REVISIT: According to the spec it is not allowed to alter neither the
-     * document element nor the document type in any way
+     * document element nor the document type in any way</p>
      */
     @Override
     public Node insertBefore(final Node newChild, final Node refChild) throws DOMException {
@@ -320,7 +325,7 @@ public class CoreDocumentImpl extends ParentNode implements Document {
      * removeChild has to know how to undo the cache.
      * <p>
      * REVISIT: According to the spec it is not allowed to alter neither the
-     * document element nor the document type in any way
+     * document element nor the document type in any way</p>
      */
     @Override
     public Node removeChild(final Node oldChild) throws DOMException {
@@ -343,7 +348,7 @@ public class CoreDocumentImpl extends ParentNode implements Document {
      * update the cache.
      * <p>
      * REVISIT: According to the spec it is not allowed to alter neither the
-     * document element nor the document type in any way
+     * document element nor the document type in any way</p>
      */
     @Override
     public Node replaceChild(final Node newChild, final Node oldChild) throws DOMException {
@@ -537,7 +542,7 @@ public class CoreDocumentImpl extends ParentNode implements Document {
      * legal to have more than one Element at the top level of the document, we pick
      * the one with the tagName "HTML". For XML there should be only one top-level
      * <p>
-     * (HTML not yet supported.)
+     * (HTML not yet supported.)</p>
      */
     @Override
     public Element getDocumentElement() {
@@ -579,14 +584,14 @@ public class CoreDocumentImpl extends ParentNode implements Document {
      * Turning off error checking only affects the following DOM checks:
      * <ul>
      * <li>Checking strings to make sure that all characters are legal XML
-     * characters
-     * <li>Hierarchy checking such as allowed children, checks for cycles, etc.
+     * characters</li>
+     * <li>Hierarchy checking such as allowed children, checks for cycles, etc.</li>
      * </ul>
      * <p>
-     * Turning off error checking does <em>not</em> turn off the following checks:
+     * Turning off error checking does <em>not</em> turn off the following checks:</p>
      * <ul>
-     * <li>Read only checks
-     * <li>Checks related to DOM events
+     * <li>Read only checks</li>
+     * <li>Checks related to DOM events</li>
      * </ul>
      *
      * @param check check flag
@@ -604,6 +609,8 @@ public class CoreDocumentImpl extends ParentNode implements Document {
     }
 
     /**
+     * Returns true if the DOM implementation performs error checking.
+     *
      * @return true if the DOM implementation performs error checking.
      */
     public boolean getErrorChecking() {
@@ -623,7 +630,7 @@ public class CoreDocumentImpl extends ParentNode implements Document {
      * <p>
      * An attribute specifying the encoding used for this document at the time of
      * the parsing. This is <code>null</code> when it is not known, such as when the
-     * <code>Document</code> was created in memory.
+     * <code>Document</code> was created in memory.</p>
      */
     @Override
     public String getInputEncoding() {
@@ -631,13 +638,12 @@ public class CoreDocumentImpl extends ParentNode implements Document {
     }
 
     /**
-     * DOM Internal (Was a DOM L3 Core WD public interface method setActualEncoding
-     * )
+     * DOM Internal (Was a DOM L3 Core WD public interface method setActualEncoding).
      * <p>
      * An attribute specifying the actual encoding of this document. This is
      * <code>null</code> otherwise. <br>
      * This attribute represents the property [character encoding scheme] defined
-     * in.
+     * in.</p>
      *
      * @param value the value
      */
@@ -646,10 +652,10 @@ public class CoreDocumentImpl extends ParentNode implements Document {
     }
 
     /**
-     * DOM Internal (Was a DOM L3 Core WD public interface method setXMLEncoding )
+     * DOM Internal (Was a DOM L3 Core WD public interface method setXMLEncoding).
      * <p>
      * An attribute specifying, as part of the XML declaration, the encoding of this
-     * document. This is null when unspecified.
+     * document. This is null when unspecified.</p>
      *
      * @param value the value
      */
@@ -712,7 +718,7 @@ public class CoreDocumentImpl extends ParentNode implements Document {
      * DOM Level 3 CR - Experimental.
      * <p>
      * Xmlstandalone - An attribute specifying, as part of the XML declaration,
-     * whether this document is standalone
+     * whether this document is standalone</p>
      *
      * @exception DOMException NOT_SUPPORTED_ERR: Raised if this document does not
      *                         support the "XML" feature.
@@ -746,12 +752,18 @@ public class CoreDocumentImpl extends ParentNode implements Document {
         return fDocumentURI_;
     }
 
-    // NON-DOM Used by DOM Level 3 WD remameNode.
-    // Some DOM implementations do not allow nodes to be renamed and require
-    // creating new elements.
-    // In this case this method should be overwritten.
-    // @return true if the given element can be renamed, false, if it must be
-    // replaced.
+    /**
+     * NON-DOM: used by DOM Level 3 renameNode.
+     * Some DOM implementations do not allow nodes to be renamed and require
+     * creating new elements.
+     * In this case this method should be overwritten.
+     *
+     * @param newNamespaceURI the new namespace URI
+     * @param newNodeName the new node name
+     * @param el the element to rename
+     * @return true if the given element can be renamed, false, if it must be
+     *         replaced.
+     */
     protected boolean canRenameElements(final String newNamespaceURI, final String newNodeName, final ElementImpl el) {
         return true;
     }
@@ -885,10 +897,10 @@ public class CoreDocumentImpl extends ParentNode implements Document {
     }
 
     /**
-     * DOM Level 3 CR - Experimental
+     * DOM Level 3 CR - Experimental.
      * <p>
      * The configuration used when <code>Document.normalizeDocument</code> is
-     * invoked.
+     * invoked.</p>
      */
     @Override
     public DOMConfiguration getDomConfig() {
@@ -976,9 +988,14 @@ public class CoreDocumentImpl extends ParentNode implements Document {
         return documentNumber_;
     }
 
-    // NON-DOM: Get a number associated with a node created with respect
-    // to this document. Needed for compareDocumentPosition when nodes
-    // are disconnected. This is only used on demand.
+    /**
+     * NON-DOM: Get a number associated with a node created with respect
+     * to this document. Needed for compareDocumentPosition when nodes
+     * are disconnected. This is only used on demand.
+     *
+     * @param node the node
+     * @return the (negative) number of the node
+     */
     protected int getNodeNumber(final Node node) {
         // Check if the node is already in the hash
         // If so, retrieve the node number
@@ -1012,7 +1029,7 @@ public class CoreDocumentImpl extends ParentNode implements Document {
      * behavior is otherwise similar to that of cloneNode.
      * <p>
      * According to the DOM specifications, document nodes cannot be imported and a
-     * NOT_SUPPORTED_ERR exception is thrown if attempted.
+     * NOT_SUPPORTED_ERR exception is thrown if attempted.</p>
      */
     @Override
     public Node importNode(final Node source, final boolean deep) throws DOMException {
@@ -1028,7 +1045,7 @@ public class CoreDocumentImpl extends ParentNode implements Document {
      * identifiers as the values. When an element is being imported, a check is done
      * for an associated identifier. If one exists, the identifier is registered
      * with the new, imported element. If reversedIdentifiers is null, the parameter
-     * is not applied.
+     * is not applied.</p>
      *
      * @param source              the source node
      * @param deep                true for deep iport
@@ -1375,7 +1392,7 @@ public class CoreDocumentImpl extends ParentNode implements Document {
      * Note: The DOM implementation must have information that says which attributes
      * are of type ID. Attributes with the name "ID" are not of type ID unless so
      * defined. Implementations that do not know whether attributes are of type ID
-     * or not are expected to return null.
+     * or not are expected to return null.</p>
      *
      * @see #getIdentifier
      */
@@ -1467,7 +1484,7 @@ public class CoreDocumentImpl extends ParentNode implements Document {
      * Creates an element of the given qualified name and namespace URI. If the
      * given namespaceURI is null or an empty string and the qualifiedName has a
      * prefix that is "xml", the created element is bound to the predefined
-     * namespace "http://www.w3.org/XML/1998/namespace" [Namespaces].
+     * namespace "http://www.w3.org/XML/1998/namespace" [Namespaces].</p>
      *
      * @param namespaceURI  The namespace URI of the element to create.
      * @param qualifiedName The qualified name of the element type to instantiate.
@@ -1508,7 +1525,7 @@ public class CoreDocumentImpl extends ParentNode implements Document {
      * Creates an attribute of the given qualified name and namespace URI. If the
      * given namespaceURI is null or an empty string and the qualifiedName has a
      * prefix that is "xml", the created element is bound to the predefined
-     * namespace "http://www.w3.org/XML/1998/namespace" [Namespaces].
+     * namespace "http://www.w3.org/XML/1998/namespace" [Namespaces].</p>
      *
      * @param namespaceURI  The namespace URI of the attribute to create. When it is
      *                      null or an empty string, this method behaves like
@@ -1546,7 +1563,7 @@ public class CoreDocumentImpl extends ParentNode implements Document {
      * <p>
      * Returns a NodeList of all the Elements with a given local name and namespace
      * URI in the order in which they would be encountered in a preorder traversal
-     * of the Document tree.
+     * of the Document tree.</p>
      *
      * @param namespaceURI The namespace URI of the elements to match on. The
      *                     special value "*" matches all namespaces. When it is null
@@ -1676,6 +1693,15 @@ public class CoreDocumentImpl extends ParentNode implements Document {
         fFreeNLCache_ = c;
     }
 
+    /**
+     * Checks that the qualified name is namespace well-formed (if error checking is on).
+     *
+     * @param qname the qualified name
+     * @param colon1 the index of the first colon in the name
+     * @param colon2 the index of the last colon in the name
+     * @throws DOMException NAMESPACE_ERR if the name has more than one colon, or
+     *         starts or ends with one
+     */
     protected final void checkNamespaceWF(final String qname, final int colon1, final int colon2) {
 
         if (!errorChecking) {
@@ -1690,6 +1716,14 @@ public class CoreDocumentImpl extends ParentNode implements Document {
         }
     }
 
+    /**
+     * Checks the prefix against the namespace (if error checking is on).
+     *
+     * @param prefix the prefix
+     * @param namespace the namespace URI
+     * @throws DOMException NAMESPACE_ERR if the namespace is null, or the xml or xmlns
+     *         prefix is used with another namespace, or the xmlns namespace with another prefix
+     */
     protected final void checkDOMNSErr(final String prefix, final String namespace) {
         if (errorChecking) {
             if (namespace == null) {
@@ -1739,22 +1773,44 @@ public class CoreDocumentImpl extends ParentNode implements Document {
 
     /**
      * We could have more xml versions in future , but for now we could do with this
-     * to handle XML 1.0 and 1.1
+     * to handle XML 1.0 and 1.1.
      */
     boolean isXML11Version() {
         return xml11Version_;
     }
 
+    /**
+     * Adds an event listener; does nothing, events are not supported.
+     *
+     * @param node the node
+     * @param type the event type
+     * @param listener the listener
+     * @param useCapture whether to capture
+     */
     protected void addEventListener(final NodeImpl node, final String type,
                         final EventListener listener, final boolean useCapture) {
         // does nothing by default - overidden in subclass
     }
 
+    /**
+     * Removes an event listener; does nothing, events are not supported.
+     *
+     * @param node the node
+     * @param type the event type
+     * @param listener the listener
+     * @param useCapture whether to capture
+     */
     protected void removeEventListener(final NodeImpl node, final String type,
                         final EventListener listener, final boolean useCapture) {
         // does nothing by default - overidden in subclass
     }
 
+    /**
+     * Copies the event listeners of a node; does nothing, events are not supported.
+     *
+     * @param src the source node
+     * @param tgt the target node
+     */
     protected void copyEventListeners(final NodeImpl src, final NodeImpl tgt) {
         // does nothing by default - overidden in subclass
     }
@@ -1781,13 +1837,13 @@ public class CoreDocumentImpl extends ParentNode implements Document {
     }
 
     /**
-     * A method to be called when a character data node is about to be modified
+     * A method to be called when a character data node is about to be modified.
      */
     void modifyingCharacterData(final NodeImpl node, final boolean replace) {
     }
 
     /**
-     * A method to be called when a character data node has been modified
+     * A method to be called when a character data node has been modified.
      */
     void modifiedCharacterData(final NodeImpl node, final String oldvalue, final String value, final boolean replace) {
     }
@@ -1829,7 +1885,7 @@ public class CoreDocumentImpl extends ParentNode implements Document {
     }
 
     /**
-     * A method to be called when a character data node is about to be replaced
+     * A method to be called when a character data node is about to be replaced.
      */
     void replacingData(final NodeImpl node) {
     }
@@ -1841,31 +1897,31 @@ public class CoreDocumentImpl extends ParentNode implements Document {
     }
 
     /**
-     * A method to be called when an attribute value has been modified
+     * A method to be called when an attribute value has been modified.
      */
     void modifiedAttrValue(final AttrImpl attr, final String oldvalue) {
     }
 
     /**
-     * A method to be called when an attribute node has been set
+     * A method to be called when an attribute node has been set.
      */
     void setAttrNode(final AttrImpl attr, final AttrImpl previous) {
     }
 
     /**
-     * A method to be called when an attribute node has been removed
+     * A method to be called when an attribute node has been removed.
      */
     void removedAttrNode(final AttrImpl attr, final NodeImpl oldOwner, final String name) {
     }
 
     /**
-     * A method to be called when an attribute node has been renamed
+     * A method to be called when an attribute node has been renamed.
      */
     void renamedAttrNode(final Attr oldAt, final Attr newAt) {
     }
 
     /**
-     * A method to be called when an element has been renamed
+     * A method to be called when an element has been renamed.
      */
     void renamedElement(final Element oldEl, final Element newEl) {
     }

@@ -38,8 +38,12 @@ public class DefaultErrorHandler implements XMLErrorHandler {
         this(new PrintWriter(System.err));
     }
 
-    // Constructs an error handler that prints error messages to the
-    // specified <code>PrintWriter</code>.
+    /**
+     * Constructs an error handler that prints error messages to the
+     * specified <code>PrintWriter</code>.
+     *
+     * @param out the writer for the messages
+     */
     public DefaultErrorHandler(final PrintWriter out) {
         fOut_ = out;
     }

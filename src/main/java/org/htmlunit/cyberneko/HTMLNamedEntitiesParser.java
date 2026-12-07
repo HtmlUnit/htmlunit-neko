@@ -33,7 +33,7 @@ import org.htmlunit.cyberneko.util.FastHashMap;
  * 12.2.5.72 Character reference state</a>
  *
  * <p>Because it is stateless, it delegates the state handling to the user in the
- * sense of how many characters one saw and when to stop doing things.
+ * sense of how many characters one saw and when to stop doing things.</p>
  *
  * @author René Schwietzke
  * @author Ronald Brill
@@ -176,6 +176,9 @@ public final class HTMLNamedEntitiesParser {
     }
 
     /**
+     * Returns the entity ref for the given key (usually a single char) or null.
+     *
+     * @param key the resolved value, usually a single character
      * @return the entity ref for the given key (usually a single char) or null
      */
     public String lookupEntityRefFor(final String key) {
@@ -199,24 +202,28 @@ public final class HTMLNamedEntitiesParser {
         // between characters and state, keep it simple!
         State[] nextState_ = new State[0];
 
-        // our current fragment or full entity, so for the entity "copy;"
-        // you will have c, co, cop, copy, and copy; on each state level
+        /**
+         * Our current fragment or full entity, so for the entity "copy;"
+         * you will have c, co, cop, copy, and copy; on each state level.
+         */
         public final String entityOrFragment_;
 
-        // what shall we resolve to? if we don't resolve, this is null!!!
+        /** What shall we resolve to? If we don't resolve, this is null. */
         public String resolvedValue_;
 
-        // the length of the entity fragment
+        /** The length of the entity fragment. */
         public final int length_;
 
-        // tell us, if this is ending with a semicolon
+        /** Tells us, if this is ending with a semicolon. */
         public final boolean endsWithSemicolon_;
 
-        // does this entity fragment match a resolved value?
+        /** Whether this entity fragment matches a resolved value. */
         public boolean isMatch_;
 
-        // is this the end of the look up level structure, this the end
-        // and hence it shall be a match
+        /**
+         * Is this the end of the look up level structure; this is the end
+         * and hence it shall be a match.
+         */
         public boolean endNode_;
 
         /**
@@ -234,6 +241,10 @@ public final class HTMLNamedEntitiesParser {
 
         /**
          * Create us a new state that describes itself nicely.
+         *
+         * @param depth the level of this state, the length of the fragment
+         * @param entityFragment the entity name or the part of it that leads to this state
+         * @param resolvedValue the resolved value, null if the fragment does not resolve
          */
         protected State(final int depth, final String entityFragment, final String resolvedValue) {
             if (depth == entityFragment.length()) {
@@ -392,7 +403,7 @@ public final class HTMLNamedEntitiesParser {
             return this;
         }
 
-        /*
+        /**
          * Optimizes the layout after creation. This is only applied to the root state
          * because it is a wider range of characters. It does not make sense for the substates,
          * because we would get arrays with large holes and that makes the cache go bust.

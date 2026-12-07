@@ -28,32 +28,37 @@ import org.w3c.dom.Node;
  * DocumentType. Attributes are placed in a NamedNodeMap attached to the elem
  * they're related too. However, because attributes require more work, such as
  * firing mutation events, they are stored in a subclass of NamedNodeMapImpl.
- * <P>
+ * <p>
  * Only one Node may be stored per name; attempting to store another will
- * replace the previous value.
- * <P>
+ * replace the previous value.</p>
+ * <p>
  * NOTE: The "primary" storage key is taken from the NodeName attribute of the
  * node. The "secondary" storage key is the namespaceURI and localName, when
  * accessed by DOM level 2 nodes. All nodes, even DOM Level 2 nodes are stored
- * in a single ArrayList sorted by the primary "nodename" key.
- * <P>
+ * in a single ArrayList sorted by the primary "nodename" key.</p>
+ * <p>
  * NOTE: item()'s integer index does _not_ imply that the named nodes must be
  * stored in an array; that's only an access method. Note too that these indices
  * are "live"; if someone changes the map's contents, the indices associated
- * with nodes may change.
+ * with nodes may change.</p>
  */
 public class NamedNodeMapImpl implements NamedNodeMap {
 
+    /** The flags of this map (READONLY, CHANGED, HASDEFAULTS). */
     protected short flags;
 
+    /** Flag: the map is read only. */
     protected static final short READONLY = 0x1 << 0;
+    /** Flag: the map has been changed. */
     protected static final short CHANGED = 0x1 << 1;
+    /** Flag: the map contains default values. */
     protected static final short HASDEFAULTS = 0x1 << 2;
 
     /** Nodes. */
     protected List<Node> nodes;
 
-    protected final NodeImpl ownerNode; // the node this map belongs to
+    /** The node this map belongs to. */
+    protected final NodeImpl ownerNode;
 
     /**
      * Constructs a named node map.
@@ -118,7 +123,7 @@ public class NamedNodeMapImpl implements NamedNodeMap {
      *
      * Introduced in DOM Level 2.
      * <p>
-     * Retrieves a node specified by local name and namespace URI.
+     * Retrieves a node specified by local name and namespace URI.</p>
      *
      * @param namespaceURI The namespace URI of the node to retrieve. When it is
      *                     null or an empty string, this method behaves like
@@ -279,6 +284,11 @@ public class NamedNodeMapImpl implements NamedNodeMap {
         return newmap;
     }
 
+    /**
+     * Copies clones of the nodes of the given map into this map.
+     *
+     * @param srcmap the map to copy from
+     */
     protected void cloneContent(final NamedNodeMapImpl srcmap) {
         final List<Node> srcnodes = srcmap.nodes;
         if (srcnodes != null) {
@@ -372,6 +382,14 @@ public class NamedNodeMapImpl implements NamedNodeMap {
         return -1 - i; // not-found has to be encoded.
     }
 
+    /**
+     * Finds the index of the node with the given namespace URI and local name;
+     * a node without namespace and local name matches by its node name.
+     *
+     * @param namespaceURI the namespace URI, may be null
+     * @param name the local name
+     * @return the index, or -1 if there is no such node
+     */
     protected int findNamePoint(final String namespaceURI, final String name) {
         // This findNamePoint is for DOM Level 2 Namespaces.
 
@@ -406,8 +424,13 @@ public class NamedNodeMapImpl implements NamedNodeMap {
         return -1;
     }
 
-    // compare 2 nodes in the map. If a precedes b, return true, otherwise
-    // return false
+    /**
+     * Compares 2 nodes in the map.
+     *
+     * @param a the first node
+     * @param b the second node
+     * @return true if a precedes b, otherwise false
+     */
     protected boolean precedes(final Node a, final Node b) {
         if (nodes != null) {
             for (final Node node : nodes) {

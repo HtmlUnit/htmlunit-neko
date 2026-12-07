@@ -18,8 +18,7 @@ package org.htmlunit.cyberneko.xerces.xni;
  * A structure that holds the components of an XML Namespaces qualified name.
  * <p>
  * To be used correctly, the strings must be identical references for equal
- * strings.
- * </p>
+ * strings.</p>
  *
  * @author Andy Clark, IBM
  */
@@ -51,40 +50,86 @@ public class QName implements Cloneable {
     public QName() {
     }
 
-    // Constructs a QName with the specified values.
+    /**
+     * Constructs a QName with the specified values.
+     *
+     * @param prefix the prefix, may be null
+     * @param localpart the local part
+     * @param rawname the raw (qualified) name
+     * @param uri the namespace URI, may be null
+     */
     public QName(final String prefix, final String localpart, final String rawname, final String uri) {
         setValues(prefix, localpart, rawname, uri);
     }
 
-    // Constructs a copy of the specified QName.
+    /**
+     * Constructs a copy of the specified QName.
+     *
+     * @param qname the QName to copy
+     */
     public QName(final QName qname) {
         setValues(qname);
     }
 
+    /**
+     * Returns the prefix.
+     *
+     * @return the prefix, may be null
+     */
     public String getPrefix() {
         return prefix_;
     }
 
+    /**
+     * Sets the prefix.
+     *
+     * @param prefix the prefix, may be null
+     */
     public void setPrefix(final String prefix) {
         prefix_ = prefix;
     }
 
+    /**
+     * Returns the local part.
+     *
+     * @return the local part
+     */
     public String getLocalpart() {
         return localpart_;
     }
 
+    /**
+     * Returns the raw (qualified) name.
+     *
+     * @return the raw name
+     */
     public String getRawname() {
         return rawname_;
     }
 
+    /**
+     * Sets the raw (qualified) name.
+     *
+     * @param rawname the raw name
+     */
     public void setRawname(final String rawname) {
         rawname_ = rawname;
     }
 
+    /**
+     * Returns the namespace URI.
+     *
+     * @return the namespace URI, may be null
+     */
     public String getUri() {
         return uri_;
     }
 
+    /**
+     * Sets the namespace URI.
+     *
+     * @param uri the namespace URI, may be null
+     */
     public void setUri(final String uri) {
         uri_ = uri;
     }
@@ -116,7 +161,11 @@ public class QName implements Cloneable {
         uri_ = uri;
     }
 
-    // Splits a qualified name.
+    /**
+     * Splits the raw name into prefix and local part, if it contains a colon.
+     *
+     * @return this QName
+     */
     public QName splitQName() {
         final int index = rawname_.indexOf(':');
         if (index != -1) {

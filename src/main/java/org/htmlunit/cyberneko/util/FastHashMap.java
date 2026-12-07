@@ -28,7 +28,7 @@ import java.util.List;
  * https://github.com/mikvor/hashmapTest/blob/master/src/main/java/map/objobj/ObjObjMap.java
  * No concrete license specified at the source. The project is public domain.
  * <p>
- * Not thread-safe! Null support was removed.
+ * Not thread-safe! Null support was removed.</p>
  *
  * @param <K> the type of the key
  * @param <V> the type of the value
@@ -40,24 +40,33 @@ public class FastHashMap<K, V> implements Serializable {
     private static final Object FREE_KEY = new Object();
     private static final Object REMOVED_KEY = new Object();
 
-    /** Keys and values */
+    /** Keys and values. */
     private Object[] m_data_;
 
-    /** Fill factor, must be between (0 and 1) */
+    /** Fill factor, must be between (0 and 1). */
     private final float m_fillFactor_;
-    /** We will resize a map once it reaches this size */
+    /** We will resize a map once it reaches this size. */
     private int m_threshold_;
-    /** Current map size */
+    /** Current map size. */
     private int m_size_;
-    /** Mask to calculate the original position */
+    /** Mask to calculate the original position. */
     private int m_mask_;
-    /** Mask to wrap the actual array pointer */
+    /** Mask to wrap the actual array pointer. */
     private int m_mask2_;
 
+    /**
+     * Creates an empty map with a small capacity and a fill factor of 0.5.
+     */
     public FastHashMap() {
         this(7, 0.5f);
     }
 
+    /**
+     * Creates an empty map.
+     *
+     * @param size the expected number of entries
+     * @param fillFactor the fill factor (0 to 1) at which the map grows
+     */
     public FastHashMap(final int size, final float fillFactor) {
         if (fillFactor <= 0 || fillFactor >= 1) {
             throw new IllegalArgumentException("FillFactor must be in (0, 1)");
@@ -77,6 +86,12 @@ public class FastHashMap<K, V> implements Serializable {
         m_threshold_ = (int) (capacity * fillFactor);
     }
 
+    /**
+     * Returns the value for the key.
+     *
+     * @param key the key
+     * @return the value, or null if the key is not in the map
+     */
     public V get(final K key) {
         final int srcHashCode = key.hashCode();
 
@@ -105,6 +120,13 @@ public class FastHashMap<K, V> implements Serializable {
         }
     }
 
+    /**
+     * Stores the value for the key.
+     *
+     * @param key the key
+     * @param value the value
+     * @return the previous value, or null if the key was not in the map
+     */
     public V put(final K key, final V value) {
         int ptr = getStartIndex(key) << 1;
         Object k = m_data_[ptr];
@@ -166,6 +188,12 @@ public class FastHashMap<K, V> implements Serializable {
         }
     }
 
+    /**
+     * Removes the key.
+     *
+     * @param key the key
+     * @return the removed value, or null if the key was not in the map
+     */
     public V remove(final K key) {
         int ptr = getStartIndex(key) << 1;
         Object k = m_data_[ ptr ];
@@ -208,6 +236,11 @@ public class FastHashMap<K, V> implements Serializable {
         }
     }
 
+    /**
+     * Returns the number of entries.
+     *
+     * @return the number of entries
+     */
     public int size() {
         return m_size_;
     }
@@ -234,6 +267,8 @@ public class FastHashMap<K, V> implements Serializable {
     }
 
     /**
+     * Returns a list of all keys.
+     *
      * @return a list of all keys
      */
     public List<K> keys() {
@@ -251,6 +286,8 @@ public class FastHashMap<K, V> implements Serializable {
     }
 
     /**
+     * Returns a list of all values.
+     *
      * @return a list of all values
      */
     public List<V> values() {
@@ -284,7 +321,7 @@ public class FastHashMap<K, V> implements Serializable {
     /**
      * Return the least power of two greater than or equal to the specified value.
      *
-     * <p>Note that this function will return 1 when the argument is 0.
+     * <p>Note that this function will return 1 when the argument is 0.</p>
      *
      * @param x a long integer smaller than or equal to 2<sup>62</sup>.
      * @return the least power of two greater than or equal to the specified value.
@@ -323,7 +360,7 @@ public class FastHashMap<K, V> implements Serializable {
     }
 
     /**
-     * We have to overwrite the import due to the use of static object as marker
+     * We have to overwrite the import due to the use of static object as marker.
      *
      * @param aInputStream the inputstream to read from
      * @throws IOException when the reading from the source fails
@@ -353,7 +390,7 @@ public class FastHashMap<K, V> implements Serializable {
     }
 
     /**
-     * We have to overwrite the export due to the use of static object as marker
+     * We have to overwrite the export due to the use of static object as marker.
      *
      * @param aOutputStream the stream to write to
      * @throws IOException when a problem during writing occurs

@@ -31,6 +31,9 @@ public class NekoSAXParserAdapter extends SAXParser {
 
     private final NekoParserAdapter parser_;
 
+    /**
+     * Creates an adapter for a new SAX parser.
+     */
     public NekoSAXParserAdapter() {
         parser_ = new NekoParserAdapter();
     }

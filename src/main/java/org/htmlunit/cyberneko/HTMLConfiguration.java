@@ -40,26 +40,26 @@ import org.htmlunit.cyberneko.xerces.xni.parser.XMLParserConfiguration;
  * parse HTML documents or can be used in conjunction with any XNI
  * based tools, such as the Xerces2 implementation.
  * <p>
- * This configuration recognizes the following features:
+ * This configuration recognizes the following features:</p>
  * <ul>
- * <li>http://cyberneko.org/html/features/augmentations
- * <li>http://cyberneko.org/html/features/report-errors
- * <li>http://cyberneko.org/html/features/report-errors/simple
- * <li><i>and</i>
- * <li>the features supported by the scanner and tag balancer components.
+ * <li>http://cyberneko.org/html/features/augmentations</li>
+ * <li>http://cyberneko.org/html/features/report-errors</li>
+ * <li>http://cyberneko.org/html/features/report-errors/simple</li>
+ * <li><i>and</i></li>
+ * <li>the features supported by the scanner and tag balancer components.</li>
  * </ul>
  * <p>
- * This configuration recognizes the following properties:
+ * This configuration recognizes the following properties:</p>
  * <ul>
- * <li>http://cyberneko.org/html/properties/names/elems
- * <li>http://cyberneko.org/html/properties/names/attrs
- * <li>http://cyberneko.org/html/properties/filters
- * <li>http://cyberneko.org/html/properties/error-reporter
- * <li><i>and</i>
- * <li>the properties supported by the scanner and tag balancer.
+ * <li>http://cyberneko.org/html/properties/names/elems</li>
+ * <li>http://cyberneko.org/html/properties/names/attrs</li>
+ * <li>http://cyberneko.org/html/properties/filters</li>
+ * <li>http://cyberneko.org/html/properties/error-reporter</li>
+ * <li><i>and</i></li>
+ * <li>the properties supported by the scanner and tag balancer.</li>
  * </ul>
  * <p>
- * For complete usage information, refer to the documentation.
+ * For complete usage information, refer to the documentation.</p>
  *
  * @see HTMLScanner
  * @see HTMLTagBalancer
@@ -145,11 +145,21 @@ public class HTMLConfiguration implements XMLParserConfiguration {
         this(new HTMLElements());
     }
 
-    // for backward compatibility
+    /**
+     * Creates a configuration with the given element information
+     * (kept for backward compatibility).
+     *
+     * @param htmlElements the element information
+     */
     public HTMLConfiguration(final HTMLElements htmlElements) {
         this((HTMLElementsProvider) htmlElements);
     }
 
+    /**
+     * Creates a configuration with the given element information.
+     *
+     * @param htmlElements the element information
+     */
     public HTMLConfiguration(final HTMLElementsProvider htmlElements) {
         htmlElements_ = htmlElements;
 
@@ -192,6 +202,12 @@ public class HTMLConfiguration implements XMLParserConfiguration {
         setProperty(ERROR_REPORTER, new ErrorReporter());
     }
 
+    /**
+     * Creates the document scanner; subclasses may return their own scanner.
+     * Called from the constructor.
+     *
+     * @return the document scanner
+     */
     protected HTMLScanner createDocumentScanner() {
         return new HTMLScanner(this);
     }
@@ -207,7 +223,7 @@ public class HTMLConfiguration implements XMLParserConfiguration {
      * To use this feature to insert the output of &lt;SCRIPT&gt;
      * tags, remember to buffer the <em>entire</em> output of the
      * processed instructions before pushing a new input source.
-     * Otherwise, events may appear out of sequence.
+     * Otherwise, events may appear out of sequence.</p>
      *
      * @param inputSource The new input source to start scanning.
      * @see #evaluateInputSource(XMLInputSource)
@@ -217,7 +233,6 @@ public class HTMLConfiguration implements XMLParserConfiguration {
     }
 
     /**
-     * <span style="color: red">EXPERIMENTAL: may change in next release</span><br>
      * Immediately evaluates an input source and add the new content (e.g.
      * the output written by an embedded script).
      *
@@ -234,7 +249,7 @@ public class HTMLConfiguration implements XMLParserConfiguration {
      * <p>
      * Set the state of any feature in a SAX2 parser. The parser might not recognize
      * the feature, and if it does recognize it, it might not be able to fulfill the
-     * request.
+     * request.</p>
      *
      * @param featureId The unique identifier (URI) of the feature.
      * @param state     The requested state of the feature (true or false).
@@ -316,20 +331,26 @@ public class HTMLConfiguration implements XMLParserConfiguration {
     }
 
     /**
-     * @return the configured {@link HTMLElements}
+     * Returns the configured element information.
+     *
+     * @return the configured {@link HTMLElementsProvider}
      */
     public HTMLElementsProvider getHtmlElements() {
         return htmlElements_;
     }
 
     /**
-     * @return the configured {@link List} of {@link HTMLComponent}'s
+     * Returns the configured components.
+     *
+     * @return the configured {@link List} of {@link HTMLComponent}s
      */
     public List<HTMLComponent> getHtmlComponents() {
         return htmlComponents_;
     }
 
     /**
+     * Returns the configured {@link HTMLScanner}.
+     *
      * @return the configured {@link HTMLScanner}
      */
     public HTMLScanner getDocumentScanner() {
@@ -337,6 +358,8 @@ public class HTMLConfiguration implements XMLParserConfiguration {
     }
 
     /**
+     * Returns the configured {@link HTMLTagBalancer}.
+     *
      * @return the configured {@link HTMLTagBalancer}
      */
     public HTMLTagBalancer getTagBalancer() {
@@ -344,6 +367,8 @@ public class HTMLConfiguration implements XMLParserConfiguration {
     }
 
     /**
+     * Returns the configured {@link NamespaceBinder}.
+     *
      * @return the configured {@link NamespaceBinder}
      */
     public NamespaceBinder getNamespaceBinder() {
@@ -420,7 +445,12 @@ public class HTMLConfiguration implements XMLParserConfiguration {
         documentScanner_.cleanup(closeStream_);
     }
 
-    // Adds a component.
+    /**
+     * Adds a component: registers its recognized features and properties with their
+     * defaults.
+     *
+     * @param component the component
+     */
     protected void addComponent(final HTMLComponent component) {
 
         // add component to list
@@ -488,15 +518,15 @@ public class HTMLConfiguration implements XMLParserConfiguration {
      * throw an <code>IOException</code> directly instead of reporting an error.
      * <p>
      * When used in a configuration, the error reporter instance should be
-     * set as a property with the following property identifier:
+     * set as a property with the following property identifier:</p>
      * <pre>
-     * "http://cyberneko.org/html/internal/error-reporter" in the
+     * http://cyberneko.org/html/properties/error-reporter
      * </pre>
      * Components in the configuration can query the error reporter using this
      * property identifier.
      * <p>
      * <strong>Note:</strong>
-     * All reported errors are within the domain "http://cyberneko.org/html".
+     * All reported errors are within the domain "http://cyberneko.org/html".</p>
      *
      * @author Andy Clark
      */
@@ -542,13 +572,25 @@ public class HTMLConfiguration implements XMLParserConfiguration {
             }
         }
 
-        // Creates parse exception.
+        /**
+         * Creates a parse exception for the message.
+         *
+         * @param key the message key
+         * @param args the message arguments
+         * @return the exception
+         */
         protected XMLParseException createException(final String key, final Object[] args) {
             final String message = formatMessage(key, args);
             return new XMLParseException(documentScanner_, message);
         }
 
-        // Format simple message.
+        /**
+         * Formats a message without the resource bundle: the error domain, the key and the arguments.
+         *
+         * @param key the message key
+         * @param args the message arguments
+         * @return the message
+         */
         protected String formatSimpleMessage(final String key, final Object[] args) {
             final StringBuilder str = new StringBuilder();
             str.append(ERROR_DOMAIN);

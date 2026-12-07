@@ -19,6 +19,8 @@ import org.w3c.dom.Document;
 import org.w3c.dom.html.HTMLFrameElement;
 
 /**
+ * Implementation of the {@link org.w3c.dom.html.HTMLFrameElement} interface.
+ *
  * @author <a href="mailto:arkin@exoffice.com">Assaf Arkin</a>
  * @see org.w3c.dom.html.HTMLFrameElement
  * @see org.htmlunit.cyberneko.xerces.dom.ElementImpl
@@ -109,6 +111,7 @@ public class HTMLFrameElementImpl extends HTMLElementImpl implements HTMLFrameEl
      * Constructor requires owner document.
      *
      * @param owner The owner HTML document
+     * @param name The tag name of the element
      */
     public HTMLFrameElementImpl(final HTMLDocumentImpl owner, final String name) {
         super(owner, name);

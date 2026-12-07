@@ -32,9 +32,9 @@ import org.htmlunit.cyberneko.xerces.xni.parser.XMLParserConfiguration;
  * by setting the feature "http://xml.org/sax/features/namespaces" is
  * set to <code>true</code>.
  * <p>
- * This configuration recognizes the following features:
+ * This configuration recognizes the following features:</p>
  * <ul>
- * <li>http://xml.org/sax/features/namespaces
+ * <li>http://xml.org/sax/features/namespaces</li>
  * </ul>
  *
  * @author Andy Clark
@@ -134,6 +134,11 @@ public class NamespaceBinder extends DefaultFilter {
 
     private final HTMLConfiguration htmlConfiguration_;
 
+    /**
+     * Creates a namespace binder.
+     *
+     * @param htmlConfiguration the configuration providing the element information
+     */
     public NamespaceBinder(final HTMLConfiguration htmlConfiguration) {
         htmlConfiguration_ = htmlConfiguration;
     }
@@ -277,11 +282,13 @@ public class NamespaceBinder extends DefaultFilter {
     }
 
     //
-    // Converts HTML names string value to constant value.
-    //
-    // @see #NAMES_NO_CHANGE
-    // @see #NAMES_LOWERCASE
-    // @see #NAMES_UPPERCASE
+    /**
+     * Converts a names property value ("upper", "lower", anything else) to the
+     * names constant (NAMES_UPPERCASE, NAMES_LOWERCASE or NAMES_NO_CHANGE).
+     *
+     * @param value the property value
+     * @return the names constant
+     */
     protected static short getNamesValue(final String value) {
         if ("lower".equals(value)) {
             return NAMES_LOWERCASE;
@@ -292,7 +299,13 @@ public class NamespaceBinder extends DefaultFilter {
         return NAMES_NO_CHANGE;
     }
 
-    // Modifies the given name based on the specified mode.
+    /**
+     * Modifies the case of the given name based on the specified mode.
+     *
+     * @param name the name
+     * @param mode the names constant (NAMES_UPPERCASE, NAMES_LOWERCASE or NAMES_NO_CHANGE)
+     * @return the name in the requested case
+     */
     protected static String modifyName(final String name, final short mode) {
         return switch (mode) {
             case NAMES_UPPERCASE -> name.toUpperCase(Locale.ROOT);
@@ -301,7 +314,13 @@ public class NamespaceBinder extends DefaultFilter {
         };
     }
 
-    // Binds namespaces.
+    /**
+     * Binds the namespaces of the element and its attributes; xmlns attributes
+     * declare prefixes in the current namespace context.
+     *
+     * @param element the element
+     * @param attrs the attributes, may be null
+     */
     protected void bindNamespaces(final QName element, final XMLAttributes attrs) {
         // split element qname
         element.splitQName();
@@ -448,7 +467,11 @@ public class NamespaceBinder extends DefaultFilter {
             return entries_[levels_[top_ - 1] + index].prefix_;
         }
 
-        // Get parent context.
+        /**
+         * Returns the parent context; there is only one context object.
+         *
+         * @return this context
+         */
         public NamespaceContext getParentContext() {
             return this;
         }
@@ -525,7 +548,7 @@ public class NamespaceBinder extends DefaultFilter {
      * up to half of a very large array. This uses doubling for small and medium
      * stacks and switches to large fixed steps once the stack is huge: the copy cost
      * stays negligible (a stack of 10 million entries needs about 40 resizes) while
-     * the unused reserve never exceeds {@link #MAX_STACK_GROWTH} entries.
+     * the unused reserve never exceeds {@link #MAX_STACK_GROWTH} entries.</p>
      *
      * @param current the current (full) capacity
      * @return the new capacity, always greater than {@code current}

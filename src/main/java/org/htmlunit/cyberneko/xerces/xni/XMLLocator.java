@@ -20,8 +20,7 @@ import org.xml.sax.ext.Locator2;
  * Interface for tracking location information during document parsing.
  * <p>
  * Extends SAX {@link Locator2} to provide additional system identifiers
- * and character offsets for precise error reporting and source tracking.
- * </p>
+ * and character offsets for precise error reporting and source tracking.</p>
  *
  * @author Andy Clark, IBM
  */

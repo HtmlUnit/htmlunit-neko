@@ -25,9 +25,10 @@ import java.util.ListIterator;
  * Inexpensive (partial) list implementation. Not fully implemented, just what is needed. As soon as iterators and other
  * things are involved, the memory savings we wanted are gone.
  * <p>
- * Minimal checks for data correctness!! This is tuned for speed not elegance or safety.
+ * Minimal checks for data correctness!! This is tuned for speed not elegance or safety.</p>
  *
  * @author Rene Schwietzke
+ * @param <T> the type of the elements
  * @since 7.0.0
  */
 public class SimpleArrayList<T> implements List<T> {

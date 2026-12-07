@@ -23,6 +23,8 @@ import org.w3c.dom.html.HTMLOptionElement;
 import org.w3c.dom.html.HTMLSelectElement;
 
 /**
+ * Implementation of the {@link org.w3c.dom.html.HTMLOptionElement} interface.
+ *
  * @author <a href="mailto:arkin@openxml.org">Assaf Arkin</a>
  * @see org.w3c.dom.html.HTMLOptionElement
  * @see org.htmlunit.cyberneko.xerces.dom.ElementImpl
@@ -129,6 +131,7 @@ public class HTMLOptionElementImpl extends HTMLElementImpl implements HTMLOption
      * Constructor requires owner document.
      *
      * @param owner The owner HTML document
+     * @param name The tag name of the element
      */
     public HTMLOptionElementImpl(final HTMLDocumentImpl owner, final String name) {
         super(owner, name);

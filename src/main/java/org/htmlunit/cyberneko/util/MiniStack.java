@@ -20,6 +20,7 @@ import java.util.Arrays;
  * Extremely light stack implementation. Perfect for inlining.
  *
  * @author Ren&eacute; Schwietzke
+ * @param <E> the type of the elements
  * @since 3.10.0
  */
 public class MiniStack<E> {

@@ -28,16 +28,16 @@ import java.util.zip.InflaterInputStream;
  * If the encoding is changed, then the scanner calls the <code>playback</code>
  * method and re-scans the beginning of the HTML document again. This should not
  * be too much of a performance problem because the &lt;meta&gt; tag appears at
- * the beginning of the document.
+ * the beginning of the document.</p>
  * <p>
  * If the &lt;body&gt; tag is reached without playing back the bytes, then the
  * buffer can be cleared by calling the <code>clear</code> method. This stops
  * the buffering of bytes and allows the memory used by the buffer to be
- * reclaimed.
+ * reclaimed.</p>
  * <p>
  * <strong>Note:</strong> If the buffer is never played back or cleared, this
  * input stream will continue to buffer the entire stream. Therefore, it is very
- * important to use this stream correctly.
+ * important to use this stream correctly.</p>
  *
  * @author Andy Clark
  */
@@ -81,15 +81,26 @@ public final class PlaybackInputStream extends InputStream {
     /** Pushback length. */
     private int pushbackLength_ = 0;
 
-    /** Our inputstream */
+    /** Our inputstream. */
     private final InputStream in_;
 
-    // Constructor.
+    /**
+     * Creates a playback stream that records the bytes read from the given stream.
+     *
+     * @param inputStream the stream to read from
+     */
     public PlaybackInputStream(final InputStream inputStream) {
         in_ = inputStream;
     }
 
-    // Detect encoding.
+    /**
+     * Detects a byte order mark (UTF-8, UTF-16LE, UTF-16BE) and skips it; other
+     * bytes read for the detection are pushed back. Not done for compressed streams.
+     *
+     * @param encodings set to the IANA name ([0]) and the Java name ([1]) of the
+     *                  encoding if a BOM was found, unchanged otherwise
+     * @throws IOException in case of io problems
+     */
     public void detectBomEncoding(final String[] encodings) throws IOException {
         // makes no sense for compressed streams
         if (in_ instanceof InflaterInputStream) {
@@ -165,7 +176,7 @@ public final class PlaybackInputStream extends InputStream {
      * <p>
      * <strong>Note:</strong> The buffer cannot be cleared during playback.
      * Therefore, calling this method during playback will not do anything. However,
-     * the buffer will be cleared automatically at the end of playback.
+     * the buffer will be cleared automatically at the end of playback.</p>
      */
     public void clear() {
         if (!playback_) {

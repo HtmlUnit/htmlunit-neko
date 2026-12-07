@@ -18,6 +18,8 @@ package org.htmlunit.cyberneko.html.dom;
 import org.w3c.dom.html.HTMLDirectoryElement;
 
 /**
+ * Implementation of the {@link org.w3c.dom.html.HTMLDirectoryElement} interface.
+ *
  * @author <a href="mailto:arkin@exoffice.com">Assaf Arkin</a>
  * @see org.w3c.dom.html.HTMLDirectoryElement
  * @see org.htmlunit.cyberneko.xerces.dom.ElementImpl
@@ -38,6 +40,7 @@ public class HTMLDirectoryElementImpl extends HTMLElementImpl implements HTMLDir
      * Constructor requires owner document.
      *
      * @param owner The owner HTML document
+     * @param name The tag name of the element
      */
     public HTMLDirectoryElementImpl(final HTMLDocumentImpl owner, final String name) {
         super(owner, name);

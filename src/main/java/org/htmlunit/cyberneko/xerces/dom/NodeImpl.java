@@ -39,32 +39,27 @@ import org.w3c.dom.events.EventTarget;
  * performed without constantly having to downcast to specific node types. When
  * there is no obvious mapping for one of these queries, it will respond with
  * {@code null}. Note that the default behavior is that children are forbidden. To
- * permit them, the subclass ParentNode overrides several methods.
- * </p>
+ * permit them, the subclass ParentNode overrides several methods.</p>
  * <p>
  * NodeImpl also implements NodeList, so it can return itself in response to the
  * getChildNodes() query. This eliminates the need for a separate ChildNodeList
  * object. Note that this is an IMPLEMENTATION DETAIL; applications should
- * <em>never</em> assume that this identity exists.
- * </p>
+ * <em>never</em> assume that this identity exists.</p>
  * <p>
  * All nodes in a single document must originate in that document. (Note that
  * this is much tighter than "must be same implementation") Nodes are all aware
  * of their ownerDocument, and attempts to mismatch will throw
- * WRONG_DOCUMENT_ERR.
- * </p>
+ * WRONG_DOCUMENT_ERR.</p>
  * <p>
  * However, to save memory not all nodes always have a direct reference to their
  * ownerDocument. When a node is owned by another node it relies on its owner to
  * store its ownerDocument. Parent nodes always store it though, so there is
  * never more than one level of indirection. And when a node doesn't have an
- * owner, ownerNode refers to its ownerDocument.
- * </p>
+ * owner, ownerNode refers to its ownerDocument.</p>
  * <p>
  * This class doesn't directly support mutation events; however, it still
  * implements the EventTarget interface and forwards all related calls to the
- * document so that the document class can do so.
- * </p>
+ * document so that the document class can do so.</p>
  *
  * @author Arnaud Le Hors, IBM
  * @author Joe Kesselman, IBM
@@ -75,34 +70,46 @@ public abstract class NodeImpl implements Node, NodeList, EventTarget, Cloneable
     // TreePosition Constants.
     // Taken from DOM L3 Node interface.
 
-    // DocumentPosition
+    /** DocumentPosition: the two nodes are disconnected. */
     public static final short DOCUMENT_POSITION_DISCONNECTED = 0x01;
+    /** DocumentPosition: the other node precedes this node. */
     public static final short DOCUMENT_POSITION_PRECEDING = 0x02;
+    /** DocumentPosition: the other node follows this node. */
     public static final short DOCUMENT_POSITION_FOLLOWING = 0x04;
+    /** DocumentPosition: the other node contains this node. */
     public static final short DOCUMENT_POSITION_CONTAINS = 0x08;
+    /** DocumentPosition: the other node is contained by this node. */
     public static final short DOCUMENT_POSITION_IS_CONTAINED = 0x10;
+    /** DocumentPosition: the order is implementation specific. */
     public static final short DOCUMENT_POSITION_IMPLEMENTATION_SPECIFIC = 0x20;
 
-    /** Typically the parent, but not always! */
+    /** Typically the parent, but not always. */
     protected NodeImpl ownerNode_;
 
     private int flags_;
 
+    /** Flag: the node is read only. */
     protected static final int READONLY = 0x1 << 0;
+    /** Flag: the children have to be synchronized before they are accessed. */
     protected static final int SYNCCHILDREN = 0x1 << 2;
+    /** Flag: the node has an owner (ownerNode_ is the parent, not the document). */
     protected static final int OWNED = 0x1 << 3;
+    /** Flag: the node is the first child of its parent. */
     protected static final int FIRSTCHILD = 0x1 << 4;
+    /** Flag: the attribute was specified (not defaulted). */
     protected static final int SPECIFIED = 0x1 << 5;
+    /** Flag: the value is stored as a string, not as child nodes. */
     protected static final int HASSTRING = 0x1 << 7;
+    /** Flag: the node is normalized. */
     protected static final int NORMALIZED = 0x1 << 8;
+    /** Flag: the attribute is of type ID. */
     protected static final int ID = 0x1 << 9;
 
     /**
      * No public constructor; only subclasses of Node should be instantiated, and
      * those normally via a Document's factory methods.
      * <p>
-     * Every Node knows what Document it belongs to.
-     * </p>
+     * Every Node knows what Document it belongs to.</p>
      *
      * @param ownerDocument the owner document
      */
@@ -159,10 +166,10 @@ public abstract class NodeImpl implements Node, NodeList, EventTarget, Cloneable
      *
      * Adds a child node to the end of the list of children for this node.
      * Convenience shorthand for insertBefore(newChild,null).
+     * <p>
+     * By default we do not accept any children, ParentNode overrides this.</p>
      *
      * @see #insertBefore(Node, Node)
-     *      <P>
-     *      By default we do not accept any children, ParentNode overrides this.
      * @see ParentNode
      *
      * @param newChild the child node to add
@@ -185,25 +192,24 @@ public abstract class NodeImpl implements Node, NodeList, EventTarget, Cloneable
      * has been made will not affect the other.
      * <p>
      * Note: since we never have any children deep is meaningless here, ParentNode
-     * overrides this behavior.
-     * </p>
+     * overrides this behavior.</p>
+     *
+     * <p>
+     * Example: Cloning a Text node will copy both the node and the text it
+     * contains.</p>
+     * <p>
+     * Example: Cloning something that has children -- Element or Attr, for
+     * example -- will _not_ clone those children unless a "deep clone" has
+     * been requested. A shallow clone of an Attr node will yield an empty Attr
+     * of the same name.</p>
+     * <p>
+     * NOTE: Clones will always be read/write, even if the node being cloned is
+     * read-only, to permit applications using only the DOM API to obtain
+     * editable copies of locked portions of the tree.</p>
      *
      * @param deep whether to recursively clone all children in the subtree
      * @return the cloned node
      * @see ParentNode
-     *
-     *      <p>
-     *      Example: Cloning a Text node will copy both the node and the text it
-     *      contains.
-     *      <p>
-     *      Example: Cloning something that has children -- Element or Attr, for
-     *      example -- will _not_ clone those children unless a "deep clone" has
-     *      been requested. A shallow clone of an Attr node will yield an empty Attr
-     *      of the same name.
-     *      <p>
-     *      NOTE: Clones will always be read/write, even if the node being cloned is
-     *      read-only, to permit applications using only the DOM API to obtain
-     *      editable copies of locked portions of the tree.
      */
     @Override
     public Node cloneNode(final boolean deep) {
@@ -256,7 +262,11 @@ public abstract class NodeImpl implements Node, NodeList, EventTarget, Cloneable
         return (CoreDocumentImpl) ownerNode_;
     }
 
-    // NON-DOM set the ownerDocument of this node
+    /**
+     * NON-DOM: sets the owner document of this node.
+     *
+     * @param doc the new owner document
+     */
     protected void setOwnerDocument(final CoreDocumentImpl doc) {
         // if we have an owner we rely on it to have it right
         // otherwise ownerNode is our ownerDocument
@@ -1152,6 +1162,11 @@ public abstract class NodeImpl implements Node, NodeList, EventTarget, Cloneable
         return (flags_ & SYNCCHILDREN) != 0;
     }
 
+    /**
+     * NON-DOM: sets whether the children have to be synchronized before they are accessed.
+     *
+     * @param value the new state
+     */
     public final void needsSyncChildren(final boolean value) {
         flags_ = value ? flags_ | SYNCCHILDREN : flags_ & ~SYNCCHILDREN;
     }

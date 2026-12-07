@@ -24,8 +24,7 @@ package org.htmlunit.cyberneko.xerces.xni;
  * copy the information if it is to be saved for use beyond the scope of the
  * method. The Augmentations content is volatile, and may be modified by any
  * method in any component in the pipeline. Therefore, methods passed this
- * structure should not save any reference to the structure.
- * </p>
+ * structure should not save any reference to the structure.</p>
  *
  * @author Elena Litani, IBM
  * @author Ronald Brill

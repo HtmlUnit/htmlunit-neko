@@ -51,35 +51,37 @@ import org.htmlunit.cyberneko.xerces.xni.parser.XMLParserConfiguration;
  * other problems in the source document &mdash; it just scans what it can and
  * generates XNI document "events", ignoring errors of all kinds.
  * <p>
- * This component recognizes the following features:
+ * This component recognizes the following features:</p>
  * <ul>
- * <li>http://cyberneko.org/html/features/augmentations
- * <li>http://cyberneko.org/html/features/report-errors
- * <li>http://cyberneko.org/html/features/scanner/script/strip-cdata-delims
- * <li>http://cyberneko.org/html/features/scanner/script/strip-comment-delims
- * <li>http://cyberneko.org/html/features/scanner/style/strip-cdata-delims
- * <li>http://cyberneko.org/html/features/scanner/style/strip-comment-delims
- * <li>http://cyberneko.org/html/features/scanner/ignore-specified-charset
- * <li>http://cyberneko.org/html/features/scanner/cdata-sections
- * <li>http://cyberneko.org/html/features/scanner/cdata-early-closing
- * <li>http://cyberneko.org/html/features/override-doctype
- * <li>http://cyberneko.org/html/features/insert-doctype
- * <li>http://cyberneko.org/html/features/parse-noscript-content
- * <li>http://cyberneko.org/html/features/scanner/allow-selfclosing-iframe
- * <li>http://cyberneko.org/html/features/scanner/allow-selfclosing-tags
- * <li>http://cyberneko.org/html/features/scanner/normalize-attrs
- * <li>http://cyberneko.org/html/features/scanner/plain-attr-values
+ * <li>http://cyberneko.org/html/features/augmentations</li>
+ * <li>http://cyberneko.org/html/features/report-errors</li>
+ * <li>http://cyberneko.org/html/features/scanner/script/strip-cdata-delims</li>
+ * <li>http://cyberneko.org/html/features/scanner/script/strip-comment-delims</li>
+ * <li>http://cyberneko.org/html/features/scanner/style/strip-cdata-delims</li>
+ * <li>http://cyberneko.org/html/features/scanner/style/strip-comment-delims</li>
+ * <li>http://cyberneko.org/html/features/scanner/ignore-specified-charset</li>
+ * <li>http://cyberneko.org/html/features/scanner/cdata-sections</li>
+ * <li>http://cyberneko.org/html/features/scanner/cdata-early-closing</li>
+ * <li>http://cyberneko.org/html/features/override-doctype</li>
+ * <li>http://cyberneko.org/html/features/insert-doctype</li>
+ * <li>http://cyberneko.org/html/features/parse-noscript-content</li>
+ * <li>http://cyberneko.org/html/features/scanner/allow-selfclosing-iframe</li>
+ * <li>http://cyberneko.org/html/features/scanner/allow-selfclosing-script</li>
+ * <li>http://cyberneko.org/html/features/scanner/allow-selfclosing-tags</li>
+ * <li>http://cyberneko.org/html/features/scanner/normalize-attrs</li>
+ * <li>http://cyberneko.org/html/features/scanner/plain-attr-values</li>
  * </ul>
  * <p>
- * This component recognizes the following properties:
+ * This component recognizes the following properties:</p>
  * <ul>
- * <li>http://cyberneko.org/html/properties/names/elems
- * <li>http://cyberneko.org/html/properties/names/attrs
- * <li>http://cyberneko.org/html/properties/default-encoding
- * <li>http://cyberneko.org/html/properties/error-reporter
- * <li>http://cyberneko.org/html/properties/encoding-translator
- * <li>http://cyberneko.org/html/properties/doctype/pubid
- * <li>http://cyberneko.org/html/properties/doctype/sysid
+ * <li>http://cyberneko.org/html/properties/names/elems</li>
+ * <li>http://cyberneko.org/html/properties/names/attrs</li>
+ * <li>http://cyberneko.org/html/properties/default-encoding</li>
+ * <li>http://cyberneko.org/html/properties/error-reporter</li>
+ * <li>http://cyberneko.org/html/properties/encoding-translator</li>
+ * <li>http://cyberneko.org/html/properties/doctype/pubid</li>
+ * <li>http://cyberneko.org/html/properties/doctype/sysid</li>
+ * <li>http://cyberneko.org/html/properties/reader-buffer-size</li>
  * </ul>
  *
  * @see HTMLElements
@@ -534,25 +536,25 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
      * Performance optimization: This array is reused across method calls to avoid
      * allocating a new single-element array on every invocation of methods like
      * {@code scanStartElement} and {@code scanAttribute}. The array is reset before
-     * each use to ensure correctness.
+     * each use to ensure correctness.</p>
      * <p>
-     * Thread safety: Safe because scanner instances are single-threaded.
+     * Thread safety: Safe because scanner instances are single-threaded.</p>
      */
     final boolean[] fSingleBoolean = {false};
 
-    /** Reusable parser for numeric character references (&#x...; and &#...;) */
+    /** Reusable parser for numeric character references (&#x...; and &#...;). */
     private final HTMLUnicodeEntitiesParser fUnicodeEntitiesParser = new HTMLUnicodeEntitiesParser();
 
     final HTMLConfiguration htmlConfiguration_;
 
     /**
      * Our location item, to be reused because {@link Augmentations}
-     * says so, so let's save on memory
+     * says so, so let's save on memory.
      */
     private final LocationItem fLocationItem = new LocationItem();
 
     /**
-     * Creates a new HTMLScanner with the given configuration
+     * Creates a new HTMLScanner with the given configuration.
      *
      * @param htmlConfiguration the configuration to use
      */
@@ -565,9 +567,6 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
      * scanner to transparently scan new content (e.g. the output written by an
      * embedded script). At the end of the current entity, the scanner returns where
      * it left off at the time this entity source was pushed.
-     * <p>
-     * <strong>Note:</strong> This functionality is experimental at this time and is
-     * subject to change in future releases of NekoHTML.
      *
      * @param inputSource The new input source to start scanning.
      * @see #evaluateInputSource(XMLInputSource)
@@ -1077,7 +1076,13 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
         return fDocumentHandler;
     }
 
-    // Returns the value of the specified attribute, ignoring case.
+    /**
+     * Returns the value of the specified attribute, ignoring case.
+     *
+     * @param attrs the attributes, may be null
+     * @param aname the attribute name
+     * @return the value of the first attribute with that name, or null
+     */
     protected static String getValue(final XMLAttributes attrs, final String aname) {
         if (attrs != null) {
             final int length = attrs.getLength();
@@ -1090,11 +1095,13 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
         return null;
     }
 
-    // Converts HTML names string value to constant value.
-    //
-    // @see #NAMES_NO_CHANGE
-    // @see #NAMES_LOWERCASE
-    // @see #NAMES_UPPERCASE
+    /**
+     * Converts a names property value ("upper", "lower", anything else) to the
+     * names constant.
+     *
+     * @param value the property value
+     * @return {@link #NAMES_UPPERCASE}, {@link #NAMES_LOWERCASE} or {@link #NAMES_NO_CHANGE}
+     */
     protected static short getNamesValue(final String value) {
         if ("lower".equals(value)) {
             return NAMES_LOWERCASE;
@@ -1107,7 +1114,11 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
 
     // debugging
 
-    // Sets the scanner.
+    /**
+     * Sets the scanner.
+     *
+     * @param scanner the scanner to use from now on
+     */
     protected void setScanner(final Scanner scanner) {
         fScanner = scanner;
         if (DEBUG_SCANNER) {
@@ -1117,7 +1128,11 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
         }
     }
 
-    // Sets the scanner state.
+    /**
+     * Sets the scanner state.
+     *
+     * @param state the new state (one of the STATE_* constants)
+     */
     protected void setScannerState(final short state) {
         fScannerState = state;
         if (DEBUG_SCANNER_STATE) {
@@ -1146,7 +1161,12 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
 
     // scanning
 
-    // Scans a DOCTYPE; returns SCAN_OK or SCAN_EOF (input ended inside the doctype).
+    /**
+     * Scans a DOCTYPE.
+     *
+     * @return SCAN_OK, or SCAN_EOF if the input ended inside the doctype
+     * @throws IOException in case of io problems
+     */
     protected int scanDoctype() throws IOException {
         String root = null;
         String pubid = null;
@@ -1215,8 +1235,13 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
         return c == -1 ? SCAN_EOF : SCAN_OK;
     }
 
-    // Scans a quoted literal into fScanLiteral; returns SCAN_OK, SCAN_EOF (input ended inside
-    // the literal) or SCAN_NONE (no quote, nothing scanned).
+    /**
+     * Scans a quoted literal into {@code fScanLiteral}.
+     *
+     * @return SCAN_OK, SCAN_EOF if the input ended inside the literal, or SCAN_NONE if
+     *         there is no quote (nothing scanned)
+     * @throws IOException in case of io problems
+     */
     protected int scanLiteral() throws IOException {
         final int quote = fCurrentEntity.read();
 
@@ -1255,7 +1280,16 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
         return SCAN_NONE;
     }
 
-    // Scan a name.
+    /**
+     * Scans a name (doctype root, processing instruction target or attribute name).
+     *
+     * @param strict if true, the name ends at the first character that is not a letter,
+     *               digit, '-', '.', ':' or '_'; otherwise at whitespace, '=', '/' or '&gt;'
+     * @param mode the case conversion ({@link #NAMES_UPPERCASE}, {@link #NAMES_LOWERCASE}
+     *             or {@link #NAMES_NO_CHANGE}), applied in the buffer
+     * @return the name, or null if there is none
+     * @throws IOException in case of io problems
+     */
     protected String scanName(final boolean strict, final short mode) throws IOException {
         if (DEBUG_BUFFER) {
             fCurrentEntity.debugBufferIfNeeded("(scanName: ");
@@ -1348,7 +1382,12 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
         return name;
     }
 
-    // Scan a tag name.
+    /**
+     * Scans a tag name, applying the configured case of element names.
+     *
+     * @return the tag name, or null if there is none
+     * @throws IOException in case of io problems
+     */
     protected String scanTagName() throws IOException {
         if (DEBUG_BUFFER) {
             fCurrentEntity.debugBufferIfNeeded("(scanTagName: ");
@@ -1655,7 +1694,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
      * <p>
      * End tags may carry attributes (they are ignored), so a {@code '>'} inside a quoted attribute
      * value does not end the tag: {@code </div title=">">} is one end tag. This follows the HTML
-     * tokenizer; the attributes themselves are not reported.
+     * tokenizer; the attributes themselves are not reported.</p>
      *
      * @return {@code true} if the closing {@code '>'} was found, {@code false} at the end of the input
      * @throws IOException in case of io problems
@@ -1718,7 +1757,12 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
 
     // infoset utility methods
 
-    // Returns an augmentations object with a location item added.
+    /**
+     * Returns an augmentations object with a location item added.
+     *
+     * @param currentEntity the entity providing the current position
+     * @return the augmentations, or null if augmentations are not enabled
+     */
     protected final Augmentations locationAugs(final CurrentEntity currentEntity) {
         // we don't have to create a new LocationItem all the time, because the interface says:
         // Methods that receive Augmentations are required to copy the information
@@ -1733,7 +1777,11 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
         return null;
     }
 
-    // Returns an augmentations object with a synthesized item added.
+    /**
+     * Returns an augmentations object with a synthesized item added.
+     *
+     * @return the augmentations, or null if augmentations are not enabled
+     */
     protected final Augmentations synthesizedAugs() {
         if (fAugmentations_) {
             return SynthesizedItem.INSTANCE;
@@ -1841,6 +1889,8 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
         }
 
         /**
+         * Returns the current character and moves to next one.
+         *
          * @return the current character and moves to next one.
          */
         char getNextChar() {
@@ -1958,11 +2008,11 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
          *
          * <p>If EOF is reached before {@code len} characters have been read, the
          * result is shorter than requested; callers must check {@code result.length()}
-         * rather than assuming it equals {@code len}.
+         * rather than assuming it equals {@code len}.</p>
          *
          * <p>The {@code result} buffer is cleared before filling, so any previous
          * content is discarded. The caller is expected to pass a shared, reusable
-         * {@link XMLString} instance to avoid allocation on every call.
+         * {@link XMLString} instance to avoid allocation on every call.</p>
          *
          * @param result the buffer to fill with the lookahead characters; must not
          *               be null. Cleared before use.
@@ -2391,15 +2441,15 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
      * Script parsing states based on https://html.spec.whatwg.org/multipage/parsing.html#script-data-state
      */
     private enum ScanScriptState {
-        /** Script data state */
+        /** Script data state. */
         DATA,
-        /** Script data escaped state */
+        /** Script data escaped state. */
         ESCAPED,
-        /** Script data escaped less-than sign state */
+        /** Script data escaped less-than sign state. */
         ESCAPED_LT,
-        /** Script data double escaped state */
+        /** Script data double escaped state. */
         DOUBLE_ESCAPED,
-        /** Script data double escaped less-than sign state */
+        /** Script data double escaped less-than sign state. */
         DOUBLE_ESCAPED_LT,
     }
 
@@ -2616,9 +2666,11 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
         }
 
         /**
-         * Scans the content of &lt;noscript&gt; &lt;noframes&gt;, &lt;noembed&get;, and &lt;iframe&gt;
-         * it doesn't get parsed but is considered as plain text
-         * when feature {@link HTMLScanner#PARSE_NOSCRIPT_CONTENT} is set to false.
+         * Scans the content of &lt;iframe&gt;, &lt;noscript&gt;, &lt;noframes&gt; or &lt;noembed&gt;
+         * up to the end tag as plain text; it doesn't get parsed. Used for iframe unless
+         * self-closing iframes are allowed, for noscript only when the feature
+         * {@link HTMLScanner#PARSE_NOSCRIPT_CONTENT} is false, and for noscript, noframes
+         * and noembed only if the start tag is not self-closed.
          *
          * @param tagNameWithLeadingSlash the tag for which content is scanned (one of "/noscript",
          *                "/noframes", "/noembed", "/iframe")
@@ -2663,7 +2715,11 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
             }
         }
 
-        // Scans characters.
+        /**
+         * Scans characters (text content) and sends them to the document handler.
+         *
+         * @throws IOException in case of io problems
+         */
         protected void scanCharacters() throws IOException {
             if (DEBUG_BUFFER) {
                 fCurrentEntity.debugBufferIfNeeded("(scanCharacters: ");
@@ -2735,7 +2791,12 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
             }
         }
 
-        // Scans a CDATA section; returns SCAN_OK or SCAN_EOF (input ended inside the section).
+        /**
+         * Scans a CDATA section.
+         *
+         * @return SCAN_OK, or SCAN_EOF if the input ended inside the section
+         * @throws IOException in case of io problems
+         */
         protected int scanCDATA() throws IOException {
             if (DEBUG_BUFFER) {
                 fCurrentEntity.debugBufferIfNeeded("(scanCDATA: ");
@@ -2779,7 +2840,12 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
             return scanCData;
         }
 
-        // Scans a comment; returns SCAN_OK or SCAN_EOF (input ended inside the comment).
+        /**
+         * Scans a comment.
+         *
+         * @return SCAN_OK, or SCAN_EOF if the input ended inside the comment
+         * @throws IOException in case of io problems
+         */
         protected int scanComment() throws IOException {
             if (DEBUG_BUFFER) {
                 fCurrentEntity.debugBufferIfNeeded("(scanComment: ");
@@ -2800,7 +2866,13 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
             return scanComment;
         }
 
-        // Scans comment content; returns SCAN_OK or SCAN_EOF (input ended inside the comment).
+        /**
+         * Scans comment content.
+         *
+         * @param buffer the buffer for the content
+         * @return SCAN_OK, or SCAN_EOF if the input ended inside the comment
+         * @throws IOException in case of io problems
+         */
         protected int scanCommentContent(final XMLString buffer) throws IOException {
             int c;
             while (true) {
@@ -2893,7 +2965,13 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
             return c == -1 ? SCAN_EOF : SCAN_OK;
         }
 
-        // Scans CDATA content; returns SCAN_OK or SCAN_EOF (input ended inside the section).
+        /**
+         * Scans CDATA content.
+         *
+         * @param xmlString the buffer for the content
+         * @return SCAN_OK, or SCAN_EOF if the input ended inside the section
+         * @throws IOException in case of io problems
+         */
         protected int scanCDataContent(final XMLString xmlString) throws IOException {
             int c;
             while (true) {
@@ -2963,7 +3041,12 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
             return c == -1 ? SCAN_EOF : SCAN_OK;
         }
 
-        // Scans a processing instruction; returns SCAN_OK or SCAN_EOF (input ended inside it).
+        /**
+         * Scans a processing instruction.
+         *
+         * @return SCAN_OK, or SCAN_EOF if the input ended inside it
+         * @throws IOException in case of io problems
+         */
         protected int scanPI() throws IOException {
             if (DEBUG_BUFFER) {
                 fCurrentEntity.debugBufferIfNeeded("(scanPI: ");
@@ -3222,7 +3305,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
         }
 
         /**
-         * Removes all whitespaces from the string
+         * Removes all whitespaces from the string.
          */
         private String removeSpaces(final String content) {
             StringBuilder sb = null;
@@ -3239,7 +3322,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
 
         /**
          * Tries to change the encoding used to read the input stream to the specified
-         * one
+         * one.
          *
          * @param charset the charset that should be used
          * @return <code>true</code> when the encoding has been changed
@@ -3507,6 +3590,15 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
             return SCAN_OK;
         }
 
+        /**
+         * Scans an unquoted attribute value.
+         *
+         * @param currentEntity the entity to read from
+         * @param attribValue the buffer for the value
+         * @param plainAttribValue if not null, the buffer for the value with unresolved character references
+         * @return SCAN_OK, or SCAN_EOF if the input ended inside the value
+         * @throws IOException in case of io problems
+         */
         protected int scanAttributeUnquotedValue(
                 final CurrentEntity currentEntity,
                 final XMLString attribValue,
@@ -3552,6 +3644,17 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
             return SCAN_OK;
         }
 
+        /**
+         * Scans a quoted attribute value; the opening quote is already consumed.
+         *
+         * @param currentQuote the quote character that ends the value
+         * @param currentEntity the entity to read from
+         * @param attribValue the buffer for the value
+         * @param plainAttribValue if not null, the buffer for the value with unresolved character references
+         * @param normalizeAttributes if true, whitespace is collapsed and trimmed
+         * @return SCAN_OK, or SCAN_EOF if the input ended inside the value
+         * @throws IOException in case of io problems
+         */
         protected int scanAttributeQuotedValue(
                 final int currentQuote,
                 final CurrentEntity currentEntity,
@@ -3642,7 +3745,11 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
             return SCAN_OK;
         }
 
-        // Scans an end element.
+        /**
+         * Scans an end element; the "&lt;/" is already consumed.
+         *
+         * @throws IOException in case of io problems
+         */
         protected void scanEndElement() throws IOException {
             final String ename = scanTagName();
             if (fReportErrors_ && ename == null) {
@@ -3665,7 +3772,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
     /**
      * Special scanner used for elements whose content needs to be scanned as plain
      * text, ignoring markup such as elements and entity references.(&lt;TITLE&gt;,
-     * &lt;STYLE&gt;, &lt;TEXTAREA&gt; and &lt;XMP&gt;)
+     * &lt;STYLE&gt;, &lt;TEXTAREA&gt; and &lt;XMP&gt;).
      */
     public final class SpecialScanner implements Scanner {
 
@@ -3684,7 +3791,13 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
         /** A string buffer. */
         private final XMLString charBuffer_ = new XMLString();
 
-        // Sets the element name.
+        /**
+         * Sets the element whose content is scanned.
+         *
+         * @param ename the element name
+         * @param enameLC the element name in lower case
+         * @return this scanner
+         */
         public Scanner setElementName(final String ename, final String enameLC) {
             fElementName = ename;
 
@@ -3792,7 +3905,12 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
             return Scanner.MORE;
         }
 
-        // Scan characters.
+        /**
+         * Scans characters up to the next '&lt;' or '&amp;' and sends them to the document handler.
+         *
+         * @param buffer the buffer for the characters
+         * @throws IOException in case of io problems
+         */
         protected void scanCharacters(final XMLString buffer) throws IOException {
             if (DEBUG_BUFFER) {
                 fCurrentEntity.debugBufferIfNeeded("(scanCharacters");
@@ -3911,7 +4029,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
      */
     public class ScriptScanner implements Scanner {
 
-        /** String buffer, larger because scripts areas are larger */
+        /** String buffer, larger because scripts areas are larger. */
         final XMLString fScanScriptContent = new XMLString(128);
 
         /**

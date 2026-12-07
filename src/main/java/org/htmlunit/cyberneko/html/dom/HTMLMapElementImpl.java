@@ -20,6 +20,8 @@ import org.w3c.dom.html.HTMLCollection;
 import org.w3c.dom.html.HTMLMapElement;
 
 /**
+ * Implementation of the {@link org.w3c.dom.html.HTMLMapElement} interface.
+ *
  * @author <a href="mailto:arkin@exoffice.com">Assaf Arkin</a>
  * @see org.w3c.dom.html.HTMLMapElement
  * @see org.htmlunit.cyberneko.xerces.dom.ElementImpl
@@ -60,6 +62,7 @@ public class HTMLMapElementImpl extends HTMLElementImpl implements HTMLMapElemen
      * Constructor requires owner document.
      *
      * @param owner The owner HTML document
+     * @param name The tag name of the element
      */
     public HTMLMapElementImpl(final HTMLDocumentImpl owner, final String name) {
         super(owner, name);

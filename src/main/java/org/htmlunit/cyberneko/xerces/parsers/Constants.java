@@ -16,7 +16,6 @@ package org.htmlunit.cyberneko.xerces.parsers;
 
 /**
  * Commonly used constants.
- * <p>
  *
  * @author Andy Clark, IBM
  * @author Ronald Brill
