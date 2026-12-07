@@ -3880,24 +3880,13 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                                 charBuffer_.append(ename);
                             }
                         }
-                        else if (c == '<' || c == -1) {
-                            // "<<" - the second '<' may start our end tag, process it again;
-                            // at the end of the input the '<' is just text
-                            charBuffer_.clearAndAppend('<');
-                            if (c == '<') {
-                                fCurrentEntity.rewind();
-                            }
-                        }
-                        else if (c == 0) {
-                            charBuffer_.clearAndAppend('<');
-                            charBuffer_.appendReplacementChar();
-                        }
                         else {
+                            // the '<' is text; the next char is processed again as content:
+                            // a second '<' may start our end tag, '&' an entity (title, textarea),
+                            // a CR is normalized to a newline, NUL replaced
                             charBuffer_.clearAndAppend('<');
-                            if (!charBuffer_.appendCodePoint(c)) {
-                                if (fReportErrors_) {
-                                    fErrorReporter.reportError("HTML1005", new Object[] {"&#" + c + ';'});
-                                }
+                            if (c != -1) {
+                                fCurrentEntity.rewind();
                             }
                         }
                         scanCharacters(charBuffer_);
@@ -3994,14 +3983,19 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                     continue;
                 }
 
+                // CR and CRLF are normalized to LF (HTML spec, preprocessing the input stream)
+                if (c == '\r' || c == '\n') {
+                    final int newlines = fCurrentEntity.skipNewlines(c);
+                    for (int i = 0; i < newlines; i++) {
+                        buffer.append('\n');
+                    }
+                    continue;
+                }
+
                 if (!buffer.appendCodePoint(c)) {
                     if (fReportErrors_) {
                         fErrorReporter.reportError("HTML1005", new Object[] {"&#" + c + ';'});
                     }
-                }
-
-                if (c == '\n') {
-                    fCurrentEntity.incLine();
                 }
             }
 
