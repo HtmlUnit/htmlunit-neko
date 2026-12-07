@@ -16,6 +16,7 @@
 package org.htmlunit.cyberneko;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -74,5 +75,21 @@ public class HTMLConfigurationTest {
         final IllegalStateException e = assertThrows(IllegalStateException.class, () -> config.parse(in));
         assertEquals("handler failed", e.getMessage());
         assertTrue(closed[0]);
+    }
+
+    /**
+     * endDocument() must not change the configured ignore-outside-content state.
+     * @throws Exception on error
+     */
+    @Test
+    public void endDocumentKeepsIgnoreOutsideContent() throws Exception {
+        final HTMLConfiguration config = new HTMLConfiguration();
+        config.setDocumentHandler(new DefaultFilter());
+
+        config.parse(new XMLInputSource(null, "foo", null,
+                new StringReader("<html><body>x</body></html><p>after"), null));
+
+        assertFalse(config.getTagBalancer().fIgnoreOutsideContent);
+        assertFalse(config.getFeature("http://cyberneko.org/html/features/balance-tags/ignore-outside-content"));
     }
 }

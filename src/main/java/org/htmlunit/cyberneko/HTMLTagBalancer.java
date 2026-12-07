@@ -389,6 +389,12 @@ public class HTMLTagBalancer
     private boolean forcedEndElement_;
 
     /**
+     * True after endDocument() started; the buffered end elements are replayed then
+     * and must not be buffered again (like with ignore-outside-content).
+     */
+    private boolean documentEnded_;
+
+    /**
      * Stack of elements determining the context in which a document fragment should be parsed
      */
     private QName[] fragmentContextStack_ = null;
@@ -526,6 +532,7 @@ public class HTMLTagBalancer
 
         forcedStartElement_ = false;
         forcedEndElement_ = false;
+        documentEnded_ = false;
 
         endElementsBuffer_.clear();
         discardedStartElements.clear();
@@ -702,8 +709,9 @@ public class HTMLTagBalancer
     @Override
     public void endDocument(final Augmentations augs) throws XNIException {
 
-        // </body> and </html> have been buffered to consider outside content
-        fIgnoreOutsideContent = true; // endElement should not ignore the elements passed from buffer
+        // </body> and </html> have been buffered to consider outside content;
+        // endElement() must not buffer them again
+        documentEnded_ = true;
         consumeBufferedEndElements();
 
         // handle empty document
@@ -1418,6 +1426,7 @@ public class HTMLTagBalancer
         final boolean isForcedEndElement = forcedEndElement_;
         forcedEndElement_ = false;
         fIgnoreNextLinefeed_ = false;
+        final boolean ignoreOutsideContent = fIgnoreOutsideContent || documentEnded_;
 
         // is there anything to do?
         if (fSeenRootElementEnd) {
@@ -1439,7 +1448,7 @@ public class HTMLTagBalancer
         }
 
         // if we consider outside content, just buffer </body> and </html> to consider them at the very end
-        if (!fIgnoreOutsideContent
+        if (!ignoreOutsideContent
                 && (elementCode == HTMLElements.BODY || elementCode == HTMLElements.HTML)) {
             final String rawname = element.getRawname();
             final Integer pending = discardedStartElements.get(rawname);
@@ -1469,7 +1478,7 @@ public class HTMLTagBalancer
             forceStartElement(element, fEmptyXMLAttributes, synthesizedAugs());
             return;
         }
-        else if (fIgnoreOutsideContent) {
+        else if (ignoreOutsideContent) {
             if (elementCode == HTMLElements.HTML) {
                 fSeenRootElementEnd = true;
             }
