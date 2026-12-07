@@ -117,16 +117,20 @@ public final class PlaybackInputStream extends InputStream {
             final int b3 = read();
             if (b3 == 0xBF) {
                 pushbackOffset_ = 3;
+                // a playback starts behind the BOM
+                byteOffset_ = 3;
                 encodings[0] = "UTF-8";
                 encodings[1] = "UTF8";
                 return;
             }
-            pushbackLength_ = 3;
+            // only the bytes read can be pushed back
+            pushbackLength_ = b3 == -1 ? 2 : 3;
         }
 
         // UTF-16 LE BOM: 0xFFFE
         else if (b1 == 0xFF && b2 == 0xFE) {
             pushbackOffset_ = 2;
+            byteOffset_ = 2;
             encodings[0] = "UTF-16";
             encodings[1] = "UnicodeLittleUnmarked";
             return;
@@ -135,6 +139,7 @@ public final class PlaybackInputStream extends InputStream {
         // UTF-16 BE BOM: 0xFEFF
         else if (b1 == 0xFE && b2 == 0xFF) {
             pushbackOffset_ = 2;
+            byteOffset_ = 2;
             encodings[0] = "UTF-16";
             encodings[1] = "UnicodeBigUnmarked";
             return;
@@ -148,6 +153,11 @@ public final class PlaybackInputStream extends InputStream {
     /** Playback buffer contents. */
     public void playback() {
         playback_ = true;
+        if (byteOffset_ >= byteLength_) {
+            // nothing to play back (e.g. only a BOM was read)
+            cleared_ = true;
+            byteBuffer_ = null;
+        }
     }
 
     /**
@@ -175,10 +185,10 @@ public final class PlaybackInputStream extends InputStream {
             return in_.read();
         }
         if (pushbackOffset_ < pushbackLength_) {
-            return byteBuffer_[pushbackOffset_++];
+            return byteBuffer_[pushbackOffset_++] & 0xFF;
         }
         if (playback_) {
-            final int c = byteBuffer_[byteOffset_++];
+            final int c = byteBuffer_[byteOffset_++] & 0xFF;
             if (byteOffset_ == byteLength_) {
                 cleared_ = true;
                 byteBuffer_ = null;

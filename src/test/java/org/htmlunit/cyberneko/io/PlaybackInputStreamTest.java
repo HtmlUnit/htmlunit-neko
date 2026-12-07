@@ -114,10 +114,10 @@ public class PlaybackInputStreamTest {
             assertEquals(32, pbis.read());
             assertEquals(-1, pbis.read());
 
-            // FIXME
-            // pbis.playback();
-            // assertEquals(32, pbis.read());
-            // assertEquals(-1, pbis.read());
+            // the playback starts behind the BOM
+            pbis.playback();
+            assertEquals(32, pbis.read());
+            assertEquals(-1, pbis.read());
         }
     }
 
@@ -137,14 +137,14 @@ public class PlaybackInputStreamTest {
             assertNull(encoding[0]);
             assertNull(encoding[1]);
 
-            assertEquals(-17, pbis.read());
-            assertEquals(-69, pbis.read());
+            assertEquals(0xEF, pbis.read());
+            assertEquals(0xBB, pbis.read());
             assertEquals(32, pbis.read());
             assertEquals(-1, pbis.read());
 
             pbis.playback();
-            assertEquals(-17, pbis.read());
-            assertEquals(-69, pbis.read());
+            assertEquals(0xEF, pbis.read());
+            assertEquals(0xBB, pbis.read());
             assertEquals(32, pbis.read());
             assertEquals(-1, pbis.read());
         }
@@ -193,6 +193,92 @@ public class PlaybackInputStreamTest {
      * @throws Exception if the test fails
      */
     @Test
+    public void detectEncodingUtf8PartEof() throws Exception {
+        final byte[] bytes = new byte[] {(byte) 0xef, (byte) 0xbb};
+
+        try (ByteArrayInputStream bais = new ByteArrayInputStream(bytes);
+                PlaybackInputStream pbis = new PlaybackInputStream(bais)) {
+
+            final String[] encoding = new String[2];
+            pbis.detectBomEncoding(encoding);
+
+            assertNull(encoding[0]);
+            assertNull(encoding[1]);
+
+            assertEquals(0xEF, pbis.read());
+            assertEquals(0xBB, pbis.read());
+            assertEquals(-1, pbis.read());
+        }
+    }
+
+    /**
+     * @throws Exception if the test fails
+     */
+    @Test
+    public void detectEncodingUtf8PartEofBuffer() throws Exception {
+        final byte[] bytes = new byte[] {(byte) 0xef, (byte) 0xbb};
+
+        try (ByteArrayInputStream bais = new ByteArrayInputStream(bytes);
+                PlaybackInputStream pbis = new PlaybackInputStream(bais)) {
+
+            final String[] encoding = new String[2];
+            pbis.detectBomEncoding(encoding);
+
+            final byte[] read = new byte[1024];
+            assertEquals(2, pbis.read(read));
+            assertEquals((byte) 0xEF, read[0]);
+            assertEquals((byte) 0xBB, read[1]);
+            assertEquals(-1, pbis.read(read));
+        }
+    }
+
+    /**
+     * @throws Exception if the test fails
+     */
+    @Test
+    public void detectEncodingUtf8BomOnlyPlayback() throws Exception {
+        final byte[] bytes = new byte[] {(byte) 0xef, (byte) 0xbb, (byte) 0xbf};
+
+        try (ByteArrayInputStream bais = new ByteArrayInputStream(bytes);
+                PlaybackInputStream pbis = new PlaybackInputStream(bais)) {
+
+            final String[] encoding = new String[2];
+            pbis.detectBomEncoding(encoding);
+            assertEquals("UTF-8", encoding[0]);
+
+            pbis.playback();
+            assertEquals(-1, pbis.read());
+            assertEquals(-1, pbis.read(new byte[16]));
+        }
+    }
+
+    /**
+     * @throws Exception if the test fails
+     */
+    @Test
+    public void readUnsigned() throws Exception {
+        final byte[] bytes = new byte[] {(byte) 0x80, (byte) 0xff, (byte) 0x41};
+
+        try (ByteArrayInputStream bais = new ByteArrayInputStream(bytes);
+                PlaybackInputStream pbis = new PlaybackInputStream(bais)) {
+
+            assertEquals(0x80, pbis.read());
+            assertEquals(0xFF, pbis.read());
+            assertEquals(0x41, pbis.read());
+            assertEquals(-1, pbis.read());
+
+            pbis.playback();
+            assertEquals(0x80, pbis.read());
+            assertEquals(0xFF, pbis.read());
+            assertEquals(0x41, pbis.read());
+            assertEquals(-1, pbis.read());
+        }
+    }
+
+    /**
+     * @throws Exception if the test fails
+     */
+    @Test
     public void detectEncodingUtf16LE() throws Exception {
         final byte[] bytes = new byte[] {(byte) 0xff, (byte) 0xfe, (byte) 0x20};
 
@@ -226,7 +312,7 @@ public class PlaybackInputStreamTest {
             assertNull(encoding[0]);
             assertNull(encoding[1]);
 
-            assertEquals(-1, pbis.read());
+            assertEquals(0xFF, pbis.read());
             assertEquals(32, pbis.read());
             assertEquals(-1, pbis.read());
         }
@@ -269,7 +355,7 @@ public class PlaybackInputStreamTest {
             assertNull(encoding[0]);
             assertNull(encoding[1]);
 
-            assertEquals(-2, pbis.read());
+            assertEquals(0xFE, pbis.read());
             assertEquals(32, pbis.read());
             assertEquals(-1, pbis.read());
         }
