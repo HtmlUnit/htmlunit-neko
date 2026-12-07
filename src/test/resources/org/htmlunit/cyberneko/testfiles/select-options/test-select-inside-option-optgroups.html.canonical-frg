@@ -1,0 +1,15 @@
+(option
+"a
+(select
+(optgroup
+(option
+"b
+)option
+)optgroup
+(optgroup
+(option
+"c
+)option
+)optgroup
+)select
+)option

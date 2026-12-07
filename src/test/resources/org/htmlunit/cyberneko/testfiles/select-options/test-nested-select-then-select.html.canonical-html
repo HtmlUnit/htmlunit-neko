@@ -1,0 +1,1 @@
+<html><head></head><body><select id="s1"><option>a</option></select><option>b<select id="s3"><option>c</option></select></option></body></html>

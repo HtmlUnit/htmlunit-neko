@@ -1,0 +1,24 @@
+(html
+(head
+)head
+(body
+(select
+Aid s1
+(option
+"a
+)option
+)select
+x(select
+Aid s2
+(option
+"b
+x)select
+(select
+Aid s3
+(option
+"c
+)option
+)select
+)option
+)body
+)html

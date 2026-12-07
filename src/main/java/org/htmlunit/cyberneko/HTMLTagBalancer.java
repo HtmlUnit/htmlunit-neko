@@ -1080,6 +1080,19 @@ public class HTMLTagBalancer
                     break;
                 }
 
+                // an option (or optgroup) closes an option of its own select only,
+                // never one outside of the select it is in
+                if (info.element.code == HTMLElements.SELECT
+                        && (elementCode == HTMLElements.OPTION || elementCode == HTMLElements.OPTGROUP)) {
+                    break;
+                }
+
+                // an optgroup closes an optgroup only inside of a select
+                if (elementCode == HTMLElements.OPTGROUP && info.element.code == HTMLElements.OPTGROUP
+                        && !fElementStack.isOpen(HTMLElements.SELECT)) {
+                    continue;
+                }
+
                 // does it close the element we're looking at?
                 if (element.closes(info.element.code)) {
                     if (fReportErrors) {

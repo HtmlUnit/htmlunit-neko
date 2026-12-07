@@ -395,7 +395,7 @@ public class HTMLElements implements HTMLElementsProvider {
             // OL - - (LI)+
             new Element(OL, "OL", Element.BLOCK | Element.HTML5_SPECIAL, BODY, new short[] {P, SVG}),
             // OPTGROUP - - (OPTION)+
-            new Element(OPTGROUP, "OPTGROUP", Element.INLINE, BODY, new short[]{OPTION}),
+            new Element(OPTGROUP, "OPTGROUP", Element.INLINE, BODY, new short[]{OPTION, OPTGROUP}),
             // OPTION - O (#PCDATA)
             new Element(OPTION, "OPTION", Element.INLINE, BODY, new short[]{OPTION}),
 
