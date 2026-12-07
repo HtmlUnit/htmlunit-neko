@@ -317,7 +317,7 @@ class HTMLCollectionImpl implements HTMLCollection {
                 }
                 node = node.getNextSibling();
             }
-            return node;
+            return null;
         }
     }
 

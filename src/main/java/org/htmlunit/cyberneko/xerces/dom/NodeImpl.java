@@ -820,7 +820,8 @@ public abstract class NodeImpl implements Node, NodeList, EventTarget, Cloneable
                     if (attr != null) {
                         final String value = attr.getNodeValue();
                         if (namespaceURI == null) {
-                            return namespace == value;
+                            // xmlns="" declares that there is no default namespace
+                            return value == null || value.isEmpty();
                         }
                         return namespaceURI.equals(value);
                     }
@@ -879,7 +880,6 @@ public abstract class NodeImpl implements Node, NodeList, EventTarget, Cloneable
         final short type = getNodeType();
         switch (type) {
             case Node.ELEMENT_NODE: {
-                getNamespaceURI(); // to flip out children
                 return lookupNamespacePrefix(namespaceURI, (ElementImpl) this);
             }
             case Node.DOCUMENT_NODE: {

@@ -16,14 +16,19 @@
 package org.htmlunit.cyberneko.xerces.dom;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.StringReader;
+import java.util.Locale;
 
 import org.htmlunit.cyberneko.html.dom.HTMLDocumentImpl;
 import org.htmlunit.cyberneko.parsers.DOMParser;
 import org.junit.jupiter.api.Test;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
+import org.w3c.dom.html.HTMLElement;
 import org.xml.sax.InputSource;
 
 /**
@@ -137,5 +142,62 @@ public class HTMLDocumentImplTest {
         assertEquals(divElem, doc.getElementsByTagName("div").item(0));
         assertEquals(divElem, doc.getElementsByTagName("DIV").item(0));
         assertEquals(divElem, doc.getElementsByTagName("diV").item(0));
+    }
+
+    /**
+     * setBody() replaces the existing body (it was inserted before the head, the old body stayed).
+     * @throws Exception on error
+     */
+    @Test
+    public void setBodyReplacesBody() throws Exception {
+        final DOMParser parser = new DOMParser(HTMLDocumentImpl.class);
+        parser.parse(new InputSource(new StringReader("<html><head></head><body><p>old</p></body></html>")));
+        final HTMLDocumentImpl doc = (HTMLDocumentImpl) parser.getDocument();
+
+        final HTMLElement newBody = (HTMLElement) doc.createElement("BODY");
+        newBody.appendChild(doc.createElement("SPAN"));
+        doc.setBody(newBody);
+
+        final Element html = doc.getDocumentElement();
+        assertEquals(2, html.getChildNodes().getLength());
+        assertEquals("head", ((Element) html.getFirstChild()).getTagName().toLowerCase(Locale.ROOT));
+        assertSame(newBody, html.getLastChild());
+        assertSame(newBody, doc.getBody());
+        // the old body and its content are gone
+        assertEquals(0, doc.getElementsByTagName("P").getLength());
+        assertEquals(1, doc.getElementsByTagName("SPAN").getLength());
+    }
+
+    /**
+     * setBody() with the body that is already there changes nothing.
+     * @throws Exception on error
+     */
+    @Test
+    public void setBodySameBody() throws Exception {
+        final DOMParser parser = new DOMParser(HTMLDocumentImpl.class);
+        parser.parse(new InputSource(new StringReader("<html><head></head><body><p>x</p></body></html>")));
+        final HTMLDocumentImpl doc = (HTMLDocumentImpl) parser.getDocument();
+
+        final HTMLElement body = doc.getBody();
+        doc.setBody(body);
+        assertSame(body, doc.getBody());
+        assertEquals(2, doc.getDocumentElement().getChildNodes().getLength());
+    }
+
+    /**
+     * isDefaultNamespace() for a prefixed element with an xmlns attribute.
+     */
+    @Test
+    public void isDefaultNamespace() {
+        final HTMLDocumentImpl doc = new HTMLDocumentImpl();
+        final Element el = doc.createElementNS("urn:x", "p:el");
+        el.setAttributeNS("http://www.w3.org/2000/xmlns/", "xmlns", new String("urn:d"));
+        assertTrue(el.isDefaultNamespace(new String("urn:d")));
+        assertFalse(el.isDefaultNamespace(null));
+
+        final Element noDefault = doc.createElementNS("urn:x", "p:el");
+        noDefault.setAttributeNS("http://www.w3.org/2000/xmlns/", "xmlns", "");
+        assertTrue(noDefault.isDefaultNamespace(null));
+        assertFalse(noDefault.isDefaultNamespace("urn:x"));
     }
 }

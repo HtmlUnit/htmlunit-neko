@@ -14,11 +14,13 @@
  */
 package org.htmlunit.cyberneko.xerces.xni;
 
+import java.util.Objects;
+
 /**
  * A structure that holds the components of an XML Namespaces qualified name.
  * <p>
- * To be used correctly, the strings must be identical references for equal
- * strings.</p>
+ * Two QNames are equal if they have the same namespace URI and local part, or,
+ * without namespace URI, the same raw name.</p>
  *
  * @author Andy Clark, IBM
  */
@@ -191,11 +193,12 @@ public class QName implements Cloneable {
     @Override
     public boolean equals(final Object object) {
         if (object instanceof QName qname) {
+            // the names are not interned, they have to be compared with equals
             if (qname.uri_ != null) {
-                return qname.uri_.equals(uri_) && localpart_ == qname.localpart_;
+                return qname.uri_.equals(uri_) && Objects.equals(localpart_, qname.localpart_);
             }
             else if (uri_ == null) {
-                return rawname_ == qname.rawname_;
+                return Objects.equals(rawname_, qname.rawname_);
             }
             // fall through and return not equal
         }

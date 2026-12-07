@@ -420,29 +420,17 @@ public class HTMLDocumentImpl extends DocumentImpl implements HTMLDocument {
             // top-level element in the document. Get the first element in the
             // document that is called BODY. Work with that.
             final Element html = getDocumentElement();
-            final HTMLElement head = getHead();
+            // creates a missing HEAD, so that a new BODY is placed after it
+            getHead();
             synchronized (html) {
                 final NodeList list = this.getElementsByTagName("BODY");
                 if (list.getLength() > 0) {
-                    // BODY exists but might not follow HEAD in HTML. If not,
-                    // make it so and replace it. Start with the HEAD and make
-                    // sure the BODY is the first element after the HEAD.
+                    // BODY exists: replace it with the new one
                     final Node body = list.item(0);
-                    synchronized (body) {
-                        Node child = head;
-                        while (child != null) {
-                            if (child instanceof Element) {
-                                if (child != body) {
-                                    html.insertBefore(newBody, child);
-                                }
-                                else {
-                                    html.replaceChild(newBody, body);
-                                }
-                                return;
-                            }
-                            child = child.getNextSibling();
+                    if (body != newBody) {
+                        synchronized (body) {
+                            body.getParentNode().replaceChild(newBody, body);
                         }
-                        html.appendChild(newBody);
                     }
                     return;
                 }

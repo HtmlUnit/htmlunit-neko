@@ -158,12 +158,11 @@ public class QNameTest {
 
     @Test
     public void equalsWithUri() {
-        // When URI is present, equals compares uri + localpart (identity for localpart)
+        // When URI is present, equals compares uri + localpart
         final String localpart = "name";
         final QName a = new QName(null, localpart, "name", "urn:x");
         final QName b = new QName(null, localpart, "name", "urn:x");
 
-        // same localpart reference + same URI value
         assertTrue(a.equals(b));
     }
 
@@ -178,24 +177,21 @@ public class QNameTest {
 
     @Test
     public void equalsWithoutUri() {
-        // Without URI, equals uses rawname identity (==)
+        // Without URI, equals compares the rawname
         final String rawname = "div";
         final QName a = new QName(null, null, rawname, null);
         final QName b = new QName(null, null, rawname, null);
 
-        // same String reference
         assertTrue(a.equals(b));
     }
 
     @Test
     public void equalsWithDifferentRawnameReferences() {
-        // NOTE: This test documents that equals() uses == for rawname,
-        // not .equals(). Two QNames with equal-but-distinct rawname
-        // Strings are NOT considered equal when URI is null.
+        // the names are not interned, equals() compares the content
         final QName a = new QName(null, null, new String("div"), null);
         final QName b = new QName(null, null, new String("div"), null);
 
-        assertFalse(a.equals(b));
+        assertTrue(a.equals(b));
     }
 
     @Test
@@ -270,5 +266,26 @@ public class QNameTest {
         assertFalse(s.contains("prefix="));
         assertFalse(s.contains("localpart="));
         assertFalse(s.contains("uri="));
+    }
+
+    // ---- equals with names that are not interned ----
+
+    @Test
+    public void equalsNotInternedRawname() {
+        final QName q1 = new QName(null, "div", "div", null);
+        final QName q2 = new QName(null, new String("div"), new String("div"), null);
+        assertTrue(q1.equals(q2));
+        assertTrue(q2.equals(q1));
+        assertEquals(q1.hashCode(), q2.hashCode());
+        assertFalse(q1.equals(new QName(null, "span", "span", null)));
+    }
+
+    @Test
+    public void equalsNotInternedLocalpart() {
+        final QName q1 = new QName("p", "foo", "p:foo", "urn:test");
+        final QName q2 = new QName("q", new String("foo"), new String("q:foo"), new String("urn:test"));
+        assertTrue(q1.equals(q2));
+        assertEquals(q1.hashCode(), q2.hashCode());
+        assertFalse(q1.equals(new QName("p", "bar", "p:bar", "urn:test")));
     }
 }

@@ -384,7 +384,7 @@ public class AbstractDOMParser extends AbstractXMLDocumentParser {
             // non-namespace aware setAttributeNode() method could overwrite
             // another attribute with the same local name.
             if (!specified && (seenSchemaDefault || (fAttrQName.getUri() != null
-                    && fAttrQName.getUri() != NamespaceContext.XMLNS_URI && fAttrQName.getPrefix() == null))) {
+                    && !NamespaceContext.XMLNS_URI.equals(fAttrQName.getUri()) && fAttrQName.getPrefix() == null))) {
                 el.setAttributeNodeNS(attr);
                 seenSchemaDefault = true;
             }

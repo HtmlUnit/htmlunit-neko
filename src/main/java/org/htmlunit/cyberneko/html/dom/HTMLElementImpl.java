@@ -217,11 +217,8 @@ public class HTMLElementImpl extends ElementImpl implements HTMLElement {
      * @return The capitalized value
      */
     String getCapitalized(final String attrname) {
-        final String value = getAttribute(attrname);
-        if (value != null) {
-            return capitalize(value);
-        }
-        return value;
+        // getAttribute() returns an empty string for a missing attribute, never null
+        return capitalize(getAttribute(attrname));
     }
 
     /**
