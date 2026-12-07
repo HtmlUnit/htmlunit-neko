@@ -14,8 +14,11 @@
  */
 package org.htmlunit.cyberneko.xerces.dom;
 
+import java.net.URI;
+import java.net.URISyntaxException;
+
+import org.htmlunit.cyberneko.util.SystemIdResolver;
 import org.htmlunit.cyberneko.xerces.util.DOMMessageFormatter;
-import org.htmlunit.cyberneko.xerces.util.URI;
 import org.w3c.dom.Attr;
 import org.w3c.dom.DOMException;
 import org.w3c.dom.Element;
@@ -163,31 +166,19 @@ public class ElementImpl extends ParentNode implements Element, TypeInfo {
                 final String uri = attrNode.getNodeValue();
                 if (!uri.isEmpty()) { // attribute value is always empty string
                     try {
-                        final URI absUri = new URI(uri, true);
                         // If the URI is already absolute return it; otherwise it's relative and we need
-                        // to resolve it.
-                        if (absUri.isAbsoluteURI()) {
-                            return absUri.toString();
+                        // to resolve it against the base URI of the parent
+                        if (new URI(uri).isAbsolute()) {
+                            return uri;
                         }
-
-                        // Make any parentURI into a URI object to use with the URI(URI, String)
-                        // constructor
                         final String parentBaseURI = (this.ownerNode_ != null) ? this.ownerNode_.getBaseURI() : null;
                         if (parentBaseURI != null) {
-                            try {
-                                absUri.absolutize(new URI(parentBaseURI));
-                                return absUri.toString();
-                            }
-                            catch (final org.htmlunit.cyberneko.xerces.util.URI.MalformedURIException ex) {
-                                // This should never happen: parent should have checked the URI and returned
-                                // null if invalid.
-                                return null;
-                            }
+                            return SystemIdResolver.resolve(parentBaseURI, uri);
                         }
                         // REVISIT: what should happen in this case?
                         return null;
                     }
-                    catch (final org.htmlunit.cyberneko.xerces.util.URI.MalformedURIException ex) {
+                    catch (final URISyntaxException ex) {
                         return null;
                     }
                 }

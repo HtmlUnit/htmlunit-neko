@@ -29,10 +29,10 @@ import org.htmlunit.cyberneko.HTMLElements.Element;
 import org.htmlunit.cyberneko.io.PlaybackInputStream;
 import org.htmlunit.cyberneko.util.FastNameSet;
 import org.htmlunit.cyberneko.util.MiniStack;
+import org.htmlunit.cyberneko.util.SystemIdResolver;
 import org.htmlunit.cyberneko.xerces.util.EncodingTranslator;
 import org.htmlunit.cyberneko.xerces.util.NamespaceSupport;
 import org.htmlunit.cyberneko.xerces.util.StandardEncodingTranslator;
-import org.htmlunit.cyberneko.xerces.util.URI;
 import org.htmlunit.cyberneko.xerces.util.XMLAttributesImpl;
 import org.htmlunit.cyberneko.xerces.xni.Augmentations;
 import org.htmlunit.cyberneko.xerces.xni.QName;
@@ -580,7 +580,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
         final String publicId = inputSource.getPublicId();
         final String baseSystemId = inputSource.getBaseSystemId();
         final String literalSystemId = inputSource.getSystemId();
-        final String systemId = systemId(literalSystemId, baseSystemId);
+        final String systemId = SystemIdResolver.expandSystemId(literalSystemId, baseSystemId);
         fCurrentEntity = new CurrentEntity(reader, fReaderBufferSize, encoding,
                                     publicId, baseSystemId, literalSystemId, systemId);
     }
@@ -618,7 +618,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
         final String publicId = inputSource.getPublicId();
         final String baseSystemId = inputSource.getBaseSystemId();
         final String literalSystemId = inputSource.getSystemId();
-        final String systemId = systemId(literalSystemId, baseSystemId);
+        final String systemId = SystemIdResolver.expandSystemId(literalSystemId, baseSystemId);
         fCurrentEntity = new CurrentEntity(reader, fReaderBufferSize, encoding,
                                             publicId, baseSystemId, literalSystemId, systemId);
         setScanner(fContentScanner);
@@ -917,7 +917,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
         final String publicId = source.getPublicId();
         final String baseSystemId = source.getBaseSystemId();
         final String literalSystemId = source.getSystemId();
-        final String systemId = systemId(literalSystemId, baseSystemId);
+        final String systemId = SystemIdResolver.expandSystemId(literalSystemId, baseSystemId);
 
         // open stream
         Reader reader = source.getCharacterStream();
@@ -1088,132 +1088,6 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
             }
         }
         return null;
-    }
-
-    /**
-     * Expands a system id and returns the system id as a URI, if it can be
-     * expanded. A return value of null means that the identifier is already
-     * expanded. An exception thrown indicates a failure to expand the id.
-     *
-     * @param systemId     The systemId to be expanded.
-     * @param baseSystemId baseSystemId
-     *
-     * @return Returns the URI string representing the expanded system identifier. A
-     *         null value indicates that the given system identifier is already
-     *         expanded.
-     *
-     */
-    @SuppressWarnings("unused")
-    public static String systemId(final String systemId, final String baseSystemId) {
-
-        // check for bad parameters id
-        if (systemId == null || systemId.isEmpty()) {
-            return systemId;
-        }
-        // if id already expanded, return
-        try {
-            new URI(systemId);
-            return systemId;
-        }
-        catch (final URI.MalformedURIException e) {
-            // continue on...
-        }
-        // normalize id
-        final String id = fixURI(systemId);
-
-        // normalize base
-        URI base;
-        URI uri = null;
-        try {
-            if (baseSystemId == null || baseSystemId.isEmpty() || baseSystemId.equals(systemId)) {
-
-                String dir;
-                try {
-                    dir = fixURI(System.getProperty("user.dir"))
-                            // deal with blanks in paths; maybe we have to do better uri encoding here
-                            .replace(" ", "%20");
-
-                }
-                catch (final SecurityException ignored) {
-                    dir = "";
-                }
-                if (!dir.endsWith("/")) {
-                    dir = dir + "/";
-                }
-                base = new URI("file", "", dir, null, null);
-            }
-            else {
-                try {
-                    base = new URI(fixURI(baseSystemId));
-                }
-                catch (final URI.MalformedURIException e) {
-                    String dir;
-                    try {
-                        dir = fixURI(System.getProperty("user.dir"))
-                                // deal with blanks in paths; maybe we have to do better uri encoding here
-                                .replaceAll(" ", "%20");
-                    }
-                    catch (final SecurityException ignored) {
-                        dir = "";
-                    }
-                    if (baseSystemId.indexOf(':') != -1) {
-                        // for xml schemas we might have baseURI with
-                        // a specified drive
-                        base = new URI("file", "", fixURI(baseSystemId), null, null);
-                    }
-                    else {
-                        if (!dir.endsWith("/")) {
-                            dir = dir + "/";
-                        }
-                        dir = dir + fixURI(baseSystemId);
-                        base = new URI("file", "", dir, null, null);
-                    }
-                }
-            }
-
-            // expand id
-            uri = new URI(base, id);
-        }
-        catch (final URI.MalformedURIException e) {
-            // let it go through
-        }
-
-        if (uri == null) {
-            return systemId;
-        }
-        return uri.toString();
-    }
-
-    /**
-     * Fixes a platform dependent filename to standard URI form.
-     *
-     * @param str The string to fix.
-     *
-     * @return Returns the fixed URI string.
-     */
-    protected static String fixURI(String str) {
-
-        // handle platform dependent strings
-        str = str.replace(java.io.File.separatorChar, '/');
-
-        // Windows fix
-        if (str.length() >= 2) {
-            final char ch1 = str.charAt(1);
-            // change "C:blah" to "/C:blah"
-            if (ch1 == ':') {
-                final char ch0 = Character.toUpperCase(str.charAt(0));
-                if (ch0 >= 'A' && ch0 <= 'Z') {
-                    str = "/" + str;
-                }
-            }
-            // change "//blah" to "file://blah"
-            else if (ch1 == '/' && str.charAt(0) == '/') {
-                str = "file:" + str;
-            }
-        }
-
-        // done
-        return str;
     }
 
     // Converts HTML names string value to constant value.

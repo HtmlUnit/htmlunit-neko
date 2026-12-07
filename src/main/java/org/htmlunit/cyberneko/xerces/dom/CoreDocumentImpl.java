@@ -14,12 +14,13 @@
  */
 package org.htmlunit.cyberneko.xerces.dom;
 
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.WeakHashMap;
 
 import org.htmlunit.cyberneko.xerces.util.DOMMessageFormatter;
-import org.htmlunit.cyberneko.xerces.util.URI;
 import org.htmlunit.cyberneko.xerces.util.XML11Char;
 import org.htmlunit.cyberneko.xerces.util.XMLChar;
 import org.htmlunit.cyberneko.xerces.xni.NamespaceContext;
@@ -905,9 +906,9 @@ public class CoreDocumentImpl extends ParentNode implements Document {
     public String getBaseURI() {
         if (fDocumentURI_ != null && !fDocumentURI_.isEmpty()) { // attribute value is always empty string
             try {
-                return new URI(fDocumentURI_).toString();
+                return new URI(fDocumentURI_).isAbsolute() ? fDocumentURI_ : null;
             }
-            catch (final org.htmlunit.cyberneko.xerces.util.URI.MalformedURIException e) {
+            catch (final URISyntaxException e) {
                 // REVISIT: what should happen in this case?
                 return null;
             }
