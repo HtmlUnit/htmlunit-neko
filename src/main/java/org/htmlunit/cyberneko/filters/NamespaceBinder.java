@@ -330,13 +330,11 @@ public class NamespaceBinder extends DefaultFilter {
             final int attrCount = attrs.getLength();
 
             for (int i = attrCount - 1; i >= 0; i--) {
-                attrs.getName(i, qName_);
-                String rawname = qName_.getRawname();
-                // we lowercase, because most of the time, we are lowercase already
-                // and save on memory because we don't convert it
-                final String rawnameLC = rawname.toLowerCase(Locale.ROOT);
-
-                if ("xmlns".equals(rawnameLC) || rawnameLC.startsWith("xmlns:")) {
+                String rawname = attrs.getQName(i);
+                // only "xmlns" and "xmlns:*" (in any case) declare a prefix
+                if (rawname.regionMatches(true, 0, "xmlns", 0, 5)
+                        && (rawname.length() == 5 || rawname.charAt(5) == ':')) {
+                    attrs.getName(i, qName_);
                     final int anamelen = rawname.length();
 
                     // get parts

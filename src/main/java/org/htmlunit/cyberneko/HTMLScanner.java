@@ -2264,6 +2264,19 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
             return buffer_[offset_++];
         }
 
+        /**
+         * Consumes the characters up to the given buffer index (exclusive); there must
+         * be no line break among them.
+         *
+         * @param index the buffer index of the first character not consumed
+         */
+        void consumeTo(final int index) {
+            final int count = index - offset_;
+            characterOffset_ += count;
+            columnNumber_ += count;
+            offset_ = index;
+        }
+
         void closeQuietly() {
             try {
                 reader_.close();
@@ -4052,6 +4065,27 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                 final XMLString attribValue,
                 final XMLString plainAttribValue) throws IOException {
             while (true) {
+                // fast path: copy a run of ordinary characters straight from the buffer
+                final char[] buffer = currentEntity.buffer_;
+                final int start = currentEntity.offset_;
+                final int end = currentEntity.length_;
+                int i = start;
+                while (i < end) {
+                    final char ch = buffer[i];
+                    if (ch == '>' || ch == '&' || ch == ' ' || ch == '\n' || ch == '\r'
+                            || ch == '\t' || ch == '\f' || ch == 0) {
+                        break;
+                    }
+                    i++;
+                }
+                if (i > start) {
+                    attribValue.append(buffer, start, i - start);
+                    if (plainAttribValue != null) {
+                        plainAttribValue.append(buffer, start, i - start);
+                    }
+                    currentEntity.consumeTo(i);
+                }
+
                 final int c = currentEntity.read();
 
                 if (c == -1) {
@@ -4115,6 +4149,30 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
             boolean prevSpace = false;
 
             while (true) {
+                // fast path: copy a run of ordinary characters straight from the buffer
+                final char[] buffer = currentEntity.buffer_;
+                final int start = currentEntity.offset_;
+                final int end = currentEntity.length_;
+                int i = start;
+                while (i < end) {
+                    final char ch = buffer[i];
+                    if (ch == currentQuote || ch == '&' || ch == ' ' || ch == '\n' || ch == '\r'
+                            || ch == '\t' || ch == 0) {
+                        break;
+                    }
+                    i++;
+                }
+                if (i > start) {
+                    final int count = i - start;
+                    attribValue.append(buffer, start, count);
+                    if (plainAttribValue != null) {
+                        plainAttribValue.append(buffer, start, count);
+                    }
+                    currentEntity.consumeTo(i);
+                    isStart = false;
+                    prevSpace = false;
+                }
+
                 final boolean acceptSpace = !normalizeAttributes || (!isStart && !prevSpace);
                 final int c = currentEntity.read();
 
@@ -4375,6 +4433,23 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
             }
 
             while (true) {
+                // fast path: copy a run of ordinary characters straight from the buffer
+                final char[] chars = fCurrentEntity.buffer_;
+                final int start = fCurrentEntity.offset_;
+                final int end = fCurrentEntity.length_;
+                int stop = start;
+                while (stop < end) {
+                    final char ch = chars[stop];
+                    if (ch == '<' || ch == '&' || ch == '\n' || ch == '\r' || ch == 0) {
+                        break;
+                    }
+                    stop++;
+                }
+                if (stop > start) {
+                    buffer.append(chars, start, stop - start);
+                    fCurrentEntity.consumeTo(stop);
+                }
+
                 final int c = fCurrentEntity.read();
 
                 if (c == -1 || (c == '<' || c == '&')) {
@@ -4516,6 +4591,25 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
 
             OUTER:
                 while (true) {
+                    if (state == ScanScriptState.DATA) {
+                        // fast path: in script data only '<', '-', line breaks and NUL need a look
+                        final char[] chars = fCurrentEntity.buffer_;
+                        final int start = fCurrentEntity.offset_;
+                        final int end = fCurrentEntity.length_;
+                        int i = start;
+                        while (i < end) {
+                            final char ch = chars[i];
+                            if (ch == '<' || ch == '-' || ch == '\n' || ch == '\r' || ch == 0) {
+                                break;
+                            }
+                            i++;
+                        }
+                        if (i > start) {
+                            fScanScriptContent.append(chars, start, i - start);
+                            fCurrentEntity.consumeTo(i);
+                        }
+                    }
+
                     final int c = fCurrentEntity.read();
                     if (c == -1) {
                         break OUTER;
