@@ -1,0 +1,8 @@
+(html
+(head
+)head
+(body
+#[CDATA[a�b]]
+" after\n
+)body
+)html

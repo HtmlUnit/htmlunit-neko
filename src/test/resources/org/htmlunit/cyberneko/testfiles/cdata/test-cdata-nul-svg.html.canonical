@@ -1,0 +1,9 @@
+(html
+(head
+)head
+(body
+(svg
+#[CDATA[a�b]]
+)svg
+)body
+)html

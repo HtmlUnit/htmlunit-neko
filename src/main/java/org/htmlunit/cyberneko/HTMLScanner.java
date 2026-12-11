@@ -3446,6 +3446,10 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                     }
                     continue;
                 }
+                else if (c == 0) {
+                    xmlString.appendReplacementChar();
+                    continue;
+                }
                 if (!xmlString.appendCodePoint(c)) {
                     if (fReportErrors_) {
                         fErrorReporter.reportError("HTML1005", new Object[] {"&#" + c + ';'});
@@ -3536,6 +3540,9 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                         fStringBuffer.append(target);
                         fDocumentHandler.comment(fStringBuffer, locationAugs(fCurrentEntity));
                         return SCAN_OK;
+                    }
+                    else if (c == 0) {
+                        fStringBuffer.appendReplacementChar();
                     }
                     else if (!fStringBuffer.appendCodePoint(c)) {
                         if (fReportErrors_) {
