@@ -126,6 +126,30 @@ public class IncrementalEvaluationTest {
                 ")body", ")html");
     }
 
+    /**
+     * A script-created parser (document.open(), document.write(), document.close()).
+     * The incomplete start tag at the end is dropped (eof-in-tag).
+     * @throws Exception on error
+     */
+    @Test
+    public void scriptCreatedParser() throws Exception {
+        final HTMLConfiguration parser = new HTMLConfiguration();
+        final WriteFilter filter = new WriteFilter(parser, new String[0]);
+        parser.setProperty("http://cyberneko.org/html/properties/filters", new XMLDocumentFilter[] {filter});
+
+        final HTMLScanner.IncrementalEvaluation evaluation = parser.startScriptCreatedParser("written");
+        filter.events_.add("~<p>a");
+        evaluation.evaluate("<p>a");
+        filter.events_.add("~b</p><div");
+        evaluation.evaluate("b</p><div");
+        filter.events_.add("~close");
+        parser.closeScriptCreatedParser(evaluation);
+
+        assertEquals(Arrays.asList("~<p>a", "(html", "(head", ")head", "(body", "(p", "\"a",
+                "~b</p><div", "\"b", ")p", "~close", ")body", ")html").toString(),
+                filter.events_.toString());
+    }
+
     private static void test(final String html, final String[] writes, final String... expected)
             throws Exception {
         final HTMLConfiguration parser = new HTMLConfiguration();

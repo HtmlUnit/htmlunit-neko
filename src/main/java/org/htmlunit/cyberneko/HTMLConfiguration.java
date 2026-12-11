@@ -16,6 +16,7 @@
 package org.htmlunit.cyberneko;
 
 import java.io.IOException;
+import java.io.StringReader;
 import java.text.MessageFormat;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -253,6 +254,32 @@ public class HTMLConfiguration implements XMLParserConfiguration {
      */
     public HTMLScanner.IncrementalEvaluation startIncrementalEvaluation(final String systemId) {
         return documentScanner_.startIncrementalEvaluation(systemId);
+    }
+
+    /**
+     * Starts a script-created parser (document.open()): the document is started, the content
+     * is passed to {@link HTMLScanner.IncrementalEvaluation#evaluate(String)} of the returned evaluation
+     * (e.g. by document.write()) and the document is ended by
+     * {@link #closeScriptCreatedParser(HTMLScanner.IncrementalEvaluation)} (document.close()).
+     *
+     * @param systemId the system id of the document
+     * @return the evaluation
+     * @throws IOException in case of error
+     */
+    public HTMLScanner.IncrementalEvaluation startScriptCreatedParser(final String systemId) throws IOException {
+        setInputSource(new XMLInputSource(null, systemId, null, new StringReader(""), "UTF-8"));
+        return documentScanner_.startScriptCreatedDocument(systemId);
+    }
+
+    /**
+     * Ends the document of a script-created parser started by {@link #startScriptCreatedParser(String)}.
+     *
+     * @param evaluation the evaluation returned by {@link #startScriptCreatedParser(String)}
+     * @throws IOException in case of error
+     */
+    public void closeScriptCreatedParser(final HTMLScanner.IncrementalEvaluation evaluation) throws IOException {
+        evaluation.finish();
+        parse(true);
     }
 
 

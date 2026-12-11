@@ -689,6 +689,24 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
     }
 
     /**
+     * Starts the document of a script-created parser (document.open()); has to be called after
+     * {@link #setInputSource(XMLInputSource)} with an empty input source. The content is passed to
+     * {@link IncrementalEvaluation#evaluate(String)} of the returned evaluation; to end the document
+     * call {@link IncrementalEvaluation#finish()} and scan the document (e.g. using
+     * {@link HTMLConfiguration#closeScriptCreatedParser(IncrementalEvaluation)}).
+     *
+     * @param systemId the system id used for the evaluated content
+     * @return the evaluation
+     */
+    public IncrementalEvaluation startScriptCreatedDocument(final String systemId) {
+        if (fScannerState == STATE_START_DOCUMENT) {
+            startDocument();
+            setScannerState(STATE_CONTENT);
+        }
+        return new IncrementalEvaluation(systemId);
+    }
+
+    /**
      * Thrown by the reader of an {@link IncrementalEvaluation} if the end of the available
      * content is reached in the middle of a token.
      */
