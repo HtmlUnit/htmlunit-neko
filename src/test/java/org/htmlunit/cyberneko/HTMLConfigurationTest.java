@@ -21,12 +21,18 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.StringReader;
+import java.util.ArrayList;
+import java.util.List;
 
 import org.htmlunit.cyberneko.filters.DefaultFilter;
 import org.htmlunit.cyberneko.xerces.xni.Augmentations;
+import org.htmlunit.cyberneko.xerces.xni.NamespaceContext;
 import org.htmlunit.cyberneko.xerces.xni.QName;
 import org.htmlunit.cyberneko.xerces.xni.XMLAttributes;
+import org.htmlunit.cyberneko.xerces.xni.XMLLocator;
+import org.htmlunit.cyberneko.xerces.xni.XMLString;
 import org.htmlunit.cyberneko.xerces.xni.XNIException;
+import org.htmlunit.cyberneko.xerces.xni.parser.XMLDocumentFilter;
 import org.htmlunit.cyberneko.xerces.xni.parser.XMLInputSource;
 import org.junit.jupiter.api.Test;
 
@@ -91,5 +97,104 @@ public class HTMLConfigurationTest {
 
         assertFalse(config.getTagBalancer().fIgnoreOutsideContent);
         assertFalse(config.getFeature("http://cyberneko.org/html/features/balance-tags/ignore-outside-content"));
+    }
+
+    /**
+     * Pull parsing ({@code parse(false)} until it returns false) sends the same events
+     * as parsing in one go, endDocument included; the end of an evaluation
+     * (document.write()) is not the end of the document.
+     * @throws Exception on error
+     */
+    @Test
+    public void pullParsingSendsEndDocument() throws Exception {
+        pullParsing("<p>a</p>", null);
+        pullParsing("", null);
+        pullParsing("text", null);
+        pullParsing("<!-- comment", null);
+        pullParsing("<plaintext>abc", null);
+        pullParsing("<script>x", null);
+        pullParsing("<textarea>t", null);
+        pullParsing("<body><script></script>tail", "incremental");
+        pullParsing("<body><script></script>tail", "evaluate");
+        pullParsing("<body><script></script>tail", "evaluate-plaintext");
+    }
+
+    private static void pullParsing(final String html, final String write) throws Exception {
+        final List<String> expected = parse(html, write, false);
+        assertEquals("[startDocument]", expected.subList(0, 1).toString(), html);
+        assertEquals("[endDocument]", expected.subList(expected.size() - 1, expected.size()).toString(), html);
+        assertEquals(1L, expected.stream().filter("endDocument"::equals).count(), html);
+
+        assertEquals(expected, parse(html, write, true), html);
+    }
+
+    private static List<String> parse(final String html, final String write, final boolean pull)
+            throws Exception {
+        final List<String> events = new ArrayList<>();
+        final HTMLConfiguration config = new HTMLConfiguration();
+        final DefaultFilter filter = new DefaultFilter() {
+            private boolean written_;
+
+            @Override
+            public void startDocument(final XMLLocator locator, final String encoding,
+                    final NamespaceContext nscontext, final Augmentations augs) throws XNIException {
+                events.add("startDocument");
+            }
+
+            @Override
+            public void startElement(final QName element, final XMLAttributes attrs, final Augmentations augs)
+                    throws XNIException {
+                events.add("(" + element.getLocalpart());
+            }
+
+            @Override
+            public void endElement(final QName element, final Augmentations augs) throws XNIException {
+                events.add(")" + element.getLocalpart());
+                if (write != null && !written_ && "script".equals(element.getLocalpart())) {
+                    written_ = true;
+                    if ("incremental".equals(write)) {
+                        final HTMLScanner.IncrementalEvaluation evaluation =
+                                config.startIncrementalEvaluation("written");
+                        evaluation.evaluate("<b>w</b>");
+                        evaluation.evaluate("<i>x");
+                        evaluation.finish();
+                    }
+                    else {
+                        final String content = "evaluate".equals(write) ? "<b>w</b><i>x" : "<b>w</b><plaintext>p";
+                        config.evaluateInputSource(new XMLInputSource(null, "written", null,
+                                new StringReader(content), null));
+                    }
+                }
+            }
+
+            @Override
+            public void characters(final XMLString text, final Augmentations augs) throws XNIException {
+                events.add("\"" + text);
+            }
+
+            @Override
+            public void comment(final XMLString text, final Augmentations augs) throws XNIException {
+                events.add("#" + text);
+            }
+
+            @Override
+            public void endDocument(final Augmentations augs) throws XNIException {
+                events.add("endDocument");
+            }
+        };
+        config.setProperty("http://cyberneko.org/html/properties/filters", new XMLDocumentFilter[] {filter});
+        config.setDocumentHandler(new DefaultFilter());
+
+        final XMLInputSource source = new XMLInputSource(null, "foo", null, new StringReader(html), "UTF-8");
+        if (pull) {
+            config.setInputSource(source);
+            while (config.parse(false)) {
+                // pull the next part
+            }
+        }
+        else {
+            config.parse(source);
+        }
+        return events;
     }
 }

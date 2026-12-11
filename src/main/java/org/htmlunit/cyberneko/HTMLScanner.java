@@ -497,6 +497,13 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
     /** The incremental evaluation in progress (if any). */
     private IncrementalEvaluation fIncrementalEvaluation_;
 
+    /**
+     * The number of evaluations in progress ({@link #evaluateInputSource(XMLInputSource)}
+     * and {@link IncrementalEvaluation#evaluate(String)}); the end of their content is not
+     * the end of the document.
+     */
+    private int fEvaluationDepth_;
+
     /** The current scanner state. */
     protected short fScannerState;
 
@@ -656,6 +663,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                                             publicId, baseSystemId, literalSystemId, systemId);
         setScanner(fContentScanner);
         setScannerState(STATE_CONTENT);
+        fEvaluationDepth_++;
         try {
             int scan;
             do {
@@ -665,6 +673,9 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
         }
         catch (final IOException e) {
             // ignore
+        }
+        finally {
+            fEvaluationDepth_--;
         }
 
         // preserve the plaintext scanning process
@@ -806,6 +817,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
             resumeScanner_ = null;
             resumeScannerState_ = STATE_CONTENT;
             fIncrementalEvaluation_ = this;
+            fEvaluationDepth_++;
             try {
                 int scan;
                 do {
@@ -823,6 +835,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                 // ignore
             }
             finally {
+                fEvaluationDepth_--;
                 reader_ = null;
                 fIncrementalEvaluation_ = previousEvaluation;
 
@@ -1190,6 +1203,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
         fElementDepth = -1;
         fByteStream = null;
         fCurrentEntityStack.clear();
+        fEvaluationDepth_ = 0;
 
         fBeginLineNumber = 1;
         fBeginColumnNumber = 1;
@@ -1321,6 +1335,20 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
         while (complete);
 
         return true;
+    }
+
+    /**
+     * Sends the endDocument event at the end of the document; the end of the content of an
+     * evaluation is not the end of the document. Independent of pull parsing
+     * ({@link #scanDocument(boolean)} with {@code complete == false}).
+     */
+    void endDocument() {
+        if (fEvaluationDepth_ == 0 && fElementCount >= fElementDepth) {
+            if (DEBUG_CALLBACKS) {
+                System.out.println("endDocument()");
+            }
+            fDocumentHandler.endDocument(locationAugs(fCurrentEntity));
+        }
     }
 
     /**
@@ -3026,12 +3054,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                         break;
                     }
                     case STATE_END_DOCUMENT: {
-                        if (fElementCount >= fElementDepth && complete) {
-                            if (DEBUG_CALLBACKS) {
-                                System.out.println("endDocument()");
-                            }
-                            fDocumentHandler.endDocument(locationAugs(fCurrentEntity));
-                        }
+                        endDocument();
                         return Scanner.DONE;
                     }
                     default: {
@@ -4388,11 +4411,11 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
         @Override
         public int scan(final boolean complete) throws IOException {
             xmlString_.clear();
-            scanCharacters(xmlString_, complete);
+            scanCharacters(xmlString_);
             return Scanner.DONE;
         }
 
-        private void scanCharacters(final XMLString buffer, final boolean complete) throws IOException {
+        private void scanCharacters(final XMLString buffer) throws IOException {
             while (true) {
                 final int c = fCurrentEntity.read();
 
@@ -4427,9 +4450,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                 }
                 fDocumentHandler.characters(buffer, locationAugs(fCurrentEntity));
             }
-            if (complete) {
-                fDocumentHandler.endDocument(locationAugs(fCurrentEntity));
-            }
+            endDocument();
             if (DEBUG_BUFFER) {
                 fCurrentEntity.debugBufferIfNeeded(")scanCharacters: ");
             }

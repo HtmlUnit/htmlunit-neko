@@ -44,6 +44,8 @@ import org.opentest4j.AssertionFailedError;
 /**
  * This test generates canonical result using the <code>XNI</code> interface
  * and compares it against the expected canonical output. Simple as that.
+ * Every file is parsed twice: in one go and in a pulling manner
+ * ({@link HTMLConfiguration#parse(boolean)} with {@code complete == false}).
  *
  * @author Ronald Brill
  */
@@ -52,7 +54,17 @@ public class CanonicalXNITest extends AbstractCanonicalTest {
     @ParameterizedTest
     @MethodSource("testFiles")
     public void runTest(final File dataFile) throws Exception {
-        final String domDataLines = getResult(dataFile);
+        runTest(dataFile, false);
+    }
+
+    @ParameterizedTest
+    @MethodSource("testFiles")
+    public void runPullTest(final File dataFile) throws Exception {
+        runTest(dataFile, true);
+    }
+
+    private static void runTest(final File dataFile, final boolean pull) throws Exception {
+        final String domDataLines = getResult(dataFile, pull);
 
         try {
             // prepare for future changes where canonical files are next to test file
@@ -76,13 +88,13 @@ public class CanonicalXNITest extends AbstractCanonicalTest {
                 assertEquals(getCanonical(nyiFile), domDataLines, "NYI: " + dataFile);
             }
             else {
-                assertEquals(getCanonical(canonicalFile), domDataLines, dataFile.toString());
+                assertEquals(getCanonical(canonicalFile), domDataLines, (pull ? "pull: " : "") + dataFile);
             }
         }
         catch (final AssertionFailedError e) {
             String path = dataFile.getAbsolutePath();
             path = path.substring(path.indexOf("\\testfiles\\") + 11);
-            final File output = new File(OUTOUT_DIR, path + ".canonical-xni");
+            final File output = new File(OUTOUT_DIR, path + (pull ? ".canonical-xni-pull" : ".canonical-xni"));
             Files.createDirectories(Path.of(output.getParentFile().getPath()));
             try (PrintWriter pw = new PrintWriter(Files.newOutputStream(output.toPath()))) {
                 pw.print(domDataLines);
@@ -91,7 +103,7 @@ public class CanonicalXNITest extends AbstractCanonicalTest {
         }
     }
 
-    private static String getResult(final File infile) throws Exception {
+    private static String getResult(final File infile, final boolean pull) throws Exception {
         try (StringWriter out = new StringWriter()) {
 
             // parse
@@ -102,8 +114,17 @@ public class CanonicalXNITest extends AbstractCanonicalTest {
             htmlConfiguration.setDocumentHandler(parser);
 
             final String normalized = getCanonical(infile);
-            htmlConfiguration.parse(new XMLInputSource(null, null, null,
-                                            new StringReader(normalized), StandardCharsets.UTF_8.name()));
+            final XMLInputSource source = new XMLInputSource(null, null, null,
+                                            new StringReader(normalized), StandardCharsets.UTF_8.name());
+            if (pull) {
+                htmlConfiguration.setInputSource(source);
+                while (htmlConfiguration.parse(false)) {
+                    // pull the next part
+                }
+            }
+            else {
+                htmlConfiguration.parse(source);
+            }
 
             final StringBuilder sb = new StringBuilder();
 
