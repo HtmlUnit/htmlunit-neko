@@ -25,7 +25,7 @@ import org.htmlunit.cyberneko.xerces.xni.parser.XMLParseException;
  * When used in a configuration, the error reporter instance should be
  * set as a property with the following property identifier:</p>
  * <pre>
- * "http://cyberneko.org/html/internal/error-reporter" in the
+ * "http://cyberneko.org/html/properties/error-reporter"
  * </pre>
  * Components in the configuration can query the error reporter using this
  * property identifier.

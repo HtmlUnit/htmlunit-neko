@@ -3509,7 +3509,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                         continue;
                     }
                     else if (c == '>') {
-                        // invalid procession instruction, handle as comment
+                        // invalid processing instruction, handle as comment
                         fStringBuffer.append(target);
                         fDocumentHandler.comment(fStringBuffer, locationAugs(fCurrentEntity));
                         return SCAN_OK;

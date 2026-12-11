@@ -227,8 +227,7 @@ public class HTMLDocumentImpl extends DocumentImpl implements HTMLDocument {
             }
             catch (NoSuchMethodException | SecurityException ex) {
                 throw new IllegalStateException(
-                        "HTM15 Tag '" + key
-                            + "' associated with an Element class that failed to construct.\n" + key, ex);
+                        "HTM015 Tag '" + key + "' associated with an Element class that failed to construct.", ex);
             }
         });
     }
@@ -527,7 +526,7 @@ public class HTMLDocumentImpl extends DocumentImpl implements HTMLDocument {
             }
             catch (final Exception e) {
                 throw new IllegalStateException(
-                        "HTM15 Tag '" + tagName + "' associated with an Element class that failed to construct.", e);
+                        "HTM015 Tag '" + tagName + "' associated with an Element class that failed to construct.", e);
             }
         }
         return new HTMLElementImpl(this, tagName);
