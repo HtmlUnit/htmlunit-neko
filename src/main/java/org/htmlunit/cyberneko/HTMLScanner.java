@@ -3429,6 +3429,10 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                         if (fReportErrors_) {
                             fErrorReporter.reportError("HTML1007", null);
                         }
+                        // the brackets are content, the section is not closed
+                        for (int i = 0; i < count; i++) {
+                            xmlString.append(']');
+                        }
                         break;
                     }
                     if (count < 2) {
@@ -3443,7 +3447,9 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                         fCurrentEntity.rewind();
                         continue;
                     }
-                    for (int i = 0; i < count - 2; i++) {
+                    // "]]>" ends the section; as a comment the "]]" is part of the text
+                    final int brackets = fCDATASections_ ? count - 2 : count;
+                    for (int i = 0; i < brackets; i++) {
                         xmlString.append(']');
                     }
                     break;
@@ -3468,10 +3474,6 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                         fErrorReporter.reportError("HTML1005", new Object[] {"&#" + c + ';'});
                     }
                 }
-            }
-
-            if (!fCDATASections_) {
-                fStringBuffer.append("]]");
             }
 
             return c == -1 ? SCAN_EOF : SCAN_OK;

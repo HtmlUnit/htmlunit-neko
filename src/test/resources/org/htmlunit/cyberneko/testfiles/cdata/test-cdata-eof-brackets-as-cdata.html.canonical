@@ -1,0 +1,12 @@
+(html
+(head
+)head
+(body
+(p
+"P1
+((CDATA
+"cdata1]]
+))CDATA
+)p
+)body
+)html

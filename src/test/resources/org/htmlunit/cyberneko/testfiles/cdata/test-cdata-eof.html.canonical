@@ -1,0 +1,10 @@
+(html
+(head
+)head
+(body
+(p
+"P1
+#[CDATA[cdata1
+)p
+)body
+)html
