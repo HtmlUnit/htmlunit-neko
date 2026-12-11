@@ -356,6 +356,9 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
     // scanCDATA, scanPI, scanStartElement, scanAttribute, ...); the results of
     // Scanner.scan(boolean) are Scanner.MORE and Scanner.DONE
 
+    /** Marker: the markup scanned is no start tag (no result of scanStartElement). */
+    private static final int NO_START_TAG = -1;
+
     /** Scan result: the construct was scanned completely. */
     private static final int SCAN_OK = 0;
 
@@ -2163,6 +2166,12 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
         /** Column number. */
         private int columnNumber_ = 1;
 
+        /** The number of line breaks of an inserted text (see {@link #insert(String)}) not read so far. */
+        private int insertedLineBreaks_;
+
+        /** The column after the last line break of an inserted text. */
+        private int columnAfterInsertedLineBreaks_;
+
         /** Character offset in the file. */
         private int characterOffset_ = 0;
 
@@ -2471,6 +2480,31 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
             buffer_ = newBuffer;
             offset_ = 0;
             length_ = text.length() + remaining;
+
+            // The inserted text is not part of this entity: once it is read, the position has to be
+            // the one before the insert. Subtract what reading the text adds; the column after the
+            // last line break of the text is set in incLine().
+            characterOffset_ -= text.length();
+            int breaks = 0;
+            int lastBreakEnd = -1;
+            for (int i = 0; i < text.length(); i++) {
+                final char c = text.charAt(i);
+                if (c == '\n' || c == '\r') {
+                    if (c == '\r' && i + 1 < text.length() && text.charAt(i + 1) == '\n') {
+                        i++;
+                    }
+                    breaks++;
+                    lastBreakEnd = i + 1;
+                }
+            }
+            if (breaks == 0) {
+                columnNumber_ -= text.length();
+            }
+            else {
+                lineNumber_ -= breaks;
+                insertedLineBreaks_ = breaks;
+                columnAfterInsertedLineBreaks_ = columnNumber_ - (text.length() - lastBreakEnd);
+            }
         }
 
         void rewind(final int i) {
@@ -2480,13 +2514,23 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
         }
 
         void incLine() {
-            lineNumber_++;
-            columnNumber_ = 1;
+            incLine(1);
         }
 
         void incLine(final int nbLines) {
             lineNumber_ += nbLines;
             columnNumber_ = 1;
+            if (insertedLineBreaks_ > 0) {
+                insertedLineBreaks_ -= nbLines;
+                if (insertedLineBreaks_ == 0) {
+                    // the last line break of the inserted text: continue with the column before the insert
+                    columnNumber_ = columnAfterInsertedLineBreaks_;
+                }
+                else if (insertedLineBreaks_ < 0) {
+                    // the line breaks continue after the inserted text, the column is 1
+                    insertedLineBreaks_ = 0;
+                }
+            }
         }
 
         public int getLineNumber() {
@@ -2834,6 +2878,8 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                         break;
                     }
                     case STATE_MARKUP_BRACKET: {
+                        // the start tag only, the content that follows it is not part of the token
+                        int scanStartElement = NO_START_TAG;
                         tokenStart(1);
                         try {
                             final int c = fCurrentEntity.read();
@@ -2903,72 +2949,73 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                                 fElementCount++;
                                 fSingleBoolean[0] = false;
 
-                                final int scanStartElement = scanStartElement(fSingleBoolean);
-                                // the start tag is complete; the following content is not part of this token
-                                tokenEnd();
-                                if (SCAN_EOF == scanStartElement) {
-                                    eof();
-                                    continue;
-                                }
-
-                                final String ename;
-                                final String enameLC;
-                                if (SCAN_OK == scanStartElement) {
-                                    ename = scanStartElement_;
-                                    enameLC = (fNamesElems == NAMES_LOWERCASE) ? ename : ename.toLowerCase(Locale.ROOT);
-                                }
-                                else {
-                                    ename = null;
-                                    enameLC = null;
-                                }
-
-                                fBeginLineNumber = fCurrentEntity.getLineNumber();
-                                fBeginColumnNumber = fCurrentEntity.getColumnNumber();
-                                fBeginCharacterOffset = fCurrentEntity.getCharacterOffset();
-
-                                // the balancer closes the element, so the content must not be scanned as raw text
-                                final boolean selfClosed = fSingleBoolean[0] && fAllowSelfclosingTags_;
-
-                                if ("script".equals(enameLC)) {
-                                    if (!fAllowSelfclosingScript_) {
-                                        setScanner(fScriptScanner);
-                                        setScannerState(STATE_CONTENT);
-                                        return Scanner.MORE;
-                                    }
-                                }
-                                else if (!fAllowSelfclosingIframe_ && "iframe".equals(enameLC)) {
-                                    scanUntilEndTag("/iframe");
-                                }
-                                else if (!selfClosed && !fParseNoScriptContent_ && "noscript".equals(enameLC)) {
-                                    scanUntilEndTag("/noscript");
-                                }
-                                else if (!selfClosed && "noframes".equals(enameLC)) {
-                                    scanUntilEndTag("/noframes");
-                                }
-                                else if (!selfClosed && "noembed".equals(enameLC)) {
-                                    scanUntilEndTag("/noembed");
-                                }
-                                // title inside svg
-                                else if ("title".equals(enameLC)
-                                        && htmlConfiguration_.getTagBalancer().isSvgOpen()) {
-                                    setScannerState(STATE_CONTENT);
-                                }
-                                else if (!selfClosed && "plaintext".equals(enameLC)) {
-                                    setScanner(fPlainTextScanner);
-                                }
-                                else if (!selfClosed && ename != null) {
-                                    final Element elem =
-                                            htmlConfiguration_.getHtmlElements().getElementLC(enameLC, null);
-                                    if (elem != null && elem.isSpecial()) {
-                                        setScanner(fSpecialScanner.setElementName(ename, enameLC));
-                                        setScannerState(STATE_CONTENT);
-                                        return Scanner.MORE;
-                                    }
-                                }
+                                scanStartElement = scanStartElement(fSingleBoolean);
                             }
                         }
                         finally {
                             tokenEnd();
+                        }
+
+                        if (scanStartElement != NO_START_TAG) {
+                            if (SCAN_EOF == scanStartElement) {
+                                eof();
+                                continue;
+                            }
+
+                            final String ename;
+                            final String enameLC;
+                            if (SCAN_OK == scanStartElement) {
+                                ename = scanStartElement_;
+                                enameLC = (fNamesElems == NAMES_LOWERCASE) ? ename : ename.toLowerCase(Locale.ROOT);
+                            }
+                            else {
+                                ename = null;
+                                enameLC = null;
+                            }
+
+                            fBeginLineNumber = fCurrentEntity.getLineNumber();
+                            fBeginColumnNumber = fCurrentEntity.getColumnNumber();
+                            fBeginCharacterOffset = fCurrentEntity.getCharacterOffset();
+
+                            // the balancer closes the element, so the content must not be scanned as raw text
+                            final boolean selfClosed = fSingleBoolean[0] && fAllowSelfclosingTags_;
+
+                            if ("script".equals(enameLC)) {
+                                if (!fAllowSelfclosingScript_) {
+                                    setScanner(fScriptScanner);
+                                    setScannerState(STATE_CONTENT);
+                                    return Scanner.MORE;
+                                }
+                            }
+                            else if (!fAllowSelfclosingIframe_ && "iframe".equals(enameLC)) {
+                                scanUntilEndTag("/iframe");
+                            }
+                            else if (!selfClosed && !fParseNoScriptContent_ && "noscript".equals(enameLC)) {
+                                scanUntilEndTag("/noscript");
+                            }
+                            else if (!selfClosed && "noframes".equals(enameLC)) {
+                                scanUntilEndTag("/noframes");
+                            }
+                            else if (!selfClosed && "noembed".equals(enameLC)) {
+                                scanUntilEndTag("/noembed");
+                            }
+                            // title inside svg
+                            else if ("title".equals(enameLC)
+                                    && htmlConfiguration_.getTagBalancer().isSvgOpen()) {
+                                setScannerState(STATE_CONTENT);
+                            }
+                            else if (!selfClosed && "plaintext".equals(enameLC)) {
+                                setScanner(fPlainTextScanner);
+                            }
+                            else if (!selfClosed && ename != null) {
+                                final Element elem =
+                                        htmlConfiguration_.getHtmlElements().getElementLC(enameLC, null);
+                                if (elem != null && elem.isSpecial()) {
+                                    setScanner(fSpecialScanner.setElementName(ename, enameLC));
+                                    setScannerState(STATE_CONTENT);
+                                    return Scanner.MORE;
+                                }
+                            }
                         }
                         setScannerState(STATE_CONTENT);
                         break;
