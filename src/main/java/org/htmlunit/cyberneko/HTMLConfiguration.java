@@ -243,6 +243,18 @@ public class HTMLConfiguration implements XMLParserConfiguration {
         documentScanner_.evaluateInputSource(inputSource);
     }
 
+    /**
+     * Starts an incremental evaluation of content inserted while the document is parsed
+     * (e.g. the output written by an embedded script using document.write()).
+     *
+     * @param systemId the system id used for the evaluated content
+     * @return the evaluation
+     * @see HTMLScanner#startIncrementalEvaluation(String)
+     */
+    public HTMLScanner.IncrementalEvaluation startIncrementalEvaluation(final String systemId) {
+        return documentScanner_.startIncrementalEvaluation(systemId);
+    }
+
 
     /**
      * Set the state of a feature.

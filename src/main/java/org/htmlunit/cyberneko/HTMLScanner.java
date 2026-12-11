@@ -491,6 +491,9 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
     /** The current scanner. */
     protected Scanner fScanner;
 
+    /** The incremental evaluation in progress (if any). */
+    private IncrementalEvaluation fIncrementalEvaluation_;
+
     /** The current scanner state. */
     protected short fScannerState;
 
@@ -665,6 +668,238 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
         setScanner(fScanner == fPlainTextScanner ? fPlainTextScanner : previousScanner);
         setScannerState(previousScannerState);
         fCurrentEntity = previousEntity;
+    }
+
+    /**
+     * Starts an incremental evaluation of content inserted while the document is parsed
+     * (e.g. the output written by an embedded script using document.write()).
+     * <p>
+     * In contrast to {@link #evaluateInputSource(XMLInputSource)} the content
+     * passed to {@link IncrementalEvaluation#evaluate(String)} may end in the middle of markup
+     * (e.g. <code>&lt;a href='</code>) or inside the content of a raw text element
+     * (e.g. <code>&lt;script&gt;</code>, <code>&lt;style&gt;</code>, <code>&lt;textarea&gt;</code>).
+     * The incomplete rest is kept and tokenized together with the content of the next call.
+     * </p>
+     *
+     * @param systemId the system id used for the evaluated content
+     * @return the evaluation
+     */
+    public IncrementalEvaluation startIncrementalEvaluation(final String systemId) {
+        return new IncrementalEvaluation(systemId);
+    }
+
+    /**
+     * Thrown by the reader of an {@link IncrementalEvaluation} if the end of the available
+     * content is reached in the middle of a token.
+     */
+    static final class IncompleteInputException extends IOException {
+        static final IncompleteInputException INSTANCE = new IncompleteInputException();
+
+        private IncompleteInputException() {
+            super("incomplete input", null);
+            setStackTrace(new StackTraceElement[0]);
+        }
+
+        @Override
+        public synchronized Throwable fillInStackTrace() {
+            return this;
+        }
+    }
+
+    /**
+     * Reader used for an {@link IncrementalEvaluation}; signals the end of the available
+     * content with an {@link IncompleteInputException} while a token is scanned.
+     */
+    private static final class IncrementalReader extends Reader {
+        private final String content_;
+        private int position_;
+        private boolean throwAtEnd_;
+
+        IncrementalReader(final String content) {
+            content_ = content;
+        }
+
+        @Override
+        public int read(final char[] cbuf, final int off, final int len) throws IOException {
+            if (position_ >= content_.length()) {
+                if (throwAtEnd_) {
+                    throw IncompleteInputException.INSTANCE;
+                }
+                return -1;
+            }
+            final int count = Math.min(len, content_.length() - position_);
+            content_.getChars(position_, position_ + count, cbuf, off);
+            position_ += count;
+            return count;
+        }
+
+        @Override
+        public void close() {
+            // nothing to do
+        }
+    }
+
+    /**
+     * The state of an incremental evaluation started by {@link HTMLScanner#startIncrementalEvaluation(String)}.
+     */
+    public final class IncrementalEvaluation {
+        private final String systemId_;
+
+        /** The content not tokenized so far (incomplete markup or raw text). */
+        private String unprocessed_ = "";
+
+        /** The scanner to continue with (raw text elements); {@code null} for the content scanner. */
+        private Scanner resumeScanner_;
+        private short resumeScannerState_ = STATE_CONTENT;
+
+        private IncrementalReader reader_;
+        private int tokenStart_;
+        private Scanner tokenScanner_;
+        private short tokenScannerState_;
+
+        IncrementalEvaluation(final String systemId) {
+            systemId_ = systemId;
+        }
+
+        /**
+         * Tokenizes the given content (together with the incomplete rest of the previous calls)
+         * as far as possible; all complete tokens are processed immediately.
+         *
+         * @param content the content to evaluate
+         */
+        public void evaluate(final String content) {
+            final String text = unprocessed_ + content;
+            unprocessed_ = "";
+
+            final Scanner previousScanner = fScanner;
+            final short previousScannerState = fScannerState;
+            final CurrentEntity previousEntity = fCurrentEntity;
+            final IncrementalEvaluation previousEvaluation = fIncrementalEvaluation_;
+
+            reader_ = new IncrementalReader(text);
+            final String encoding = previousEntity == null ? null : previousEntity.encoding_;
+            fCurrentEntity = new CurrentEntity(reader_, fReaderBufferSize, encoding,
+                                                null, null, systemId_, systemId_);
+            setScanner(resumeScanner_ == null ? fContentScanner : resumeScanner_);
+            setScannerState(resumeScannerState_);
+            resumeScanner_ = null;
+            resumeScannerState_ = STATE_CONTENT;
+            fIncrementalEvaluation_ = this;
+            try {
+                int scan;
+                do {
+                    scan = fScanner.scan(false);
+                }
+                while (Scanner.MORE == scan);
+            }
+            catch (final IncompleteInputException e) {
+                // the end of the available content was reached in the middle of a token
+                unprocessed_ = text.substring(tokenStart_);
+                resumeScanner_ = tokenScanner_ == fContentScanner ? null : tokenScanner_;
+                resumeScannerState_ = tokenScannerState_;
+            }
+            catch (final IOException e) {
+                // ignore
+            }
+            finally {
+                reader_ = null;
+                fIncrementalEvaluation_ = previousEvaluation;
+
+                // preserve the plaintext scanning process
+                setScanner(fScanner == fPlainTextScanner ? fPlainTextScanner : previousScanner);
+                setScannerState(previousScannerState);
+                fCurrentEntity = previousEntity;
+            }
+        }
+
+        /**
+         * Returns the content not tokenized so far (incomplete markup at the end or the content of a raw text
+         * element without end tag).
+         * @return the content not tokenized so far
+         */
+        public String getUnprocessed() {
+            return unprocessed_;
+        }
+
+        /**
+         * Returns {@code true} if the evaluated content ends inside a raw text element
+         * (e.g. <code>&lt;script&gt;</code>, <code>&lt;style&gt;</code>, <code>&lt;textarea&gt;</code>).
+         * @return {@code true} if the evaluated content ends inside a raw text element
+         */
+        public boolean isInsideRawText() {
+            return resumeScanner_ != null;
+        }
+
+        /**
+         * Hands over the incomplete rest to the scanner of the document; the scanner continues with this
+         * content followed by the content of the document (the 'insertion point' is gone).
+         */
+        public void finish() {
+            if (resumeScanner_ != null) {
+                setScanner(resumeScanner_);
+                setScannerState(resumeScannerState_);
+                resumeScanner_ = null;
+                resumeScannerState_ = STATE_CONTENT;
+            }
+            if (!unprocessed_.isEmpty()) {
+                // the incomplete token continues with the following content
+                fCurrentEntity.insert(unprocessed_);
+                unprocessed_ = "";
+            }
+        }
+
+        /**
+         * Marks the start of a token, the end of the available content is signaled by
+         * an exception until {@link #tokenEnd()} is called.
+         * @param tokenStart the start of the token as character offset in the current entity
+         */
+        void tokenStart(final int tokenStart) {
+            tokenStart_ = tokenStart;
+            tokenScanner_ = fScanner;
+            tokenScannerState_ = fScanner == fContentScanner ? STATE_CONTENT : fScannerState;
+            if (fScanner instanceof SpecialScanner) {
+                tokenScannerState_ = STATE_CONTENT;
+            }
+            reader_.throwAtEnd_ = true;
+        }
+
+        /**
+         * Marks the end of a token.
+         */
+        void tokenEnd() {
+            reader_.throwAtEnd_ = false;
+        }
+    }
+
+    /**
+     * Called before a token (markup or script content) is scanned.
+     * @param consumed the number of already consumed characters of the token
+     */
+    void tokenStart(final int consumed) {
+        final IncrementalEvaluation evaluation = fIncrementalEvaluation_;
+        if (evaluation != null && evaluation.reader_ != null
+                && fCurrentEntity != null && fCurrentEntity.reader_ == evaluation.reader_) {
+            evaluation.tokenStart(fCurrentEntity.getCharacterOffset() - consumed);
+        }
+    }
+
+    /**
+     * Called after a token (markup or script content) was scanned.
+     */
+    void tokenEnd() {
+        final IncrementalEvaluation evaluation = fIncrementalEvaluation_;
+        if (evaluation != null && evaluation.reader_ != null) {
+            evaluation.tokenEnd();
+        }
+    }
+
+    /**
+     * Returns {@code true} if the current entity is the content of an incremental evaluation.
+     */
+    boolean isIncrementalEntity() {
+        final IncrementalEvaluation evaluation = fIncrementalEvaluation_;
+        return evaluation != null && evaluation.reader_ != null
+                && fCurrentEntity != null && fCurrentEntity.reader_ == evaluation.reader_;
     }
 
     /**
@@ -2206,6 +2441,20 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
             columnNumber_--;
         }
 
+        /**
+         * Inserts the given text at the current position; the text is read next.
+         * @param text the text to insert
+         */
+        void insert(final String text) {
+            final int remaining = length_ - offset_;
+            final char[] newBuffer = new char[Math.max(buffer_.length, text.length() + remaining)];
+            text.getChars(0, text.length(), newBuffer, 0);
+            System.arraycopy(buffer_, offset_, newBuffer, text.length(), remaining);
+            buffer_ = newBuffer;
+            offset_ = 0;
+            length_ = text.length() + remaining;
+        }
+
         void rewind(final int i) {
             offset_ -= i;
             characterOffset_ -= i;
@@ -2552,7 +2801,13 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                             next = true;
                         }
                         else if (c == '&') {
-                            scanEntityRef(fStringBuffer, null, true);
+                            tokenStart(1);
+                            try {
+                                scanEntityRef(fStringBuffer, null, true);
+                            }
+                            finally {
+                                tokenEnd();
+                            }
                         }
                         else {
                             fCurrentEntity.rewind();
@@ -2561,133 +2816,141 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                         break;
                     }
                     case STATE_MARKUP_BRACKET: {
-                        final int c = fCurrentEntity.read();
-                        if (c == -1) {
-                            if (fReportErrors_) {
-                                fErrorReporter.reportError("HTML1003", null);
-                            }
-                            if (fElementCount >= fElementDepth) {
-                                fStringBuffer.clearAndAppend('<');
-                                fDocumentHandler.characters(fStringBuffer, null);
-                            }
-                            eof();
-                            continue;
-                        }
-                        if (c == '!') {
-                            // process some strange self closing comments first
-                            if (fCurrentEntity.skip("--->")
-                                    || fCurrentEntity.skip("-->")
-                                    || fCurrentEntity.skip("->")
-                                    || fCurrentEntity.skip(">")) {
-                                // using EMPTY here is slightly dangerous but a review showed
-                                // that all implementations of comment() only read the data
-                                // never do anything else with it, so safe for now
-                                fDocumentHandler.comment(XMLString.EMPTY, locationAugs(fCurrentEntity));
-                            }
-                            else if (fCurrentEntity.skip("-!>")) {
-                                final XMLString str = new XMLString();
-                                str.append("-!");
-                                fDocumentHandler.comment(str, locationAugs(fCurrentEntity));
-                            }
-                            else if (fCurrentEntity.skip("--")) {
-                                if (SCAN_EOF == scanComment()) {
-                                    eof();
-                                    continue;
-                                }
-                            }
-                            else if (fCurrentEntity.skip("[CDATA[")) {
-                                if (SCAN_EOF == scanCDATA()) {
-                                    eof();
-                                    continue;
-                                }
-                            }
-                            else if (fCurrentEntity.skip("DOCTYPE")) {
-                                if (SCAN_EOF == scanDoctype()) {
-                                    eof();
-                                    continue;
-                                }
-                            }
-                            else {
+                        tokenStart(1);
+                        try {
+                            final int c = fCurrentEntity.read();
+                            if (c == -1) {
                                 if (fReportErrors_) {
-                                    fErrorReporter.reportError("HTML1002", null);
+                                    fErrorReporter.reportError("HTML1003", null);
                                 }
-                                fCurrentEntity.skipMarkup(true);
-                            }
-                        }
-                        else if (c == '?') {
-                            if (SCAN_EOF == scanPI()) {
+                                if (fElementCount >= fElementDepth) {
+                                    fStringBuffer.clearAndAppend('<');
+                                    fDocumentHandler.characters(fStringBuffer, null);
+                                }
                                 eof();
                                 continue;
                             }
-                        }
-                        else if (c == '/') {
-                            scanEndElement();
-                        }
-                        else {
-                            fCurrentEntity.rewind();
-                            fElementCount++;
-                            fSingleBoolean[0] = false;
-
-                            final int scanStartElement = scanStartElement(fSingleBoolean);
-                            if (SCAN_EOF == scanStartElement) {
-                                eof();
-                                continue;
+                            if (c == '!') {
+                                // process some strange self closing comments first
+                                if (fCurrentEntity.skip("--->")
+                                        || fCurrentEntity.skip("-->")
+                                        || fCurrentEntity.skip("->")
+                                        || fCurrentEntity.skip(">")) {
+                                    // using EMPTY here is slightly dangerous but a review showed
+                                    // that all implementations of comment() only read the data
+                                    // never do anything else with it, so safe for now
+                                    fDocumentHandler.comment(XMLString.EMPTY, locationAugs(fCurrentEntity));
+                                }
+                                else if (fCurrentEntity.skip("-!>")) {
+                                    final XMLString str = new XMLString();
+                                    str.append("-!");
+                                    fDocumentHandler.comment(str, locationAugs(fCurrentEntity));
+                                }
+                                else if (fCurrentEntity.skip("--")) {
+                                    if (SCAN_EOF == scanComment()) {
+                                        eof();
+                                        continue;
+                                    }
+                                }
+                                else if (fCurrentEntity.skip("[CDATA[")) {
+                                    if (SCAN_EOF == scanCDATA()) {
+                                        eof();
+                                        continue;
+                                    }
+                                }
+                                else if (fCurrentEntity.skip("DOCTYPE")) {
+                                    if (SCAN_EOF == scanDoctype()) {
+                                        eof();
+                                        continue;
+                                    }
+                                }
+                                else {
+                                    if (fReportErrors_) {
+                                        fErrorReporter.reportError("HTML1002", null);
+                                    }
+                                    fCurrentEntity.skipMarkup(true);
+                                }
                             }
-
-                            final String ename;
-                            final String enameLC;
-                            if (SCAN_OK == scanStartElement) {
-                                ename = scanStartElement_;
-                                enameLC = (fNamesElems == NAMES_LOWERCASE) ? ename : ename.toLowerCase(Locale.ROOT);
+                            else if (c == '?') {
+                                if (SCAN_EOF == scanPI()) {
+                                    eof();
+                                    continue;
+                                }
+                            }
+                            else if (c == '/') {
+                                scanEndElement();
                             }
                             else {
-                                ename = null;
-                                enameLC = null;
-                            }
+                                fCurrentEntity.rewind();
+                                fElementCount++;
+                                fSingleBoolean[0] = false;
 
-                            fBeginLineNumber = fCurrentEntity.getLineNumber();
-                            fBeginColumnNumber = fCurrentEntity.getColumnNumber();
-                            fBeginCharacterOffset = fCurrentEntity.getCharacterOffset();
+                                final int scanStartElement = scanStartElement(fSingleBoolean);
+                                // the start tag is complete; the following content is not part of this token
+                                tokenEnd();
+                                if (SCAN_EOF == scanStartElement) {
+                                    eof();
+                                    continue;
+                                }
 
-                            // the balancer closes the element, so the content must not be scanned as raw text
-                            final boolean selfClosed = fSingleBoolean[0] && fAllowSelfclosingTags_;
+                                final String ename;
+                                final String enameLC;
+                                if (SCAN_OK == scanStartElement) {
+                                    ename = scanStartElement_;
+                                    enameLC = (fNamesElems == NAMES_LOWERCASE) ? ename : ename.toLowerCase(Locale.ROOT);
+                                }
+                                else {
+                                    ename = null;
+                                    enameLC = null;
+                                }
 
-                            if ("script".equals(enameLC)) {
-                                if (!fAllowSelfclosingScript_) {
-                                    setScanner(fScriptScanner);
+                                fBeginLineNumber = fCurrentEntity.getLineNumber();
+                                fBeginColumnNumber = fCurrentEntity.getColumnNumber();
+                                fBeginCharacterOffset = fCurrentEntity.getCharacterOffset();
+
+                                // the balancer closes the element, so the content must not be scanned as raw text
+                                final boolean selfClosed = fSingleBoolean[0] && fAllowSelfclosingTags_;
+
+                                if ("script".equals(enameLC)) {
+                                    if (!fAllowSelfclosingScript_) {
+                                        setScanner(fScriptScanner);
+                                        setScannerState(STATE_CONTENT);
+                                        return Scanner.MORE;
+                                    }
+                                }
+                                else if (!fAllowSelfclosingIframe_ && "iframe".equals(enameLC)) {
+                                    scanUntilEndTag("/iframe");
+                                }
+                                else if (!selfClosed && !fParseNoScriptContent_ && "noscript".equals(enameLC)) {
+                                    scanUntilEndTag("/noscript");
+                                }
+                                else if (!selfClosed && "noframes".equals(enameLC)) {
+                                    scanUntilEndTag("/noframes");
+                                }
+                                else if (!selfClosed && "noembed".equals(enameLC)) {
+                                    scanUntilEndTag("/noembed");
+                                }
+                                // title inside svg
+                                else if ("title".equals(enameLC)
+                                        && htmlConfiguration_.getTagBalancer().isSvgOpen()) {
                                     setScannerState(STATE_CONTENT);
-                                    return Scanner.MORE;
+                                }
+                                else if (!selfClosed && "plaintext".equals(enameLC)) {
+                                    setScanner(fPlainTextScanner);
+                                }
+                                else if (!selfClosed && ename != null) {
+                                    final Element elem =
+                                            htmlConfiguration_.getHtmlElements().getElementLC(enameLC, null);
+                                    if (elem != null && elem.isSpecial()) {
+                                        setScanner(fSpecialScanner.setElementName(ename, enameLC));
+                                        setScannerState(STATE_CONTENT);
+                                        return Scanner.MORE;
+                                    }
                                 }
                             }
-                            else if (!fAllowSelfclosingIframe_ && "iframe".equals(enameLC)) {
-                                scanUntilEndTag("/iframe");
-                            }
-                            else if (!selfClosed && !fParseNoScriptContent_ && "noscript".equals(enameLC)) {
-                                scanUntilEndTag("/noscript");
-                            }
-                            else if (!selfClosed && "noframes".equals(enameLC)) {
-                                scanUntilEndTag("/noframes");
-                            }
-                            else if (!selfClosed && "noembed".equals(enameLC)) {
-                                scanUntilEndTag("/noembed");
-                            }
-                            // title inside svg
-                            else if ("title".equals(enameLC)
-                                    && htmlConfiguration_.getTagBalancer().isSvgOpen()) {
-                                setScannerState(STATE_CONTENT);
-                            }
-                            else if (!selfClosed && "plaintext".equals(enameLC)) {
-                                setScanner(fPlainTextScanner);
-                            }
-                            else if (!selfClosed && ename != null) {
-                                final Element elem =
-                                        htmlConfiguration_.getHtmlElements().getElementLC(enameLC, null);
-                                if (elem != null && elem.isSpecial()) {
-                                    setScanner(fSpecialScanner.setElementName(ename, enameLC));
-                                    setScannerState(STATE_CONTENT);
-                                    return Scanner.MORE;
-                                }
-                            }
+                        }
+                        finally {
+                            tokenEnd();
                         }
                         setScannerState(STATE_CONTENT);
                         break;
@@ -2711,7 +2974,8 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                     }
                 }
 
-                if (fScanner instanceof PlainTextScanner) {
+                if (fScanner != this) {
+                    // e.g. plaintext or the incremental evaluation continues inside a raw text element
                     return Scanner.MORE;
                 }
             }
@@ -2720,7 +2984,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
         }
 
         private void eof() {
-            if (fCurrentEntityStack.isEmpty()) {
+            if (fCurrentEntityStack.isEmpty() || isIncrementalEntity()) {
                 setScannerState(STATE_END_DOCUMENT);
             }
             else {
@@ -3894,6 +4158,12 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                         fBeginCharacterOffset = fCurrentEntity.getCharacterOffset();
                         final int c = fCurrentEntity.read();
                         if (c == -1) {
+                            if (isIncrementalEntity()) {
+                                // more content may follow; continue with this scanner
+                                fIncrementalEvaluation_.resumeScanner_ = this;
+                                fIncrementalEvaluation_.resumeScannerState_ = STATE_CONTENT;
+                                return Scanner.DONE;
+                            }
                             if (fReportErrors_ && !fFragmentRawText_) {
                                 fErrorReporter.reportError("HTML1007", null);
                             }
@@ -3927,6 +4197,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                         break;
                     }
                     case STATE_MARKUP_BRACKET: {
+                        tokenStart(1);
                         final int c = fCurrentEntity.read();
                         if (c == '/') {
                             // scan the name unchanged, it ends up in the text if this is not our end tag
@@ -3940,6 +4211,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                                         fCurrentEntity.rewind();
                                         skipEndTagRest();
                                     }
+                                    tokenEnd();
                                     if (fElementCount >= fElementDepth) {
                                         final String name = modifyElementName(ename);
                                         fQName_.setValues(null, name, name, null);
@@ -3968,6 +4240,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                                 fCurrentEntity.rewind();
                             }
                         }
+                        tokenEnd();
                         scanCharacters(charBuffer_);
                         setScannerState(STATE_CONTENT);
                         break;
@@ -4124,6 +4397,8 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
         @Override
         public int scan(final boolean complete) throws IOException {
             fScanScriptContent.clear();
+            // the whole content of the script is one token
+            tokenStart(0);
 
             ScanScriptState state = ScanScriptState.DATA;
             int closeIndex = 0;
@@ -4242,6 +4517,8 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                         }
                     }
                 }
+
+            tokenEnd();
 
             if (fScriptStripCommentDelims_) {
                 if (invalidComment) {
