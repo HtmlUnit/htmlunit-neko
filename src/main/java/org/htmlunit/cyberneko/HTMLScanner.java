@@ -1428,13 +1428,15 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
     }
 
     /**
-     * Returns whether the text consists of HTML whitespace only.
+     * Returns whether the text consists of HTML whitespace only (TAB, LF, FF, CR and SPACE).
+     * Unlike {@link XMLString#isWhitespace()} other Unicode spaces are text.
      *
      * @param text the text
      * @return true if all characters are HTML whitespace
      */
-    private static boolean isHtmlWhitespace(final XMLString text) {
-        for (int i = 0; i < text.length(); i++) {
+    static boolean isHtmlWhitespace(final XMLString text) {
+        // whitespace is often at the beginning, start at the end to return early
+        for (int i = text.length() - 1; i >= 0; i--) {
             if (!isHtmlWhitespace(text.charAt(i))) {
                 return false;
             }
@@ -1673,16 +1675,21 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                         break;
                     }
                 }
-                // we check for the regular space first because isWhitespace is no inlineable and hence expensive
-                // regular space should be the norm as well as newlines
+                // only ASCII whitespace ends the name (HTML spec, "attribute name state");
+                // the regular space and newlines first, they are the norm
                 else if (c == ' '
                             || c == '\n'
                             || c == '='
                             || c == '/'
                             || c == '>'
-                            || Character.isWhitespace(c)) {
+                            || c == '\t'
+                            || c == '\r'
+                            || c == '\f') {
                     fCurrentEntity.rewind();
                     break;
+                }
+                else if (c == 0) {
+                    fCurrentEntity.buffer_[fCurrentEntity.offset_ - 1] = '\uFFFD';
                 }
 
                 if (NAMES_NO_CHANGE == mode) {
@@ -1764,10 +1771,15 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                     }
                 }
                 else {
-                    if (c == '\t' || c == '\r' || c == '\n' || c == ' ' || c == 0
+                    if (c == '\t' || c == '\r' || c == '\n' || c == ' ' || c == '\f'
                             || c == '/' || c == '>') {
                         fCurrentEntity.rewind();
                         break;
+                    }
+                    if (c == 0) {
+                        // HTML spec, "tag name state"
+                        fCurrentEntity.buffer_[fCurrentEntity.offset_ - 1] = '\uFFFD';
+                        continue;
                     }
                 }
 
@@ -2669,7 +2681,8 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                     spaces = true;
                     skipNewlines(c);
                 }
-                else if (Character.isWhitespace(c)) {
+                else if (c == ' ' || c == '\t' || c == '\f') {
+                    // only ASCII whitespace (HTML spec)
                     spaces = true;
                 }
                 else {
@@ -3734,7 +3747,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
         private String removeSpaces(final String content) {
             StringBuilder sb = null;
             for (int i = content.length() - 1; i >= 0; --i) {
-                if (Character.isWhitespace(content.charAt(i))) {
+                if (isHtmlWhitespace(content.charAt(i))) {
                     if (sb == null) {
                         sb = new StringBuilder(content);
                     }
@@ -4047,7 +4060,8 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                 }
 
                 // Xiaowei/Ac: Fix for <a href=/broken/>...</a>
-                if (c == '>' || Character.isWhitespace(c)) {
+                // only ASCII whitespace ends the value (HTML spec, "attribute value (unquoted) state")
+                if (c == '>' || isHtmlWhitespace(c)) {
                     // fCharOffset--;
                     currentEntity.rewind();
                     break;

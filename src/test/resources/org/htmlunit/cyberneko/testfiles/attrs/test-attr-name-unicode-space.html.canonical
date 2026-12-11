@@ -1,0 +1,17 @@
+(html
+(head
+)head
+(body
+(img
+Asrc  x
+)img
+"\n
+(img src=x
+"\n
+(img
+Asrc  x
+)img
+"\n
+)img src=x
+)body
+)html

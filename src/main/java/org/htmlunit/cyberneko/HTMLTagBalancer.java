@@ -1297,7 +1297,7 @@ public class HTMLTagBalancer
             // strange code but it is worth the price
             int whitespace = -1;
             if (fElementStack.length < 2 || endElementsBuffer_.size() == 1) {
-                whitespace = text.isWhitespace() ? 1 : 0;
+                whitespace = HTMLScanner.isHtmlWhitespace(text) ? 1 : 0;
                 if (whitespace == 1) {
                     // ignore spaces directly within <html>
                     return;
@@ -1319,7 +1319,7 @@ public class HTMLTagBalancer
                         }
                         forceStartBody();
                     }
-                    else if (whitespace == -1 && !text.isWhitespace()) {
+                    else if (whitespace == -1 && !HTMLScanner.isHtmlWhitespace(text)) {
                         if (fReportErrors) {
                             final String hname = NAMES_UPPERCASE == fNamesElems ? "HEAD" : "head";
                             final String bname = NAMES_UPPERCASE == fNamesElems ? "BODY" : "body";
