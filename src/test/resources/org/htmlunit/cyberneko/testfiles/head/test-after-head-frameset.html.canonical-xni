@@ -1,0 +1,10 @@
+startDocument [(1,1,0) (1,1,0) false]
+startElement (localpart="html",rawname="html") [(1,1,0) (1,7,6) false]
+startElement (localpart="head",rawname="head") [(1,7,6) (1,13,12) false]
+endElement (localpart="head",rawname="head") [(1,13,12) (1,20,19) false]
+characters '
+'[(1,20,19) (2,1,20) false]
+startElement (localpart="frameset",rawname="frameset") [(2,1,20) (2,11,30) false]
+endElement (localpart="frameset",rawname="frameset") [(2,11,30) (2,22,41) false]
+endElement (localpart="html",rawname="html") [(-1,-1,-1) (-1,-1,-1) true]
+endDocument [(3,1,49) (3,1,49) false]

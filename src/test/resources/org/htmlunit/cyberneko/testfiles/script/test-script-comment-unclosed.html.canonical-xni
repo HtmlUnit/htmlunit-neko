@@ -17,6 +17,8 @@ endElement (localpart="script",rawname="script") [(3,40,124) (3,49,133) false]
 characters '
 '[(3,49,133) (4,1,134) false]
 endElement (localpart="head",rawname="head") [(4,1,134) (4,8,141) false]
+characters '
+'[(4,8,141) (5,1,142) false]
 startElement (localpart="body",rawname="body") [(5,1,142) (5,7,148) false]
 characters '
 '[(5,21,162) (6,1,163) false]

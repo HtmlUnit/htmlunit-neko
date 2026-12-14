@@ -13,6 +13,8 @@ emptyElement (prefix="",localpart="meta",rawname="meta",uri="http://www.w3.org/1
 characters '
 '[(5,70,262) (6,1,263) false]
 endElement (prefix="",localpart="head",rawname="head",uri="http://www.w3.org/1999/xhtml") [(6,1,263) (6,8,270) false]
+characters '
+'[(6,8,270) (7,1,271) false]
 startElement (prefix="",localpart="body",rawname="body",uri="http://www.w3.org/1999/xhtml") [(7,1,271) (7,7,277) false]
 characters '
 '[(7,7,277) (8,1,278) false]

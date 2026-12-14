@@ -7,9 +7,10 @@ emptyElement (localpart="meta",rawname="meta") [(2,1,7) (2,73,79) false]
 characters '
 '[(2,73,79) (3,1,80) false]
 endElement (localpart="head",rawname="head") [(3,1,80) (3,8,87) false]
-startElement (localpart="body",rawname="body",uri="http://www.w3.org/1999/xhtml") [(-1,-1,-1) (-1,-1,-1) true]
 characters '
-$)AKNLe
+'[(3,8,87) (15,1,151) false]
+startElement (localpart="body",rawname="body",uri="http://www.w3.org/1999/xhtml") [(-1,-1,-1) (-1,-1,-1) true]
+characters '$)AKNLe
 
 PB
 

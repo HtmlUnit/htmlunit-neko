@@ -5,6 +5,8 @@ startElement (localpart="title",rawname="title") [(2,7,13) (2,14,20) false]
 characters 'title'[(2,14,20) (2,19,25) false]
 endElement (localpart="title",rawname="title") [(2,19,25) (2,27,33) false]
 endElement (localpart="head",rawname="head") [(2,27,33) (2,34,40) false]
+characters '
+'[(2,34,40) (3,1,41) false]
 startElement (localpart="body",rawname="body") [(3,1,41) (3,7,47) false]
 characters '
 '[(3,7,47) (4,1,48) false]

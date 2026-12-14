@@ -13,6 +13,8 @@ endElement (localpart="tbody",rawname="tbody",uri="http://www.w3.org/1999/xhtml"
 endElement (localpart="table",rawname="table") [(1,33,32) (1,41,40) false]
 endElement (localpart="template",rawname="template") [(1,41,40) (1,52,51) false]
 endElement (localpart="head",rawname="head") [(1,52,51) (1,59,58) false]
+characters '
+'[(1,59,58) (2,1,59) false]
 startElement (localpart="body",rawname="body",uri="http://www.w3.org/1999/xhtml") [(-1,-1,-1) (-1,-1,-1) true]
 endElement (localpart="body",rawname="body",uri="http://www.w3.org/1999/xhtml") [(-1,-1,-1) (-1,-1,-1) true]
 endElement (localpart="html",rawname="html",uri="http://www.w3.org/1999/xhtml") [(-1,-1,-1) (-1,-1,-1) true]

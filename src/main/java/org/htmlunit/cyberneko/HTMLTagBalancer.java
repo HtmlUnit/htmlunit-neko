@@ -415,6 +415,16 @@ public class HTMLTagBalancer
     private boolean fIgnoreNextLinefeed_;
 
     private final List<ElementEntry> endElementsBuffer_ = new ArrayList<>(4);
+
+    /** The buffered {@code </head>} (see {@link #endElement}), as long as it is in the buffer. */
+    private ElementEntry headEndEntry_;
+
+    /**
+     * Whitespace, comments and processing instructions that came while {@code </head>} was buffered;
+     * they belong into {@code <html>} after the head (HTML spec, "after head" insertion mode) and are
+     * sent when the buffered {@code </head>} is.
+     */
+    private final List<AfterHeadEntry> afterHeadContent_ = new ArrayList<>(4);
     /**
      * Number of discarded {@code <body>}/{@code <html>} start tags per raw name. Only these two are
      * ever looked up (their end tags are swallowed once), so nothing else is recorded; a list
@@ -535,6 +545,8 @@ public class HTMLTagBalancer
         documentEnded_ = false;
 
         endElementsBuffer_.clear();
+        headEndEntry_ = null;
+        afterHeadContent_.clear();
         discardedStartElements.clear();
     }
 
@@ -782,6 +794,7 @@ public class HTMLTagBalancer
             final ElementEntry entry = endElementsBuffer_.get(0);
             forcedEndElement_ = true;
             endElement(entry.name_, entry.augs_);
+            sendAfterHeadContent(entry);
             endElementsBuffer_.clear();
             return;
         }
@@ -791,7 +804,9 @@ public class HTMLTagBalancer
             final ElementEntry entry1 = endElementsBuffer_.get(1);
             forcedEndElement_ = true;
             endElement(entry0.name_, entry0.augs_);
+            sendAfterHeadContent(entry0);
             endElement(entry1.name_, entry1.augs_);
+            sendAfterHeadContent(entry1);
             endElementsBuffer_.clear();
             return;
         }
@@ -801,8 +816,84 @@ public class HTMLTagBalancer
             final ElementEntry entry = endElementsBuffer_.get(i);
             forcedEndElement_ = true;
             endElement(entry.name_, entry.augs_);
+            sendAfterHeadContent(entry);
         }
         endElementsBuffer_.subList(0, bufferSize).clear();
+    }
+
+    /**
+     * Whether {@code </head>} is buffered and the head is still the current node: whitespace,
+     * comments and processing instructions go into {@code <html>} after the head then
+     * (HTML spec, "after head" insertion mode).
+     */
+    private boolean isAfterHead() {
+        return headEndEntry_ != null
+                && endElementsBuffer_.size() == 1
+                && !fDocumentFragment
+                && fElementStack.length > 0
+                && fElementStack.peek().element.code == HTMLElements.HEAD;
+    }
+
+    /**
+     * Holds back the leading whitespace of the text if {@code </head>} is buffered: it belongs into
+     * {@code <html>} (HTML spec, "after head" insertion mode). The rest of the text, if any, is
+     * processed as usual.
+     *
+     * @param text the text
+     * @param augs the augmentations
+     * @return true if the text has been handled
+     */
+    private boolean holdBackAfterHeadWhitespace(final XMLString text, final Augmentations augs) {
+        if (!isAfterHead()) {
+            return false;
+        }
+        final int length = text.length();
+        int leading = 0;
+        while (leading < length && HTMLScanner.isHtmlWhitespace(text.charAt(leading))) {
+            leading++;
+        }
+        if (leading == length) {
+            afterHeadContent_.add(new AfterHeadEntry(text, augs, false, null));
+            return true;
+        }
+        if (leading > 0) {
+            final String content = text.toString();
+            final XMLString whitespace = new XMLString(content.substring(0, leading));
+            afterHeadContent_.add(new AfterHeadEntry(whitespace, augs, false, null));
+            characters(new XMLString(content.substring(leading)), augs);
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * Sends the content collected while {@code </head>} was buffered, once the given replayed
+     * end element was the buffered {@code </head>}; the current node is {@code <html>} then.
+     *
+     * @param replayed the end element just replayed from the buffer
+     */
+    private void sendAfterHeadContent(final ElementEntry replayed) {
+        if (replayed != headEndEntry_) {
+            return;
+        }
+        headEndEntry_ = null;
+        if (afterHeadContent_.isEmpty()) {
+            return;
+        }
+        if (documentHandler_ != null) {
+            for (final AfterHeadEntry entry : afterHeadContent_) {
+                if (entry.target_ != null) {
+                    documentHandler_.processingInstruction(entry.target_, entry.text_, entry.augs_);
+                }
+                else if (entry.comment_) {
+                    documentHandler_.comment(entry.text_, entry.augs_);
+                }
+                else {
+                    documentHandler_.characters(entry.text_, entry.augs_);
+                }
+            }
+        }
+        afterHeadContent_.clear();
     }
 
     /** Comment. */
@@ -810,6 +901,10 @@ public class HTMLTagBalancer
     public void comment(final XMLString text, final Augmentations augs) throws XNIException {
         fIgnoreNextLinefeed_ = false;
         fSeenAnything = true;
+        if (isAfterHead()) {
+            afterHeadContent_.add(new AfterHeadEntry(text, augs, true, null));
+            return;
+        }
         consumeEarlyTextIfNeeded();
         if (documentHandler_ != null) {
             documentHandler_.comment(text, augs);
@@ -831,6 +926,10 @@ public class HTMLTagBalancer
                     final Augmentations augs) throws XNIException {
         fIgnoreNextLinefeed_ = false;
         fSeenAnything = true;
+        if (isAfterHead()) {
+            afterHeadContent_.add(new AfterHeadEntry(data, augs, false, target));
+            return;
+        }
         consumeEarlyTextIfNeeded();
         if (documentHandler_ != null) {
             documentHandler_.processingInstruction(target, data, augs);
@@ -1283,6 +1382,11 @@ public class HTMLTagBalancer
             return;
         }
 
+        // the field check first, it keeps this method small for the common case
+        if (headEndEntry_ != null && holdBackAfterHeadWhitespace(text, augs)) {
+            return;
+        }
+
         reopenFormattingElements(null);
 
         if (!fDocumentFragment) {
@@ -1506,7 +1610,11 @@ public class HTMLTagBalancer
         }
         else if (elementCode == HTMLElements.HEAD && !isForcedEndElement) {
             // consume </head> first when <body> is reached to retrieve content lost between </head> and <body>
-            endElementsBuffer_.add(new ElementEntry(element, augs));
+            final ElementEntry entry = new ElementEntry(element, augs);
+            endElementsBuffer_.add(entry);
+            if (endElementsBuffer_.size() == 1) {
+                headEndEntry_ = entry;
+            }
             return;
         }
 
@@ -2383,6 +2491,21 @@ public class HTMLTagBalancer
         ElementEntry(final QName element, final Augmentations augs) {
             name_ = new QName(element);
             augs_ = augs == null ? null : augs.clone();
+        }
+    }
+
+    /** Whitespace, a comment or a processing instruction held back while {@code </head>} is buffered. */
+    private static final class AfterHeadEntry {
+        final XMLString text_;
+        final Augmentations augs_;
+        final boolean comment_;
+        final String target_;
+
+        AfterHeadEntry(final XMLString text, final Augmentations augs, final boolean comment, final String target) {
+            text_ = text.clone();
+            augs_ = augs == null ? null : augs.clone();
+            comment_ = comment;
+            target_ = target;
         }
     }
 }

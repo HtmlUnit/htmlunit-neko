@@ -1,1 +1,3 @@
-<html><head><script src="foo.js"></script></head><body onload="doIt()">foo</body></html>
+<html><head><script src="foo.js"></script></head>
+
+<body onload="doIt()">foo</body></html>

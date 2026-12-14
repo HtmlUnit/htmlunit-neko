@@ -2,6 +2,8 @@ startDocument [(1,1,0) (1,1,0) false]
 startElement (localpart="html",rawname="html") [(1,1,0) (1,7,6) false]
 startElement (localpart="head",rawname="head") [(2,1,7) (2,7,13) false]
 endElement (localpart="head",rawname="head") [(2,7,13) (2,14,20) false]
+characters '
+'[(2,14,20) (3,1,21) false]
 startElement (localpart="body",rawname="body") [(3,1,21) (3,7,27) false]
 characters '
 

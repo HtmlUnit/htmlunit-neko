@@ -11,6 +11,8 @@ endElement (prefix="",localpart="title",rawname="title",uri="http://www.w3.org/1
 characters '
   '[(7,39,274) (8,3,277) false]
 endElement (prefix="",localpart="head",rawname="head",uri="http://www.w3.org/1999/xhtml") [(8,3,277) (8,10,284) false]
+characters '
+  '[(8,10,284) (9,3,287) false]
 startElement (prefix="",localpart="body",rawname="body",uri="http://www.w3.org/1999/xhtml") [(9,3,287) (9,9,293) false]
 characters '
     '[(9,9,293) (10,5,298) false]

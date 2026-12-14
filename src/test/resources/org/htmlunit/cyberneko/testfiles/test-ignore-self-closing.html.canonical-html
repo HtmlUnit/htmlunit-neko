@@ -1,6 +1,7 @@
 <html><head>
 <title>foo</title>
-</head><body>
+</head>
+<body>
 <p>after p</p>
 <div>after div</div>
 <span>after span</span>

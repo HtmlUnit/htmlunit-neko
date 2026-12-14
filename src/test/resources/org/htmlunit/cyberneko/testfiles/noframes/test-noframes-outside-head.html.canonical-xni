@@ -10,6 +10,10 @@ characters '
 '[(3,11,47) (5,1,57) false]
 endElement (localpart="noframes",rawname="noframes") [(5,1,57) (5,12,68) false]
 endElement (localpart="head",rawname="head") [(2,23,29) (2,30,36) false]
+characters '
+'[(2,30,36) (3,1,37) false]
+characters '
+'[(5,12,68) (6,1,69) false]
 startElement (localpart="body",rawname="body") [(6,1,69) (6,7,75) false]
 characters '
 Body

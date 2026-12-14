@@ -1,0 +1,23 @@
+startDocument [(1,1,0) (1,1,0) false]
+startElement (localpart="html",rawname="html") [(1,1,0) (1,7,6) false]
+startElement (localpart="head",rawname="head") [(2,1,7) (2,7,13) false]
+characters '
+'[(2,7,13) (3,1,14) false]
+startElement (localpart="script",rawname="script") [(3,1,14) (3,9,22) false]
+characters 'alert('test');'[(3,9,22) (3,23,36) false]
+endElement (localpart="script",rawname="script") [(3,23,36) (3,32,45) false]
+characters '
+'[(3,32,45) (4,1,46) false]
+endElement (localpart="head",rawname="head") [(4,1,46) (4,8,53) false]
+characters '
+'[(4,8,53) (5,1,54) false]
+startElement (localpart="body",rawname="body") [(5,1,54) (5,7,60) false]
+startElement (localpart="svg",rawname="svg") [(5,7,60) (5,12,65) false]
+startElement (localpart="frameset",rawname="frameset") [(5,12,65) (5,22,75) false]
+characters '
+'[(5,36,89) (6,1,90) false]
+endElement (localpart="frameset",rawname="frameset") [(-1,-1,-1) (-1,-1,-1) true]
+endElement (localpart="svg",rawname="svg") [(-1,-1,-1) (-1,-1,-1) true]
+endElement (localpart="body",rawname="body") [(5,22,75) (5,29,82) false]
+endElement (localpart="html",rawname="html") [(5,29,82) (5,36,89) false]
+endDocument [(6,1,90) (6,1,90) false]

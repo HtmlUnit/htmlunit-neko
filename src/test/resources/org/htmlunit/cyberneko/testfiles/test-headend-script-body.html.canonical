@@ -4,6 +4,7 @@
 Asrc foo.js
 )script
 )head
+"\n\n
 (body
 Aonload doIt()
 "foo

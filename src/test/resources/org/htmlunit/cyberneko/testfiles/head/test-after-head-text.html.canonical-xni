@@ -1,0 +1,12 @@
+startDocument [(1,1,0) (1,1,0) false]
+startElement (localpart="html",rawname="html") [(1,1,0) (1,7,6) false]
+startElement (localpart="head",rawname="head") [(1,7,6) (1,13,12) false]
+endElement (localpart="head",rawname="head") [(1,13,12) (1,20,19) false]
+characters '
+ '[(1,20,19) (2,3,22) false]
+startElement (localpart="body",rawname="body",uri="http://www.w3.org/1999/xhtml") [(-1,-1,-1) (-1,-1,-1) true]
+characters 'x'[(1,20,19) (2,3,22) false]
+characters 'b'[(2,9,28) (2,10,29) false]
+endElement (localpart="body",rawname="body",uri="http://www.w3.org/1999/xhtml") [(-1,-1,-1) (-1,-1,-1) true]
+endElement (localpart="html",rawname="html") [(2,17,36) (2,24,43) false]
+endDocument [(3,1,44) (3,1,44) false]

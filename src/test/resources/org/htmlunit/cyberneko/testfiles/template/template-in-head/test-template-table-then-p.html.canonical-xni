@@ -16,6 +16,8 @@ characters 'y'[(1,54,53) (1,55,54) false]
 endElement (localpart="p",rawname="p") [(-1,-1,-1) (-1,-1,-1) true]
 endElement (localpart="template",rawname="template") [(1,55,54) (1,66,65) false]
 endElement (localpart="head",rawname="head") [(1,66,65) (1,73,72) false]
+characters '
+'[(1,73,72) (2,1,73) false]
 startElement (localpart="body",rawname="body",uri="http://www.w3.org/1999/xhtml") [(-1,-1,-1) (-1,-1,-1) true]
 endElement (localpart="body",rawname="body",uri="http://www.w3.org/1999/xhtml") [(-1,-1,-1) (-1,-1,-1) true]
 endElement (localpart="html",rawname="html",uri="http://www.w3.org/1999/xhtml") [(-1,-1,-1) (-1,-1,-1) true]

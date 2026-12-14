@@ -1,0 +1,16 @@
+startDocument [(1,1,0) (1,1,0) false]
+startElement (localpart="html",rawname="html") [(1,1,0) (1,7,6) false]
+startElement (localpart="head",rawname="head") [(1,7,6) (1,13,12) false]
+endElement (localpart="head",rawname="head") [(1,13,12) (1,20,19) false]
+characters '
+'[(1,20,19) (2,1,20) false]
+comment ' c '[(2,1,20) (2,11,30) false]
+characters '
+'[(2,11,30) (3,1,31) false]
+startElement (localpart="body",rawname="body") [(3,1,31) (3,7,37) false]
+characters 'x'[(3,7,37) (3,8,38) false]
+characters '
+'[(3,22,52) (4,1,53) false]
+endElement (localpart="body",rawname="body") [(3,8,38) (3,15,45) false]
+endElement (localpart="html",rawname="html") [(3,15,45) (3,22,52) false]
+endDocument [(4,1,53) (4,1,53) false]

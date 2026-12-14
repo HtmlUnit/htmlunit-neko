@@ -1,0 +1,27 @@
+startDocument [(1,1,0) (1,1,0) false]
+startElement (localpart="html",rawname="html") [(1,1,0) (1,7,6) false]
+startElement (localpart="head",rawname="head") [(1,7,6) (1,13,12) false]
+startElement (localpart="title",rawname="title") [(1,13,12) (1,20,19) false]
+characters 'foo'[(1,20,19) (1,23,22) false]
+endElement (localpart="title",rawname="title") [(1,23,22) (1,31,30) false]
+characters '
+'[(1,31,30) (2,1,31) false]
+startElement (localpart="script",rawname="script") [(2,1,31) (2,31,61) false]
+characters '<!-- alert(1);'[(2,31,61) (2,45,75) false]
+endElement (localpart="script",rawname="script") [(2,45,75) (2,54,84) false]
+characters '
+'[(2,54,84) (3,1,85) false]
+startElement (localpart="script",rawname="script") [(3,1,85) (3,31,115) false]
+characters 'alert(1);-->'[(3,31,115) (3,43,127) false]
+endElement (localpart="script",rawname="script") [(3,43,127) (3,52,136) false]
+characters '
+'[(3,52,136) (4,1,137) false]
+endElement (localpart="head",rawname="head") [(4,1,137) (4,8,144) false]
+characters '
+'[(4,8,144) (5,1,145) false]
+startElement (localpart="body",rawname="body") [(5,1,145) (5,7,151) false]
+characters '
+'[(5,21,165) (6,1,166) false]
+endElement (localpart="body",rawname="body") [(5,7,151) (5,14,158) false]
+endElement (localpart="html",rawname="html") [(5,14,158) (5,21,165) false]
+endDocument [(6,1,166) (6,1,166) false]
