@@ -861,7 +861,8 @@ public class CoreDocumentImpl extends ParentNode implements Document {
 
     private ElementImpl replaceRenameElement(final ElementImpl el, final String namespaceURI, final String name) {
         // we need to create a new object
-        final ElementNSImpl nel = (ElementNSImpl) createElementNS(namespaceURI, name);
+        // not always an ElementNSImpl: an HTML document creates its HTML element classes
+        final ElementImpl nel = (ElementImpl) createElementNS(namespaceURI, name);
 
         // register event listeners on new node
         copyEventListeners(el, nel);

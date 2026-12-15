@@ -672,10 +672,22 @@ public class HTMLDocumentImpl extends DocumentImpl implements HTMLDocument {
             return newNamespaceURI != null;
         }
 
-        // check whether a class change is required
-        final Constructor<?> newCtr = ELEMENT_TYPES_HTML_UPPER.get(newNodeName.toUpperCase(Locale.ENGLISH)).ctr_;
-        final Constructor<?> oldCtr = ELEMENT_TYPES_HTML_UPPER.get(el.getTagName().toUpperCase(Locale.ENGLISH)).ctr_;
-        return newCtr == oldCtr;
+        // an HTML element can only be renamed in place if the name keeps its class
+        return newNamespaceURI == null && elementClass(newNodeName) == elementClass(el.getTagName());
+    }
+
+    /**
+     * Returns the class {@link #createElement(String)} uses for the given tag name.
+     *
+     * @param tagName the tag name
+     * @return the element class; {@link HTMLElementImpl} for names without a class of their own
+     */
+    private static Class<?> elementClass(final String tagName) {
+        final ElementTypesHTMLHolder holder = ELEMENT_TYPES_HTML_UPPER.get(tagName.toUpperCase(Locale.ENGLISH));
+        if (holder == null) {
+            return HTMLElementImpl.class;
+        }
+        return holder.ctr_.getDeclaringClass();
     }
 
     /**

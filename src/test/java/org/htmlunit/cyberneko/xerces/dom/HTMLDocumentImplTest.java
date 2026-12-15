@@ -17,6 +17,8 @@ package org.htmlunit.cyberneko.xerces.dom;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -28,6 +30,7 @@ import org.htmlunit.cyberneko.parsers.DOMParser;
 import org.junit.jupiter.api.Test;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
+import org.w3c.dom.Node;
 import org.w3c.dom.html.HTMLElement;
 import org.xml.sax.InputSource;
 
@@ -199,5 +202,68 @@ public class HTMLDocumentImplTest {
         noDefault.setAttributeNS("http://www.w3.org/2000/xmlns/", "xmlns", "");
         assertTrue(noDefault.isDefaultNamespace(null));
         assertFalse(noDefault.isDefaultNamespace("urn:x"));
+    }
+
+    /**
+     * Renaming to a name with the same element class keeps the element (F8).
+     */
+    @Test
+    public void renameNodeSameClass() {
+        assertRename("my-el", "your-el", true);
+        assertRename("section", "x-custom", true);
+        assertRename("b", "i", true);
+    }
+
+    /**
+     * Renaming to a name with another element class replaces the element (F8).
+     */
+    @Test
+    public void renameNodeOtherClass() {
+        assertRename("p", "x-custom", false);
+        assertRename("my-el", "div", false);
+        assertRename("div", "p", false);
+    }
+
+    /**
+     * Renaming into the SVG namespace and back (F8).
+     */
+    @Test
+    public void renameNodeNamespace() {
+        final String svg = "http://www.w3.org/2000/svg";
+        final HTMLDocumentImpl doc = new HTMLDocumentImpl();
+        final Element p = doc.createElement("p");
+        doc.getBody().appendChild(p);
+
+        final Node circle = doc.renameNode(p, svg, "circle");
+        assertEquals(svg, circle.getNamespaceURI());
+        assertSame(doc.getBody(), circle.getParentNode());
+
+        final Node div = doc.renameNode(circle, null, "div");
+        assertNull(div.getNamespaceURI());
+        assertTrue(div instanceof HTMLElement);
+        assertEquals("div", div.getNodeName());
+        assertSame(doc.getBody(), div.getParentNode());
+    }
+
+    private static void assertRename(final String from, final String to, final boolean inPlace) {
+        final HTMLDocumentImpl doc = new HTMLDocumentImpl();
+        final Element element = doc.createElement(from);
+        element.setAttribute("id", "a");
+        element.appendChild(doc.createTextNode("text"));
+        doc.getBody().appendChild(element);
+
+        final Element renamed = (Element) doc.renameNode(element, null, to);
+
+        assertEquals(to, renamed.getTagName());
+        assertSame(doc.createElement(to).getClass(), renamed.getClass());
+        if (inPlace) {
+            assertSame(element, renamed);
+        }
+        else {
+            assertNotSame(element, renamed);
+        }
+        assertEquals("a", renamed.getAttribute("id"));
+        assertEquals("text", renamed.getFirstChild().getNodeValue());
+        assertSame(doc.getBody(), renamed.getParentNode());
     }
 }
