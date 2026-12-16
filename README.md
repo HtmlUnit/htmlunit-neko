@@ -32,7 +32,7 @@ The **Htmlunit-NekoHtml** Parser is used by [HtmlUnit](https://htmlunit.sourcefo
   - [Choosing the self-closing flags](#choosing-the-self-closing-flags)
   - [Security considerations](#security-considerations)
 - [Properties](#properties)
-- [Upgrade notes within 5.x](#upgrade-notes-within-5x)
+- [Upgrade notes within 5.x](#upgrade-notes-within-5x) (5.10.0: [behavior and API changes](#behavior-and-api-changes-since-5100))
 - [Migrating from 4.x to 5.x](#migrating-from-4x-to-5x) / [3.x to 4.x](#migrating-from-3x-to-4x) / [2.x to 3.x](#migrating-from-2x-to-3x)
 - [Development](#start-nekohtml-development)
 - [History](#history)
@@ -58,7 +58,7 @@ self-closing flags enabled. If you set `ALLOW_SELFCLOSING_TAGS`, parse XHTML or 
 [Choosing the self-closing flags](#choosing-the-self-closing-flags) and the
 [upgrade notes](#upgrade-notes-within-5x).
 
-### Latest release Version 5.9.0 / November 24, 2026
+### Latest release Version 5.10.0 / December 16, 2026
 
 ##### Security Advisories
 
@@ -86,7 +86,7 @@ Add to your `pom.xml`:
 <dependency>
     <groupId>org.htmlunit</groupId>
     <artifactId>neko-htmlunit</artifactId>
-    <version>5.9.0</version>
+    <version>5.10.0</version>
 </dependency>
 ```
 
@@ -95,7 +95,7 @@ Add to your `pom.xml`:
 Add to your `build.gradle`:
 
 ```groovy
-implementation group: 'org.htmlunit', name: 'neko-htmlunit', version: '5.9.0'
+implementation group: 'org.htmlunit', name: 'neko-htmlunit', version: '5.10.0'
 ```
 
 ## HowTo use
@@ -173,13 +173,13 @@ parser.setFeature(HTMLScanner.PLAIN_ATTRIBUTE_VALUES, true);
 
 | Feature | Default | Description |
 |---------|---------|-------------|
-| **IGNORE_SPECIFIED_CHARSET** | `false` | Ignore charset specifications found in `<meta http-equiv='Content-Type' content='text/html;charset=...'>` tags or `<?xml ... encoding='...'>` processing instructions. Forces the parser to use the default or manually specified encoding. |
+| **IGNORE_SPECIFIED_CHARSET** | `false` | Ignore charset specifications found in `<meta http-equiv='Content-Type' content='text/html;charset=...'>` tags or `<?xml ... encoding='...'>` processing instructions. Forces the parser to use the default or manually specified encoding. As the encoding cannot change any more, byte streams are not recorded for a second decoding pass either (see `MAX_PLAYBACK_BYTES`). |
 
 #### CDATA and Comment Processing
 
 | Feature | Default | Description |
 |---------|---------|-------------|
-| **CDATA_SECTIONS** | `false` | **Controls how CDATA sections (`<![CDATA[...]]>`) are processed:**<br/><br/>**When `true` (XML-style processing):**<br/>• CDATA sections follow strict XML parsing rules<br/>• Fires three distinct events: `startCDATA()`, `characters()`, `endCDATA()`<br/>• CDATA delimiters are NOT included in character content<br/>• Only properly closed sections (ending with `]]>`) are recognized<br/><br/>**When `false` (HTML-style processing - default):**<br/>• CDATA sections are treated as HTML comments<br/>• Only a single `comment()` event is fired<br/>• Opening delimiter `[CDATA[` is included in comment content<br/>• More lenient parsing for malformed sections |
+| **CDATA_SECTIONS** | `false` | **Controls how CDATA sections (`<![CDATA[...]]>`) are processed:**<br/><br/>**When `true` (XML-style processing):**<br/>• CDATA sections follow strict XML parsing rules<br/>• Fires three distinct events: `startCDATA()`, `characters()`, `endCDATA()`<br/>• CDATA delimiters are NOT included in character content<br/>• A section that is not closed ends with the input; its trailing `]` characters are kept<br/><br/>**When `false` (HTML-style processing - default):**<br/>• CDATA sections are treated as HTML comments<br/>• Only a single `comment()` event is fired<br/>• Opening delimiter `[CDATA[` is included in comment content<br/>• More lenient parsing for malformed sections |
 | **CDATA_EARLY_CLOSING** | `true` | Allow CDATA sections to be closed by a single `>` character, following HTML specification behavior. When disabled, CDATA sections must be properly closed with `]]>`. |
 
 #### Document Structure Features
@@ -462,7 +462,8 @@ A NUL character (U+0000) in the input is handled like in the HTML5 tokenizer and
 |-------|--------|
 | content of `title`, `textarea`, `style`, `script`, `xmp`, `iframe`, `noframes`, `noembed`, `plaintext`, and `noscript` (if `PARSE_NOSCRIPT_CONTENT` is `false`) | replaced by U+FFFD |
 | a NUL right after a `<` in one of these elements | replaced by U+FFFD |
-| comments | replaced by U+FFFD |
+| comments, CDATA sections and processing instructions | replaced by U+FFFD |
+| tag names and attribute names | replaced by U+FFFD (since 5.10.0; before, the NUL ended the name) |
 | attribute values | replaced by U+FFFD |
 | regular text content (for example inside a `div`) | ignored (dropped) |
 | character reference `&#0;` | U+FFFD (unchanged) |
@@ -475,9 +476,9 @@ A NUL character (U+0000) in the input is handled like in the HTML5 tokenizer and
 - **Keep the defaults for untrusted HTML.** `ALLOW_SELFCLOSING_IFRAME`, `ALLOW_SELFCLOSING_SCRIPT` and `ALLOW_SELFCLOSING_TAGS` are only for
   input that really is XML/XHTML. If you cannot tell, use the HTML defaults, they match what browsers do.
 - **Serializer round trips.** If you serialize parsed content with `HTMLWriterFilter`, use a version that contains both fixes:
-  - [CVE-2026-104828](https://nvd.nist.gov/vuln/detail/CVE-2026-104828) (x.y.z+): older versions wrote the decoded content of
+  - [CVE-2026-104828](https://nvd.nist.gov/vuln/detail/CVE-2026-104828) (5.5.5+): older versions wrote the decoded content of
     `textarea` and `title` back without entity encoding, so serializing the result of a parse could turn encoded text into markup.
-  - attribute values (x.y.z+): older versions, up to and including 5.7.0, encoded only the double quote in attribute values.
+  - attribute values (5.8.0+): older versions, up to and including 5.7.0, encoded only the double quote in attribute values.
     The parser decodes character references in attribute values, so parsing the serialized output decoded them a second time
     and the value changed: `href="&amp;#106;avascript:alert(1)"` (value `&#106;avascript:alert(1)`, which passes a URL scheme
     check) was written as `href="&#106;avascript:alert(1)"` and read back as `javascript:alert(1)`.
@@ -507,6 +508,7 @@ parser.setProperty(HTMLScanner.ENCODING_TRANSLATOR, EncodingMap.INSTANCE);
 |----------|------|---------|-------------|
 | **DEFAULT_ENCODING** | `String` | `"Windows-1252"` | Sets the default character encoding to use when no encoding is specified in the document or input source. Should be a valid IANA encoding name. |
 | **ENCODING_TRANSLATOR** | `EncodingTranslator` | `StandardEncodingTranslator.INSTANCE` | Provides encoding name translation from HTML meta tag labels to Java encoding names. Starting with version 4.0.0, uses `StandardEncodingTranslator` for spec-compliant behavior. Can be set to `EncodingMap.INSTANCE` for legacy behavior. |
+| **MAX_PLAYBACK_BYTES** | `Integer` | `65536` | Since 5.10.0. A byte stream is recorded from its beginning, so the document can be decoded again when a `<meta>` charset or an XML declaration changes the encoding. The recording stops when the head is over (body start tag or text); this limit caps it for a very long head. A declaration after the limit is ignored and reported as error HTML1018. Use `Integer.MAX_VALUE` to remove the limit. Nothing is recorded if a BOM was found, if `IGNORE_SPECIFIED_CHARSET` is set, or for a character stream (`Reader`). |
 
 #### Error and Debugging Configuration
 
@@ -548,6 +550,9 @@ parser.setProperty(HTMLScanner.ERROR_REPORTER, errorReporter);
 
 // Optimize buffer size for large documents
 parser.setProperty(HTMLScanner.READER_BUFFER_SIZE, 2048);
+
+// Allow a <meta> charset further down in a very long head
+parser.setProperty(HTMLScanner.MAX_PLAYBACK_BYTES, 256 * 1024);
 ```
 
 ### Tag Case Handling
@@ -601,7 +606,7 @@ Add the dependency to your `pom.xml`:
     <dependency>
         <groupId>org.htmlunit</groupId>
         <artifactId>neko-htmlunit</artifactId>
-        <version>5.10.0-SNAPSHOT</version>
+        <version>5.11.0-SNAPSHOT</version>
     </dependency>
 
 You have to add the sonatype-central snapshot repository to your pom `repositories` section also:
@@ -631,13 +636,71 @@ repositories {
 }
 // ...
 dependencies {
-    implementation group: 'org.htmlunit', name: 'neko-htmlunit', version: '5.9.0-SNAPSHOT'
+    implementation group: 'org.htmlunit', name: 'neko-htmlunit', version: '5.11.0-SNAPSHOT'
   // ...
 }
 ```
 
 
 ## Upgrade notes within 5.x
+
+### Behavior and API changes (since 5.10.0)
+
+Most changes bring the parser closer to the HTML parsing rules of the browsers; documents that follow
+the rules give the same result as before.
+
+**Scanner**
+
+- A **duplicate attribute** is ignored, the first one wins (before, both were reported).
+- Only **ASCII whitespace** (TAB, LF, FF, CR, SPACE) separates attributes and ends tag names, attribute names and unquoted
+  attribute values. Other characters that `Character.isWhitespace()` accepts (VT, U+2003, ...) are part of the name or value:
+  `<img src=x\u000Bonerror=y>` has one attribute `src`, as in a browser. Text that consists of such characters only is
+  ordinary text, for example before `<html>` it starts the body.
+- A stray `/` in a start tag (`<img / src=x>`) no longer drops the following attributes.
+- **NUL** in tag and attribute names, CDATA sections and processing instructions is replaced by U+FFFD, see
+  [NUL characters](#nul-characters).
+- A **BOM** wins over the encoding given with the input source and over a `<meta>` charset.
+- A **CDATA section** that is not closed at the end of the input keeps its trailing `]` characters, and as a comment no
+  `]]` is added any more.
+- Raw text end tags followed by `/` or attributes (`</script foo>`) are recognized; newlines and entities right after a `<`
+  in raw text and CR in `plaintext` are handled like in browsers.
+- **Pull parsing** (`HTMLConfiguration.parse(false)` until it returns `false`) now sends `endDocument`; before, the open
+  elements were never closed and trailing text was lost.
+- Byte streams no longer take quadratic time until the body starts; the recording for a second decoding pass is limited,
+  see `MAX_PLAYBACK_BYTES` in [Properties](#properties).
+- **Faster** on real pages: style, script and attribute values are copied in runs instead of character by character;
+  depending on the page, parsing takes 5 to 50 % less time than with 5.9.0 (most for pages with large inline styles or scripts).
+
+**Tag balancer**
+
+- Whitespace, comments and processing instructions **between `</head>` and `<body>`** are added to the `html` element
+  after the head; before, the whitespace was dropped and comments ended up in the head.
+- `option` and `optgroup` start tags follow the HTML rules; an `option` closes an `option` of its own `select` only.
+- A `template` inside `head` keeps its content; `svg`, `select` and `template` are tracked on the element stack.
+- `endDocument()` no longer switches the feature `ignore-outside-content` on.
+
+**DOM**
+
+- `Document.renameNode()` works for HTML elements, including custom element names (before: `NullPointerException` or
+  `ClassCastException`).
+- System ids and base URIs are resolved by the new `org.htmlunit.cyberneko.util.SystemIdResolver` (RFC 3986).
+
+**Removed or changed API** (adjust subclasses and callers):
+
+| Removed / changed | Replacement |
+|-------------------|-------------|
+| `org.htmlunit.cyberneko.xerces.util.URI` (with `URI.MalformedURIException`) | `java.net.URI`, or `SystemIdResolver.resolve()` / `expandSystemId()` |
+| `HTMLScanner.systemId(String, String)` | `SystemIdResolver.expandSystemId(String, String)` |
+| `HTMLScanner.fixURI(String)` (protected) | `SystemIdResolver.fixURI(String)` |
+| `HTMLScanner.scanEntityRef(...)` (protected) returned `int` | returns `void` |
+| `HTMLTagBalancer.fTemplateFragment`, `fOpenedSvg`, `fOpenedSelect` (protected fields) | the state is taken from the element stack |
+
+**New API**
+
+- `HTMLConfiguration.startIncrementalEvaluation(String)`, `startScriptCreatedParser(String)`,
+  `closeScriptCreatedParser(...)` and `HTMLScanner.startScriptCreatedDocument(String)` with
+  `HTMLScanner.IncrementalEvaluation`: support for `document.write()` and `document.open()` (used by HtmlUnit).
+- Property `HTMLScanner.MAX_PLAYBACK_BYTES`.
 
 ### Tag balancer limits and browser like un-nesting (since 5.7.0)
 
