@@ -69,6 +69,13 @@ public class HTMLScannerEncodingTest {
         assertEquals(TEXT, parse(html, "utf-8", true));
     }
 
+    /** A BOM still takes precedence when the given encoding is certain. */
+    @Test
+    public void bomWithIgnoreSpecifiedCharset() throws Exception {
+        final byte[] html = withUtf8Bom("<p>" + TEXT + "</p>");
+        assertEquals(TEXT, parse(html, "iso-8859-1", true));
+    }
+
     private static byte[] withUtf8Bom(final String html) {
         final byte[] content = html.getBytes(StandardCharsets.UTF_8);
         final byte[] bytes = new byte[UTF8_BOM.length + content.length];
