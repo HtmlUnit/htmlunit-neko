@@ -1230,7 +1230,8 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
             }
 
             final String[] encodings = new String[2];
-            fByteStream = new PlaybackInputStream(inputStream, fMaxPlaybackBytes_);
+            // With a fixed encoding only the bytes read for BOM detection need to be buffered.
+            fByteStream = new PlaybackInputStream(inputStream, fIgnoreSpecifiedCharset_ ? 0 : fMaxPlaybackBytes_);
             // always call detectBomEncoding() to skip bom in case
             // we got an input stream with bom and an encoding
             fByteStream.detectBomEncoding(encodings);
