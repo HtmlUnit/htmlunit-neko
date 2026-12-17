@@ -46,6 +46,32 @@ import org.junit.jupiter.api.Test;
 public class HTMLScannerTest {
 
     @Test
+    public void quotedAttributeValues() throws IOException {
+        final String html = "<div class='  a  b\tc ' title=\"x > y ' z\" empty='' "
+                + "href='url?a=1&amp;b=2' data-text='x\r\ny\0z' id='last'>";
+        for (final int size : new int[] {16, 4096}) {
+            final HTMLConfiguration parser = new HTMLConfiguration();
+            parser.setProperty(HTMLScanner.READER_BUFFER_SIZE, size);
+            final HTMLScanner scanner = parser.getDocumentScanner();
+            final List<String> values = new ArrayList<>();
+            scanner.reset(parser);
+            scanner.setDocumentHandler(new DefaultFilter() {
+                @Override
+                public void startElement(final QName element, final XMLAttributes attrs, final Augmentations augs) {
+                    for (int i = 0; i < attrs.getLength(); i++) {
+                        values.add(attrs.getValue(i));
+                    }
+                    assertEquals(2, scanner.getLineNumber());
+                    assertEquals(html.length() - html.indexOf('\n'), scanner.getColumnNumber());
+                }
+            });
+            scanner.setInputSource(new XMLInputSource(null, "test", null, new StringReader(html), "UTF-8"));
+            scanner.scanDocument(true);
+            assertEquals(List.of("  a  b\tc ", "x > y ' z", "", "url?a=1&b=2", "x\ny\uFFFDz", "last"), values);
+        }
+    }
+
+    @Test
     public void isEncodingCompatible() {
         assertTrue(HTMLScanner.isEncodingCompatible("ISO-8859-1", "ISO-8859-1"));
         assertTrue(HTMLScanner.isEncodingCompatible("UTF-8", "UTF-8"));

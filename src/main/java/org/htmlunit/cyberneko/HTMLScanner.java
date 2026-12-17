@@ -3964,8 +3964,16 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
 
                 // check for the good case first, before we deal with error handling
                 if (c == '"' || c == '\'') {
-                    // scan the attribute value, basically the stuff between quotes
                     final XMLString attribValue = fStringBuffer.clear();
+                    // Subclasses may override scanAttributeQuotedValue.
+                    if (!fNormalizeAttributes_ && !fPlainAttributeValues_ && getClass() == ContentScanner.class) {
+                        final String value = readSimpleQuotedValue(c, attribValue);
+                        if (value != null) {
+                            qName_.setValues(null, aname, aname, null);
+                            attributes.addAttribute(qName_, "CDATA", value, true);
+                            return SCAN_OK;
+                        }
+                    }
 
                     if (fPlainAttributeValues_) {
                         final XMLString plainAttribValue = fStringBufferPlainAttribValue.clear();
@@ -4049,6 +4057,31 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
 
             fCurrentEntity.rewind();
             return SCAN_OK;
+        }
+
+        // No intermediate XMLString is needed when the entire value is already in the buffer.
+        // Otherwise pass the prefix to the regular scanner, leaving the special character unread.
+        private String readSimpleQuotedValue(final int quote, final XMLString prefix) {
+            final char[] buffer = fCurrentEntity.buffer_;
+            final int start = fCurrentEntity.offset_;
+            final int end = fCurrentEntity.length_;
+            int i = start;
+            while (i < end) {
+                final char ch = buffer[i];
+                if (ch == quote) {
+                    fCurrentEntity.consumeTo(i + 1);
+                    return i == start ? "" : new String(buffer, start, i - start);
+                }
+                if (ch == '&' || ch == '\n' || ch == '\r' || ch == 0) {
+                    break;
+                }
+                i++;
+            }
+            if (i > start) {
+                prefix.append(buffer, start, i - start);
+                fCurrentEntity.consumeTo(i);
+            }
+            return null;
         }
 
         /**
