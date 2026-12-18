@@ -498,4 +498,69 @@ public class PlaybackInputStreamTest {
         }
         return total;
     }
+
+    /**
+     * With a playback limit of 0 the bytes read for the BOM detection are still pushed back.
+     * @throws Exception if the test fails
+     */
+    @Test
+    public void limitZeroNoBom() throws Exception {
+        final byte[] bytes = "abcdef".getBytes(StandardCharsets.US_ASCII);
+        try (PlaybackInputStream pbis = new PlaybackInputStream(new ByteArrayInputStream(bytes), 0)) {
+            final String[] encoding = new String[2];
+            pbis.detectBomEncoding(encoding);
+            assertNull(encoding[0]);
+
+            assertArrayEquals(bytes, pbis.readAllBytes());
+            assertFalse(pbis.canPlayback());
+        }
+    }
+
+    /**
+     * With a playback limit of 0 a BOM is detected and skipped.
+     * @throws Exception if the test fails
+     */
+    @Test
+    public void limitZeroUtf8Bom() throws Exception {
+        final byte[] bytes = {(byte) 0xEF, (byte) 0xBB, (byte) 0xBF, 'a', 'b'};
+        try (PlaybackInputStream pbis = new PlaybackInputStream(new ByteArrayInputStream(bytes), 0)) {
+            final String[] encoding = new String[2];
+            pbis.detectBomEncoding(encoding);
+            assertEquals("UTF-8", encoding[0]);
+
+            assertArrayEquals(new byte[] {'a', 'b'}, pbis.readAllBytes());
+        }
+    }
+
+    /**
+     * With a playback limit of 0 the bytes of a partial BOM are content.
+     * @throws Exception if the test fails
+     */
+    @Test
+    public void limitZeroPartialBom() throws Exception {
+        final byte[] bytes = {(byte) 0xEF, (byte) 0xBB, 'x'};
+        try (PlaybackInputStream pbis = new PlaybackInputStream(new ByteArrayInputStream(bytes), 0)) {
+            final String[] encoding = new String[2];
+            pbis.detectBomEncoding(encoding);
+            assertNull(encoding[0]);
+
+            assertArrayEquals(bytes, pbis.readAllBytes());
+        }
+    }
+
+    /**
+     * With a playback limit of 0 the detected bytes survive {@link PlaybackInputStream#clear()}.
+     * @throws Exception if the test fails
+     */
+    @Test
+    public void limitZeroClearKeepsPushback() throws Exception {
+        final byte[] bytes = "ab".getBytes(StandardCharsets.US_ASCII);
+        try (PlaybackInputStream pbis = new PlaybackInputStream(new ByteArrayInputStream(bytes), 0)) {
+            final String[] encoding = new String[2];
+            pbis.detectBomEncoding(encoding);
+            pbis.clear();
+
+            assertArrayEquals(bytes, pbis.readAllBytes());
+        }
+    }
 }
