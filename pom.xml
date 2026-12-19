@@ -31,6 +31,7 @@
 
         <!-- test dependencies -->
         <junit.version>6.1.3</junit.version>
+        <archunit.version>1.5.1</archunit.version>
 
         <!-- quality -->
         <checkstyle.version>12.3.1</checkstyle.version>
@@ -72,6 +73,12 @@
             <groupId>org.junit.platform</groupId>
             <artifactId>junit-platform-launcher</artifactId>
             <version>${junit.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>com.tngtech.archunit</groupId>
+            <artifactId>archunit</artifactId>
+            <version>${archunit.version}</version>
             <scope>test</scope>
         </dependency>
     </dependencies>
