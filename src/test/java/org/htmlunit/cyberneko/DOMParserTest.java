@@ -15,6 +15,9 @@
  */
 package org.htmlunit.cyberneko;
 
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
 import java.io.StringReader;
 
 import org.htmlunit.cyberneko.html.dom.HTMLDocumentImpl;
@@ -70,5 +73,26 @@ public class DOMParserTest {
 
         final DOMParser parser = new DOMParser(HTMLDocumentImpl.class);
         parser.parse(source);
+    }
+
+    /** A document class without a default constructor. */
+    public static final class DocumentWithoutDefaultConstructor extends HTMLDocumentImpl {
+        /**
+         * @param unused not used
+         */
+        public DocumentWithoutDefaultConstructor(final String unused) {
+            super();
+        }
+    }
+
+    /**
+     * A document class that cannot be created gives an IllegalStateException with the cause.
+     */
+    @Test
+    public void documentClassWithoutDefaultConstructor() {
+        final DOMParser parser = new DOMParser(DocumentWithoutDefaultConstructor.class);
+        final IllegalStateException e = assertThrows(IllegalStateException.class,
+            () -> parser.parse(new XMLInputSource(null, "test", null, new StringReader("<p>x</p>"), null)));
+        assertInstanceOf(NoSuchMethodException.class, e.getCause());
     }
 }

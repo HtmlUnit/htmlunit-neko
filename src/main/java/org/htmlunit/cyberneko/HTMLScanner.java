@@ -21,7 +21,6 @@ import java.io.InputStreamReader;
 import java.io.Reader;
 import java.io.StringReader;
 import java.io.UnsupportedEncodingException;
-import java.net.URL;
 import java.nio.charset.Charset;
 import java.util.Locale;
 
@@ -1225,8 +1224,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
         if (reader == null) {
             InputStream inputStream = source.getByteStream();
             if (inputStream == null) {
-                final URL url = new URL(systemId);
-                inputStream = url.openStream();
+                inputStream = SystemIdResolver.toURL(systemId).openStream();
             }
 
             final String[] encodings = new String[2];
@@ -3085,7 +3083,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                         return Scanner.DONE;
                     }
                     default: {
-                        throw new RuntimeException("unknown scanner state: " + fScannerState);
+                        throw new IllegalStateException("unknown scanner state: " + fScannerState);
                     }
                 }
 

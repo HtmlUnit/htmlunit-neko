@@ -80,13 +80,8 @@ public class HTMLWriterFilter extends DefaultFilter {
 
     /** Constructs a writer filter that prints to standard out. */
     public HTMLWriterFilter() {
-        try {
-            encoding_ = StandardCharsets.UTF_8.name();
-            printer_ = new PrintWriter(new OutputStreamWriter(System.out, encoding_));
-        }
-        catch (final UnsupportedEncodingException e) {
-            throw new RuntimeException(e.getMessage());
-        }
+        encoding_ = StandardCharsets.UTF_8.name();
+        printer_ = new PrintWriter(new OutputStreamWriter(System.out, StandardCharsets.UTF_8));
         htmlElements_ = new HTMLElements();
     }
 

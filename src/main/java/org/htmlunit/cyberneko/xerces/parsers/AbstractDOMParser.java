@@ -287,7 +287,7 @@ public class AbstractDOMParser extends AbstractXMLDocumentParser {
         else {
             // use specified document class
             try {
-                fDocument = fDocumentClass.newInstance();
+                fDocument = fDocumentClass.getDeclaredConstructor().newInstance();
                 fDocumentImpl = (CoreDocumentImpl) fDocument;
 
                 // REVISIT: when DOM Level 3 is REC rely on
@@ -301,10 +301,10 @@ public class AbstractDOMParser extends AbstractXMLDocumentParser {
                     fDocumentImpl.setDocumentURI(locator.getSystemId());
                 }
             }
-            catch (final Exception e) {
-                throw new RuntimeException(
+            catch (final ReflectiveOperationException | ClassCastException e) {
+                throw new IllegalStateException(
                         DOMMessageFormatter.formatMessage("CannotCreateDocumentClass",
-                                                new Object[] {fDocumentClass.getSimpleName()}));
+                                                new Object[] {fDocumentClass.getSimpleName()}), e);
             }
         }
         fCurrentNode = fDocument;

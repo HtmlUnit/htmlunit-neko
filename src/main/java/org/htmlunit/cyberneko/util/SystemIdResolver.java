@@ -15,8 +15,10 @@
 package org.htmlunit.cyberneko.util;
 
 import java.io.File;
+import java.net.MalformedURLException;
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.net.URL;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -249,5 +251,86 @@ public final class SystemIdResolver {
     private static void removeLastSegment(final StringBuilder out) {
         final int slash = out.lastIndexOf("/");
         out.setLength(slash == -1 ? 0 : slash);
+    }
+
+    /**
+     * Converts an (expanded) system id into a URL to read from, without the {@code URL}
+     * constructors deprecated since Java 20. {@code new URL(String)} accepted characters that
+     * {@link URI} does not (spaces, quotes, {@code < > \\ ^ ` { | }}, a {@code %} without two hex
+     * digits, a second {@code #}); they are percent-encoded first.
+     *
+     * @param systemId the system id
+     * @return the URL
+     * @throws MalformedURLException if the system id is empty, relative or has an unknown protocol
+     */
+    public static URL toURL(final String systemId) throws MalformedURLException {
+        if (systemId == null || systemId.isEmpty()) {
+            throw new MalformedURLException("no system id");
+        }
+        URI uri = parse(systemId);
+        if (uri == null) {
+            uri = parse(encodeIllegalCharacters(systemId));
+        }
+        if (uri == null) {
+            throw new MalformedURLException("invalid system id: " + systemId);
+        }
+        try {
+            return uri.toURL();
+        }
+        catch (final IllegalArgumentException e) {
+            // not absolute
+            final MalformedURLException exception = new MalformedURLException(e.getMessage() + ": " + systemId);
+            exception.initCause(e);
+            throw exception;
+        }
+    }
+
+    /**
+     * Percent-encodes the ASCII characters {@link URI} does not accept; brackets in the
+     * authority (IPv6 hosts) stay.
+     */
+    private static String encodeIllegalCharacters(final String systemId) {
+        int authorityEnd = -1;
+        final int schemeEnd = systemId.indexOf("://");
+        if (schemeEnd != -1) {
+            authorityEnd = schemeEnd + 3;
+            while (authorityEnd < systemId.length() && "/?#".indexOf(systemId.charAt(authorityEnd)) == -1) {
+                authorityEnd++;
+            }
+        }
+
+        final StringBuilder result = new StringBuilder(systemId.length() + 16);
+        boolean fragment = false;
+        for (int i = 0; i < systemId.length(); i++) {
+            final char c = systemId.charAt(i);
+            final boolean encode;
+            if (c <= ' ' || c == 0x7F || "\"<>\\^`{|}".indexOf(c) != -1) {
+                encode = true;
+            }
+            else if (c == '[' || c == ']') {
+                encode = i >= authorityEnd;
+            }
+            else if (c == '%') {
+                encode = i + 2 >= systemId.length()
+                        || Character.digit(systemId.charAt(i + 1), 16) == -1
+                        || Character.digit(systemId.charAt(i + 2), 16) == -1;
+            }
+            else if (c == '#') {
+                encode = fragment;
+                fragment = true;
+            }
+            else {
+                encode = false;
+            }
+
+            if (encode) {
+                result.append('%').append(Character.toUpperCase(Character.forDigit(c >> 4, 16)))
+                    .append(Character.toUpperCase(Character.forDigit(c & 0xF, 16)));
+            }
+            else {
+                result.append(c);
+            }
+        }
+        return result.toString();
     }
 }

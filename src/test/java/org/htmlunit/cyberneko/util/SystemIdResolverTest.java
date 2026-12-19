@@ -16,6 +16,9 @@ package org.htmlunit.cyberneko.util;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import java.net.MalformedURLException;
 
 import org.junit.jupiter.api.Test;
 
@@ -117,5 +120,54 @@ public class SystemIdResolverTest {
             dir = dir + "/";
         }
         return dir;
+    }
+
+    /**
+     * Valid URIs give the same URL as the deprecated {@code new URL(String)}.
+     * @throws Exception if the test fails
+     */
+    @Test
+    public void toUrlValid() throws Exception {
+        final String[] ids = {"http://a/b", "https://a/b%20c", "http://user@host:8080/p?q#f", "http://[::1]/x",
+            "file:/C:/dir/file.html", "file:///C:/x/\u00e4.html", "jar:file:/x.jar!/a.html", "mailto:x@y",
+            "http://a/\u20ac?x=\u00fc"};
+        for (final String id : ids) {
+            @SuppressWarnings("deprecation")
+            final String legacy = new java.net.URL(id).toExternalForm();
+            assertEquals(legacy, SystemIdResolver.toURL(id).toExternalForm(), id);
+        }
+    }
+
+    /**
+     * Characters {@link java.net.URI} does not accept are percent-encoded.
+     * @throws Exception if the test fails
+     */
+    @Test
+    public void toUrlEncodesIllegalCharacters() throws Exception {
+        final String[][] tests = {
+            {"http://a/b c", "http://a/b%20c"},
+            {"file:/tmp/a b.html", "file:/tmp/a%20b.html"},
+            {"http://a/?q=<x>&y=\"z\"", "http://a/?q=%3Cx%3E&y=%22z%22"},
+            {"http://a/b{c}|d^e`f\\g", "http://a/b%7Bc%7D%7Cd%5Ee%60f%5Cg"},
+            {"http://a/%zz", "http://a/%25zz"},
+            {"http://a/100%", "http://a/100%25"},
+            {"http://a/b#c#d", "http://a/b#c%23d"},
+            {"http://a/b[1]", "http://a/b%5B1%5D"},
+            {"http://[::1]/b c", "http://[::1]/b%20c"},
+        };
+        for (final String[] test : tests) {
+            assertEquals(test[1], SystemIdResolver.toURL(test[0]).toExternalForm(), test[0]);
+        }
+    }
+
+    /**
+     * Empty, relative and unknown system ids fail like {@code new URL(String)}.
+     */
+    @Test
+    public void toUrlInvalid() {
+        assertThrows(MalformedURLException.class, () -> SystemIdResolver.toURL(null));
+        assertThrows(MalformedURLException.class, () -> SystemIdResolver.toURL(""));
+        assertThrows(MalformedURLException.class, () -> SystemIdResolver.toURL("foo.html"));
+        assertThrows(MalformedURLException.class, () -> SystemIdResolver.toURL("abc:x"));
     }
 }

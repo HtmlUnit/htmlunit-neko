@@ -18,6 +18,7 @@ package org.htmlunit.cyberneko;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.util.Arrays;
 import java.util.Properties;
 
@@ -109,7 +110,7 @@ public final class HTMLNamedEntitiesParser {
         catch (final IOException e) {
             // we are doomed and hence can break the entire setup due to some incorrect classpath
             // or build
-            throw new RuntimeException("Unable to initilaize the HTML entities from file");
+            throw new UncheckedIOException("Unable to initialize the HTML entities from file", e);
         }
     }
 
@@ -291,7 +292,7 @@ public final class HTMLNamedEntitiesParser {
                 // safety check, just for the initial programming and later updates then
                 // for daily life
                 if (!entity.equals(entityOrFragment_)) {
-                    throw new RuntimeException("Illegal state reached");
+                    throw new IllegalStateException("Illegal state reached");
                 }
 
                 // declare this an intermediate match
@@ -413,7 +414,7 @@ public final class HTMLNamedEntitiesParser {
             if (offset_ > 0) {
                 // that is just for later to tell us that we don't understand our
                 // own code anymore and called that incorrectly
-                throw new RuntimeException("Optimize was called twice");
+                throw new IllegalStateException("Optimize was called twice");
             }
 
             // ok, smallest char is the start

@@ -220,7 +220,7 @@ public abstract class NodeImpl implements Node, NodeList, EventTarget, Cloneable
         catch (final CloneNotSupportedException e) {
             // if we get here we have an error in our program we may as well
             // be vocal about it, so that people can take appropriate action.
-            throw new RuntimeException("**Internal Error**" + e);
+            throw new IllegalStateException("**Internal Error**", e);
         }
 
         // Need to break the association w/ original kids
