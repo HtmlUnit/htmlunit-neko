@@ -154,4 +154,33 @@ public class NameSymbolTableTest {
         table.clear();
         assertNotSame(first, table.internShortValue(buf, 0, buf.length));
     }
+
+    @Test
+    public void dynamicCacheGrowthAndClear() {
+        final NameSymbolTable table = new NameSymbolTable();
+        final int count = 24;
+        final String[] names = new String[count];
+        final String[] values = new String[count];
+
+        for (int i = 0; i < count; i++) {
+            names[i] = intern(table, "x-dyn-tag-grow-" + i);
+            final char[] valBuf = ("dyn-val-" + i).toCharArray();
+            values[i] = table.internShortValue(valBuf, 0, valBuf.length);
+        }
+
+        for (int i = 0; i < count; i++) {
+            assertSame(names[i], intern(table, "x-dyn-tag-grow-" + i));
+            final char[] valBuf = ("dyn-val-" + i).toCharArray();
+            assertSame(values[i], table.internShortValue(valBuf, 0, valBuf.length));
+        }
+
+        table.clear();
+        final String afterName = intern(table, "x-dyn-tag-grow-0");
+        assertEquals("x-dyn-tag-grow-0", afterName);
+        assertNotSame(names[0], afterName);
+        final char[] val0Buf = "dyn-val-0".toCharArray();
+        final String afterVal = table.internShortValue(val0Buf, 0, val0Buf.length);
+        assertEquals("dyn-val-0", afterVal);
+        assertNotSame(values[0], afterVal);
+    }
 }

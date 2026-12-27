@@ -36,14 +36,16 @@ public final class NameSymbolTable {
     private static final String[] STATIC_NAMES = new String[STATIC_CAPACITY];
     private static final int[] STATIC_HASHES = new int[STATIC_CAPACITY];
 
-    /** Size of the per-instance dynamic name cache (power of 2). */
-    private static final int DYNAMIC_NAME_CAPACITY = 256;
-    private static final int DYNAMIC_NAME_MASK = DYNAMIC_NAME_CAPACITY - 1;
+    /** Initial size of per-instance dynamic caches (power of 2) to stay cheap on tiny fragments. */
+    private static final int INITIAL_DYNAMIC_CAPACITY = 16;
+    private static final int GROW_THRESHOLD = 8;
+
+    /** Grown size of the per-instance dynamic name cache (power of 2). */
+    private static final int DYNAMIC_NAME_CAPACITY = 512;
     private static final int MAX_CACHED_NAME_LENGTH = 64;
 
-    /** Size of the per-instance short attribute value cache (power of 2). */
+    /** Grown size of the per-instance short attribute value cache (power of 2). */
     private static final int DYNAMIC_VALUE_CAPACITY = 256;
-    private static final int DYNAMIC_VALUE_MASK = DYNAMIC_VALUE_CAPACITY - 1;
     private static final int MAX_CACHED_VALUE_LENGTH = 32;
 
     static {
@@ -119,9 +121,13 @@ public final class NameSymbolTable {
 
     private String[] dynamicNames_;
     private int[] dynamicHashes_;
+    private int dynamicNameMask_;
+    private int dynamicNameInserts_;
 
     private String[] dynamicValues_;
     private int[] dynamicValueHashes_;
+    private int dynamicValueMask_;
+    private int dynamicValueInserts_;
 
     private static void addStatic(final String s) {
         final int hash = s.hashCode();
@@ -178,25 +184,53 @@ public final class NameSymbolTable {
         }
 
         // 2. Check per-instance direct-mapped cache
-        final int dIdx = hash & DYNAMIC_NAME_MASK;
-        if (dynamicNames_ != null && dynamicHashes_[dIdx] == hash) {
-            final String cached = dynamicNames_[dIdx];
-            if (cached != null && equalsChars(cached, buf, off, len)) {
-                return cached;
+        if (dynamicNames_ != null) {
+            final int dIdx = hash & dynamicNameMask_;
+            if (dynamicHashes_[dIdx] == hash) {
+                final String cached = dynamicNames_[dIdx];
+                if (cached != null && equalsChars(cached, buf, off, len)) {
+                    return cached;
+                }
             }
         }
 
-        // 3. Allocate and cache short/medium names
+        // 3. Allocate and cache short/medium names (growing 16 -> 512 on demand)
         final String s = new String(buf, off, len);
         if (len <= MAX_CACHED_NAME_LENGTH) {
             if (dynamicNames_ == null) {
-                dynamicNames_ = new String[DYNAMIC_NAME_CAPACITY];
-                dynamicHashes_ = new int[DYNAMIC_NAME_CAPACITY];
+                dynamicNames_ = new String[INITIAL_DYNAMIC_CAPACITY];
+                dynamicHashes_ = new int[INITIAL_DYNAMIC_CAPACITY];
+                dynamicNameMask_ = INITIAL_DYNAMIC_CAPACITY - 1;
+                dynamicNameInserts_ = 1;
             }
+            else if (dynamicNameMask_ == INITIAL_DYNAMIC_CAPACITY - 1 && ++dynamicNameInserts_ > GROW_THRESHOLD) {
+                growDynamicNames();
+            }
+            final int dIdx = hash & dynamicNameMask_;
             dynamicNames_[dIdx] = s;
             dynamicHashes_[dIdx] = hash;
         }
         return s;
+    }
+
+    private void growDynamicNames() {
+        final String[] oldNames = dynamicNames_;
+        final int[] oldHashes = dynamicHashes_;
+        final String[] newNames = new String[DYNAMIC_NAME_CAPACITY];
+        final int[] newHashes = new int[DYNAMIC_NAME_CAPACITY];
+        final int newMask = DYNAMIC_NAME_CAPACITY - 1;
+        for (int i = 0; i < oldNames.length; i++) {
+            final String name = oldNames[i];
+            if (name != null) {
+                final int h = oldHashes[i];
+                final int idx = h & newMask;
+                newNames[idx] = name;
+                newHashes[idx] = h;
+            }
+        }
+        dynamicNames_ = newNames;
+        dynamicHashes_ = newHashes;
+        dynamicNameMask_ = newMask;
     }
 
     /**
@@ -222,22 +256,50 @@ public final class NameSymbolTable {
             hash = 31 * hash + buf[i];
         }
 
-        final int idx = hash & DYNAMIC_VALUE_MASK;
-        if (dynamicValues_ == null) {
-            dynamicValues_ = new String[DYNAMIC_VALUE_CAPACITY];
-            dynamicValueHashes_ = new int[DYNAMIC_VALUE_CAPACITY];
-        }
-        else if (dynamicValueHashes_[idx] == hash) {
-            final String cached = dynamicValues_[idx];
-            if (cached != null && equalsChars(cached, buf, off, len)) {
-                return cached;
+        if (dynamicValues_ != null) {
+            final int idx = hash & dynamicValueMask_;
+            if (dynamicValueHashes_[idx] == hash) {
+                final String cached = dynamicValues_[idx];
+                if (cached != null && equalsChars(cached, buf, off, len)) {
+                    return cached;
+                }
             }
         }
 
         final String s = new String(buf, off, len);
+        if (dynamicValues_ == null) {
+            dynamicValues_ = new String[INITIAL_DYNAMIC_CAPACITY];
+            dynamicValueHashes_ = new int[INITIAL_DYNAMIC_CAPACITY];
+            dynamicValueMask_ = INITIAL_DYNAMIC_CAPACITY - 1;
+            dynamicValueInserts_ = 1;
+        }
+        else if (dynamicValueMask_ == INITIAL_DYNAMIC_CAPACITY - 1 && ++dynamicValueInserts_ > GROW_THRESHOLD) {
+            growDynamicValues();
+        }
+        final int idx = hash & dynamicValueMask_;
         dynamicValues_[idx] = s;
         dynamicValueHashes_[idx] = hash;
         return s;
+    }
+
+    private void growDynamicValues() {
+        final String[] oldValues = dynamicValues_;
+        final int[] oldHashes = dynamicValueHashes_;
+        final String[] newValues = new String[DYNAMIC_VALUE_CAPACITY];
+        final int[] newHashes = new int[DYNAMIC_VALUE_CAPACITY];
+        final int newMask = DYNAMIC_VALUE_CAPACITY - 1;
+        for (int i = 0; i < oldValues.length; i++) {
+            final String value = oldValues[i];
+            if (value != null) {
+                final int h = oldHashes[i];
+                final int idx = h & newMask;
+                newValues[idx] = value;
+                newHashes[idx] = h;
+            }
+        }
+        dynamicValues_ = newValues;
+        dynamicValueHashes_ = newHashes;
+        dynamicValueMask_ = newMask;
     }
 
     /**
@@ -246,9 +308,11 @@ public final class NameSymbolTable {
     public void clear() {
         if (dynamicNames_ != null) {
             Arrays.fill(dynamicNames_, null);
+            dynamicNameInserts_ = 0;
         }
         if (dynamicValues_ != null) {
             Arrays.fill(dynamicValues_, null);
+            dynamicValueInserts_ = 0;
         }
     }
 

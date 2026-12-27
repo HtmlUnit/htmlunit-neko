@@ -365,4 +365,10 @@ public final class PlaybackInputStream extends InputStream {
         }
         return true;
     }
+
+    /** Closes the underlying input stream. */
+    @Override
+    public void close() throws IOException {
+        in_.close();
+    }
 }

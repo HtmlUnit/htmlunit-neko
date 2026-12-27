@@ -793,20 +793,25 @@ public class HTMLElements implements HTMLElementsProvider {
         return false;
     }
 
+    final Element createUnknownElement(final String ename) {
+        final Element element = new Element(UNKNOWN,
+                                            ename.toUpperCase(Locale.ROOT),
+                                            NO_SUCH_ELEMENT.flags,
+                                            NO_SUCH_ELEMENT.parentCodes_,
+                                            NO_SUCH_ELEMENT.bounds,
+                                            NO_SUCH_ELEMENT.closes);
+        element.parent = NO_SUCH_ELEMENT.parent;
+        return element;
+    }
+
     /**
      * {@inheritDoc}
      */
     @Override
     public final Element getElement(final String ename) {
-        Element element = getElement(ename, NO_SUCH_ELEMENT);
+        final Element element = getElement(ename, NO_SUCH_ELEMENT);
         if (element == NO_SUCH_ELEMENT) {
-            element = new Element(UNKNOWN,
-                                    ename.toUpperCase(Locale.ROOT),
-                                    NO_SUCH_ELEMENT.flags,
-                                    NO_SUCH_ELEMENT.parentCodes_,
-                                    NO_SUCH_ELEMENT.bounds,
-                                    NO_SUCH_ELEMENT.closes);
-            element.parent = NO_SUCH_ELEMENT.parent;
+            return createUnknownElement(ename);
         }
         return element;
     }
@@ -875,20 +880,18 @@ public class HTMLElements implements HTMLElementsProvider {
             unknownElements_ = new FastHashMap<>(11, 0.50f);
         }
 
+        final Element createUnknownElement(final String ename) {
+            return htmlElements_.createUnknownElement(ename);
+        }
+
         /**
          * {@inheritDoc}
          */
         @Override
         public Element getElement(final String ename) {
-            Element element = getElement(ename, htmlElements_.NO_SUCH_ELEMENT);
+            final Element element = getElement(ename, htmlElements_.NO_SUCH_ELEMENT);
             if (element == htmlElements_.NO_SUCH_ELEMENT) {
-                element = new Element(UNKNOWN,
-                                        ename.toUpperCase(Locale.ROOT),
-                                        htmlElements_.NO_SUCH_ELEMENT.flags,
-                                        htmlElements_.NO_SUCH_ELEMENT.parentCodes_,
-                                        htmlElements_.NO_SUCH_ELEMENT.bounds,
-                                        htmlElements_.NO_SUCH_ELEMENT.closes);
-                element.parent = htmlElements_.NO_SUCH_ELEMENT.parent;
+                return htmlElements_.createUnknownElement(ename);
             }
             return element;
         }

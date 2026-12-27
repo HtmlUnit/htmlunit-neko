@@ -24,7 +24,6 @@ import java.util.Map;
 
 import org.htmlunit.cyberneko.HTMLElements.Element;
 import org.htmlunit.cyberneko.filters.NamespaceBinder;
-import org.htmlunit.cyberneko.util.FastHashMap;
 import org.htmlunit.cyberneko.xerces.util.XMLAttributesImpl;
 import org.htmlunit.cyberneko.xerces.util.XMLAttributesImpl.EmptyXMLAttributesImpl;
 import org.htmlunit.cyberneko.xerces.xni.Augmentations;
@@ -330,8 +329,14 @@ public class HTMLTagBalancer
     /** Maximum number of pooled XMLAttributesImpl snapshots for Info entries. */
     private static final int ATTR_POOL_SIZE = 16;
 
-    /** Maximum number of cached UNKNOWN elements per balancer instance. */
-    private static final int MAX_UNKNOWN_ELEMENTS = 256;
+    /** Initial size of per-instance unknown-element direct-mapped cache (power of 2). */
+    private static final int INITIAL_UNKNOWN_CAPACITY = 16;
+
+    /** Grown size of per-instance unknown-element direct-mapped cache (power of 2). */
+    private static final int MAX_UNKNOWN_CAPACITY = 256;
+
+    /** Number of recycled Info entries before allocating the per-instance Info pool. */
+    private static final int INFO_POOL_WARM_THRESHOLD = 8;
 
     /** The inline stack. */
     protected final InfoStack fFormattingStack = new InfoStack(10);
@@ -340,11 +345,15 @@ public class HTMLTagBalancer
     private XMLAttributesImpl[] attrPool_;
     private int attrPoolCount_;
 
-    /** Bounded per-instance cache of unknown elements to avoid repeated allocation and uppercasing. */
-    private FastHashMap<String, HTMLElements.Element> unknownElements_;
+    /** Two-tier direct-mapped cache of unknown elements to avoid repeated allocation and uppercasing. */
+    private String[] unknownKeys_;
+    private HTMLElements.Element[] unknownValues_;
+    private int unknownMask_;
+    private int unknownInserts_;
 
     /** Lazily allocated single-slot-per-element-code free list for reusing {@link Info} instances. */
     private Info[] infoPool_;
+    private int infoRecycleCount_;
 
     /** True if seen anything. Important for xml declaration. */
     protected boolean fSeenAnything;
@@ -571,12 +580,15 @@ public class HTMLTagBalancer
             }
             attrPoolCount_ = 0;
         }
-        if (unknownElements_ != null) {
-            unknownElements_.clear();
+        if (unknownKeys_ != null) {
+            Arrays.fill(unknownKeys_, null);
+            Arrays.fill(unknownValues_, null);
+            unknownInserts_ = 0;
         }
         if (infoPool_ != null) {
             Arrays.fill(infoPool_, null);
         }
+        infoRecycleCount_ = 0;
     }
 
     /** Sets a feature. */
@@ -1828,6 +1840,9 @@ public class HTMLTagBalancer
         final int code = info.element.code;
         if (code >= 0 && code < HTMLElements.UNKNOWN) {
             if (infoPool_ == null) {
+                if (++infoRecycleCount_ < INFO_POOL_WARM_THRESHOLD) {
+                    return;
+                }
                 infoPool_ = new Info[HTMLElements.UNKNOWN];
             }
             if (infoPool_[code] == null) {
@@ -2108,20 +2123,58 @@ public class HTMLTagBalancer
         final HTMLElementsProvider htmlElements = htmlConfiguration_.getHtmlElements();
         HTMLElements.Element elem = htmlElements.getElement(name, null);
         if (elem == null) {
-            elem = unknownElements_ != null ? unknownElements_.get(name) : null;
-            if (elem == null) {
-                elem = htmlElements.getElement(name);
-                if (elem.code == HTMLElements.UNKNOWN) {
-                    if (unknownElements_ == null) {
-                        unknownElements_ = new FastHashMap<>(16, 0.5f);
-                    }
-                    if (unknownElements_.size() < MAX_UNKNOWN_ELEMENTS) {
-                        unknownElements_.put(name, elem);
-                    }
+            final int hash = name.hashCode();
+            if (unknownKeys_ != null) {
+                final int idx = hash & unknownMask_;
+                final String cachedKey = unknownKeys_[idx];
+                if (name.equals(cachedKey)) {
+                    return unknownValues_[idx];
                 }
+            }
+            if (htmlElements instanceof HTMLElements he) {
+                elem = he.createUnknownElement(name);
+            }
+            else if (htmlElements instanceof HTMLElements.HTMLElementsWithCache hwc) {
+                elem = hwc.createUnknownElement(name);
+            }
+            else {
+                elem = htmlElements.getElement(name);
+            }
+            if (elem.code == HTMLElements.UNKNOWN) {
+                cacheUnknownElement(name, hash, elem);
             }
         }
         return elem;
+    }
+
+    private void cacheUnknownElement(final String name, final int hash, final HTMLElements.Element elem) {
+        if (unknownKeys_ == null) {
+            unknownKeys_ = new String[INITIAL_UNKNOWN_CAPACITY];
+            unknownValues_ = new HTMLElements.Element[INITIAL_UNKNOWN_CAPACITY];
+            unknownMask_ = INITIAL_UNKNOWN_CAPACITY - 1;
+            unknownInserts_ = 1;
+        }
+        else if (unknownMask_ == INITIAL_UNKNOWN_CAPACITY - 1 && ++unknownInserts_ > INFO_POOL_WARM_THRESHOLD) {
+            final String[] oldKeys = unknownKeys_;
+            final HTMLElements.Element[] oldValues = unknownValues_;
+            final String[] newKeys = new String[MAX_UNKNOWN_CAPACITY];
+            final HTMLElements.Element[] newValues = new HTMLElements.Element[MAX_UNKNOWN_CAPACITY];
+            final int newMask = MAX_UNKNOWN_CAPACITY - 1;
+            for (int i = 0; i < oldKeys.length; i++) {
+                final String k = oldKeys[i];
+                if (k != null) {
+                    final int idx = k.hashCode() & newMask;
+                    newKeys[idx] = k;
+                    newValues[idx] = oldValues[i];
+                }
+            }
+            unknownKeys_ = newKeys;
+            unknownValues_ = newValues;
+            unknownMask_ = newMask;
+        }
+        final int idx = hash & unknownMask_;
+        unknownKeys_[idx] = name;
+        unknownValues_[idx] = elem;
     }
 
     /**

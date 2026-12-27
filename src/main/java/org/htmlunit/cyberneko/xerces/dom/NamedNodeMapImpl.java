@@ -94,10 +94,10 @@ public class NamedNodeMapImpl implements NamedNodeMap {
      */
     protected final void insertNode(final int index, final Node arg) {
         if (nodes_ == null) {
-            nodes_ = new Node[1];
+            nodes_ = new Node[4];
         }
         else if (size_ == nodes_.length) {
-            final int newCap = nodes_.length == 1 ? 2 : nodes_.length + (nodes_.length >> 1) + 1;
+            final int newCap = nodes_.length < 2 ? 4 : nodes_.length + (nodes_.length >> 1) + 1;
             final Node[] grown = new Node[newCap];
             System.arraycopy(nodes_, 0, grown, 0, index);
             System.arraycopy(nodes_, index, grown, index + 1, size_ - index);
