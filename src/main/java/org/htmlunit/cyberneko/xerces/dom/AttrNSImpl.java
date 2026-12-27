@@ -37,9 +37,6 @@ public class AttrNSImpl extends AttrImpl {
     /** DOM2: Namespace URI. */
     private String namespaceURI_;
 
-    /** DOM2: localName. */
-    private String localName_;
-
     /**
      * DOM2: Constructor for Namespace implementation.
      *
@@ -54,21 +51,15 @@ public class AttrNSImpl extends AttrImpl {
 
     private void setName(final String namespaceURI, final String qname) {
         final CoreDocumentImpl ownerDocument = ownerDocument();
-        final String prefix;
         // DOM Level 3: namespace URI is never empty string.
-        namespaceURI_ = namespaceURI;
-        if (namespaceURI != null) {
-            namespaceURI_ = (namespaceURI.isEmpty()) ? null : namespaceURI;
-
-        }
+        namespaceURI_ = (namespaceURI != null && namespaceURI.isEmpty()) ? null : namespaceURI;
         final int colon1 = qname.indexOf(':');
         final int colon2 = qname.lastIndexOf(':');
         ownerDocument.checkNamespaceWF(qname, colon1, colon2);
         if (colon1 < 0) {
             // there is no prefix
-            localName_ = qname;
             if (ownerDocument.errorChecking) {
-                ownerDocument.checkQName(null, localName_);
+                ownerDocument.checkQName(null, qname);
 
                 if ("xmlns".equals(qname) && (namespaceURI == null || !namespaceURI.equals(NamespaceContext.XMLNS_URI))
                         || (namespaceURI != null && namespaceURI.equals(NamespaceContext.XMLNS_URI)
@@ -79,9 +70,9 @@ public class AttrNSImpl extends AttrImpl {
             }
         }
         else {
-            prefix = qname.substring(0, colon1);
-            localName_ = qname.substring(colon2 + 1);
-            ownerDocument.checkQName(prefix, localName_);
+            final String prefix = qname.substring(0, colon1);
+            final String localName = qname.substring(colon2 + 1);
+            ownerDocument.checkQName(prefix, localName);
             ownerDocument.checkDOMNSErr(prefix, namespaceURI);
         }
     }
@@ -97,8 +88,6 @@ public class AttrNSImpl extends AttrImpl {
     public AttrNSImpl(final CoreDocumentImpl ownerDocument, final String namespaceURI,
                         final String qualifiedName, final String localName) {
         super(ownerDocument, qualifiedName);
-
-        this.localName_ = localName;
         namespaceURI_ = namespaceURI;
     }
 
@@ -171,9 +160,10 @@ public class AttrNSImpl extends AttrImpl {
      */
     @Override
     public void setPrefix(final String prefix) throws DOMException {
+        final String localName = getLocalName();
         // update node name with new qualifiedName
         if (prefix == null || prefix.isEmpty()) {
-            name = localName_;
+            name = localName;
             return;
         }
 
@@ -205,7 +195,7 @@ public class AttrNSImpl extends AttrImpl {
             }
         }
 
-        name = prefix + ":" + localName_;
+        name = prefix + ":" + localName;
     }
 
     /**
@@ -218,7 +208,8 @@ public class AttrNSImpl extends AttrImpl {
      */
     @Override
     public String getLocalName() {
-        return localName_;
+        final int idx = name.lastIndexOf(':');
+        return idx < 0 ? name : name.substring(idx + 1);
     }
 
     /**

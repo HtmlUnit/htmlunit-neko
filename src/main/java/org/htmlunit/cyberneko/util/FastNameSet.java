@@ -215,14 +215,8 @@ public class FastNameSet {
         if (length == 0) {
             return 0;
         }
-        char first = name.charAt(0);
-        if (first >= 'A' && first <= 'Z') {
-            first += 'a' - 'A';
-        }
-        char last = name.charAt(length - 1);
-        if (last >= 'A' && last <= 'Z') {
-            last += 'a' - 'A';
-        }
+        final int first = name.charAt(0) | 0x20;
+        final int last = name.charAt(length - 1) | 0x20;
         return (length * 7 + first * 31 + last) & 63;
     }
 

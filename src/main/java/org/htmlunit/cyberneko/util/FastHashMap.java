@@ -104,7 +104,7 @@ public class FastHashMap<K, V> implements Serializable {
         }
 
         //we check FREE and REMOVED prior to this call
-        if (k.hashCode() == srcHashCode && k.equals(key)) {
+        if (k == key || (k.hashCode() == srcHashCode && k.equals(key))) {
             return (V) m_data_[ptr + 1];
         }
 
@@ -114,7 +114,7 @@ public class FastHashMap<K, V> implements Serializable {
             if (k == FREE_KEY) {
                 return null;
             }
-            if (k.hashCode() == srcHashCode && k.equals(key)) {
+            if (k == key || (k.hashCode() == srcHashCode && k.equals(key))) {
                 return (V) m_data_[ptr + 1];
             }
         }

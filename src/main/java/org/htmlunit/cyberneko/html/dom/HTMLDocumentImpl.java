@@ -16,11 +16,7 @@
 package org.htmlunit.cyberneko.html.dom;
 
 import java.io.StringWriter;
-import java.lang.reflect.Constructor;
-import java.util.Arrays;
-import java.util.HashMap;
 import java.util.Locale;
-import java.util.Map;
 
 import org.htmlunit.cyberneko.filters.NamespaceBinder;
 import org.htmlunit.cyberneko.util.FastHashMap;
@@ -60,28 +56,6 @@ import org.w3c.dom.html.HTMLTitleElement;
 public class HTMLDocumentImpl extends DocumentImpl implements HTMLDocument {
 
     /**
-     * All valid HTML5 tags without deprecated elements, see
-     * <a href="https://www.tutorialrepublic.com/html-reference/html5-tags.php">HTML5 tags</a>.
-     */
-    private static final String[] HTML5ELEMENTS = {
-        "A", "ABBR", "ADDRESS", "AREA", "ARTICLE", "ASIDE", "AUDIO",
-        "B", "BASE", "BDI", "BDO", "BLOCKQUOTE", "BODY", "BR", "BUTTON",
-        "CANVAS", "CAPTION", "CITE", "CODE", "COL", "COLGROUP", "DATA",
-        "DATALIST", "DD", "DEL", "DETAILS", "DFN", "DIALOG", "DIV",
-        "DL", "DT", "EM", "EMBED", "FIELDSET", "FIGCAPTION", "FIGURE",
-        "FOOTER", "FORM", "HEAD", "HEADER", "HGROUP", "H1", "HR", "HTML",
-        "I", "IFRAME", "IMG", "INPUT", "INS", "KBD", "KEYGEN", "LABEL",
-        "LEGEND", "LI", "LINK", "MAIN", "MAP", "MARK", "MENU", "MENUITEM",
-        "META", "METER", "NAV", "NOSCRIPT", "OBJECT", "OL", "OPTGROUP",
-        "OPTION", "OUTPUT", "P", "PARAM", "PICTURE", "PRE", "PROGRESS",
-        "Q", "RP", "RT", "RUBY", "S", "SAMP", "SCRIPT", "SECTION",
-        "SELECT", "SMALL", "SOURCE", "SPAN", "STRONG", "STYLE", "SUB",
-        "SUMMARY", "SUP", "SVG", "TABLE", "TBODY", "TD", "TEMPLATE",
-        "TEXTAREA", "TFOOT", "TH", "THEAD", "TIME", "TITLE", "TR",
-        "TRACK", "U", "UL", "VAR", "VIDEO", "WBR"
-    };
-
-    /**
      * Holds <code>HTMLCollectionImpl</code> object with live collection of all
      * anchors in document. This reference is on demand only once.
      */
@@ -119,127 +93,144 @@ public class HTMLDocumentImpl extends DocumentImpl implements HTMLDocument {
     private StringWriter        writer_;
 
     /**
-     * Holds names and classes of HTML element types. When an element with a
-     * particular tag name is created, the matching {@link java.lang.Class}
-     * is used to create the element object. For example, &lt;A&gt; matches
-     * {@link HTMLAnchorElementImpl}. This static table is shared across all
-     * HTML documents.
-     *
-     * @see #createElement
+     * Shared lookup table of specialized HTML element subclasses keyed by both
+     * uppercase and lowercase tag names. Plain {@link HTMLElementImpl} tags are
+     * omitted and fall straight through to {@code new HTMLElementImpl(this, tagName)}.
      */
-    private static final FastHashMap<String, ElementTypesHTMLHolder> ELEMENT_TYPES_HTML_LOWER
-                            = new FastHashMap<>(11, 0.5f);
-    private static final FastHashMap<String, ElementTypesHTMLHolder> ELEMENT_TYPES_HTML_UPPER
-                            = new FastHashMap<>(11, 0.5f);
-
-    /**
-     * Signature used to locate constructor of HTML element classes. This
-     * static array is shared across all HTML documents.
-     *
-     * @see #createElement
-     */
-    private static final Class<?>[] ELEMENT_CLASS_CTOR_SIGNATURE = new Class[] {HTMLDocumentImpl.class, String.class};
+    private static final FastHashMap<String, ElementEntry> ELEMENT_TYPES = new FastHashMap<>(256, 0.5f);
 
     static {
-        final Map<String, Class<? extends HTMLElementImpl>> tMap = new HashMap<>();
-
-        // register all HTML5 elements that are not deprecated as simple
-        // HTMLElementImpl first and overwrite them later
-        // https://developer.mozilla.org/en-US/docs/Web/HTML/Element
-        Arrays.stream(HTML5ELEMENTS).forEach(t -> tMap.put(t, HTMLElementImpl.class));
-
-        tMap.put("A", HTMLAnchorElementImpl.class);
-        tMap.put("APPLET", HTMLAppletElementImpl.class);
-        tMap.put("AREA", HTMLAreaElementImpl.class);
-        tMap.put("BASE",  HTMLBaseElementImpl.class);
-        tMap.put("BASEFONT", HTMLBaseFontElementImpl.class);
-        tMap.put("BLOCKQUOTE", HTMLQuoteElementImpl.class);
-        tMap.put("BODY", HTMLBodyElementImpl.class);
-        tMap.put("BR", HTMLBRElementImpl.class);
-        tMap.put("BUTTON", HTMLButtonElementImpl.class);
-        tMap.put("DEL", HTMLModElementImpl.class);
-        tMap.put("DIR", HTMLDirectoryElementImpl.class);
-        tMap.put("DIV",  HTMLDivElementImpl.class);
-        tMap.put("DL", HTMLDListElementImpl.class);
-        tMap.put("FIELDSET", HTMLFieldSetElementImpl.class);
-        tMap.put("FONT", HTMLFontElementImpl.class);
-        tMap.put("FORM", HTMLFormElementImpl.class);
-        tMap.put("FRAME", HTMLFrameElementImpl.class);
-        tMap.put("FRAMESET", HTMLFrameSetElementImpl.class);
-        tMap.put("HEAD", HTMLHeadElementImpl.class);
-        tMap.put("H1", HTMLHeadingElementImpl.class);
-        tMap.put("H2", HTMLHeadingElementImpl.class);
-        tMap.put("H3", HTMLHeadingElementImpl.class);
-        tMap.put("H4", HTMLHeadingElementImpl.class);
-        tMap.put("H5", HTMLHeadingElementImpl.class);
-        tMap.put("H6", HTMLHeadingElementImpl.class);
-        tMap.put("HR", HTMLHRElementImpl.class);
-        tMap.put("HTML", HTMLHtmlElementImpl.class);
-        tMap.put("IFRAME", HTMLIFrameElementImpl.class);
-        tMap.put("IMG", HTMLImageElementImpl.class);
-        tMap.put("INPUT", HTMLInputElementImpl.class);
-        tMap.put("INS", HTMLModElementImpl.class);
-        tMap.put("ISINDEX", HTMLIsIndexElementImpl.class);
-        tMap.put("LABEL", HTMLLabelElementImpl.class);
-        tMap.put("LEGEND", HTMLLegendElementImpl.class);
-        tMap.put("LI", HTMLLIElementImpl.class);
-        tMap.put("LINK", HTMLLinkElementImpl.class);
-        tMap.put("MAP", HTMLMapElementImpl.class);
-        tMap.put("MENU", HTMLMenuElementImpl.class);
-        tMap.put("META", HTMLMetaElementImpl.class);
-        tMap.put("OBJECT", HTMLObjectElementImpl.class);
-        tMap.put("OL", HTMLOListElementImpl.class);
-        tMap.put("OPTGROUP", HTMLOptGroupElementImpl.class);
-        tMap.put("OPTION", HTMLOptionElementImpl.class);
-        tMap.put("P", HTMLParagraphElementImpl.class);
-        tMap.put("PARAM", HTMLParamElementImpl.class);
-        tMap.put("PRE", HTMLPreElementImpl.class);
-        tMap.put("Q", HTMLQuoteElementImpl.class);
-        tMap.put("SCRIPT", HTMLScriptElementImpl.class);
-        tMap.put("SELECT", HTMLSelectElementImpl.class);
-        tMap.put("STYLE", HTMLStyleElementImpl.class);
-        tMap.put("TABLE", HTMLTableElementImpl.class);
-        tMap.put("CAPTION", HTMLTableCaptionElementImpl.class);
-        tMap.put("TD", HTMLTableCellElementImpl.class);
-        tMap.put("TH", HTMLTableCellElementImpl.class);
-        tMap.put("COL", HTMLTableColElementImpl.class);
-        tMap.put("COLGROUP", HTMLTableColElementImpl.class);
-        tMap.put("TR", HTMLTableRowElementImpl.class);
-        tMap.put("TBODY", HTMLTableSectionElementImpl.class);
-        tMap.put("THEAD", HTMLTableSectionElementImpl.class);
-        tMap.put("TFOOT", HTMLTableSectionElementImpl.class);
-        tMap.put("TEXTAREA", HTMLTextAreaElementImpl.class);
-        tMap.put("TITLE", HTMLTitleElementImpl.class);
-        tMap.put("UL", HTMLUListElementImpl.class);
-
-        // also put all lowercase versions here to safe on lookup
-        tMap.forEach((key, value) -> {
-
-            final String uKey = key.toUpperCase(Locale.ENGLISH);
-            final String lKey = key.toLowerCase(Locale.ENGLISH);
-
-            try {
-                final Constructor<? extends HTMLElementImpl> ctr = value.getConstructor(ELEMENT_CLASS_CTOR_SIGNATURE);
-
-                final ElementTypesHTMLHolder holder = new ElementTypesHTMLHolder(uKey, ctr);
-                ELEMENT_TYPES_HTML_UPPER.put(uKey, holder);
-                ELEMENT_TYPES_HTML_LOWER.put(lKey, holder);
-            }
-            catch (NoSuchMethodException | SecurityException ex) {
-                throw new IllegalStateException(
-                        "HTM015 Tag '" + key + "' associated with an Element class that failed to construct.", ex);
-            }
-        });
+        register("A", HTMLAnchorElementImpl.class, HTMLAnchorElementImpl::new);
+        register("APPLET", HTMLAppletElementImpl.class, HTMLAppletElementImpl::new);
+        register("AREA", HTMLAreaElementImpl.class, HTMLAreaElementImpl::new);
+        register("BASE", HTMLBaseElementImpl.class, HTMLBaseElementImpl::new);
+        register("BASEFONT", HTMLBaseFontElementImpl.class, HTMLBaseFontElementImpl::new);
+        register("BLOCKQUOTE", HTMLQuoteElementImpl.class, HTMLQuoteElementImpl::new);
+        register("BODY", HTMLBodyElementImpl.class, HTMLBodyElementImpl::new);
+        register("BR", HTMLBRElementImpl.class, HTMLBRElementImpl::new);
+        register("BUTTON", HTMLButtonElementImpl.class, HTMLButtonElementImpl::new);
+        register("DEL", HTMLModElementImpl.class, HTMLModElementImpl::new);
+        register("DIR", HTMLDirectoryElementImpl.class, HTMLDirectoryElementImpl::new);
+        register("DIV", HTMLDivElementImpl.class, HTMLDivElementImpl::new);
+        register("DL", HTMLDListElementImpl.class, HTMLDListElementImpl::new);
+        register("FIELDSET", HTMLFieldSetElementImpl.class, HTMLFieldSetElementImpl::new);
+        register("FONT", HTMLFontElementImpl.class, HTMLFontElementImpl::new);
+        register("FORM", HTMLFormElementImpl.class, HTMLFormElementImpl::new);
+        register("FRAME", HTMLFrameElementImpl.class, HTMLFrameElementImpl::new);
+        register("FRAMESET", HTMLFrameSetElementImpl.class, HTMLFrameSetElementImpl::new);
+        register("HEAD", HTMLHeadElementImpl.class, HTMLHeadElementImpl::new);
+        register("H1", HTMLHeadingElementImpl.class, HTMLHeadingElementImpl::new);
+        register("H2", HTMLHeadingElementImpl.class, HTMLHeadingElementImpl::new);
+        register("H3", HTMLHeadingElementImpl.class, HTMLHeadingElementImpl::new);
+        register("H4", HTMLHeadingElementImpl.class, HTMLHeadingElementImpl::new);
+        register("H5", HTMLHeadingElementImpl.class, HTMLHeadingElementImpl::new);
+        register("H6", HTMLHeadingElementImpl.class, HTMLHeadingElementImpl::new);
+        register("HR", HTMLHRElementImpl.class, HTMLHRElementImpl::new);
+        register("HTML", HTMLHtmlElementImpl.class, HTMLHtmlElementImpl::new);
+        register("IFRAME", HTMLIFrameElementImpl.class, HTMLIFrameElementImpl::new);
+        register("IMG", HTMLImageElementImpl.class, HTMLImageElementImpl::new);
+        register("INPUT", HTMLInputElementImpl.class, HTMLInputElementImpl::new);
+        register("INS", HTMLModElementImpl.class, HTMLModElementImpl::new);
+        register("ISINDEX", HTMLIsIndexElementImpl.class, HTMLIsIndexElementImpl::new);
+        register("LABEL", HTMLLabelElementImpl.class, HTMLLabelElementImpl::new);
+        register("LEGEND", HTMLLegendElementImpl.class, HTMLLegendElementImpl::new);
+        register("LI", HTMLLIElementImpl.class, HTMLLIElementImpl::new);
+        register("LINK", HTMLLinkElementImpl.class, HTMLLinkElementImpl::new);
+        register("MAP", HTMLMapElementImpl.class, HTMLMapElementImpl::new);
+        register("MENU", HTMLMenuElementImpl.class, HTMLMenuElementImpl::new);
+        register("META", HTMLMetaElementImpl.class, HTMLMetaElementImpl::new);
+        register("OBJECT", HTMLObjectElementImpl.class, HTMLObjectElementImpl::new);
+        register("OL", HTMLOListElementImpl.class, HTMLOListElementImpl::new);
+        register("OPTGROUP", HTMLOptGroupElementImpl.class, HTMLOptGroupElementImpl::new);
+        register("OPTION", HTMLOptionElementImpl.class, HTMLOptionElementImpl::new);
+        register("P", HTMLParagraphElementImpl.class, HTMLParagraphElementImpl::new);
+        register("PARAM", HTMLParamElementImpl.class, HTMLParamElementImpl::new);
+        register("PRE", HTMLPreElementImpl.class, HTMLPreElementImpl::new);
+        register("Q", HTMLQuoteElementImpl.class, HTMLQuoteElementImpl::new);
+        register("SCRIPT", HTMLScriptElementImpl.class, HTMLScriptElementImpl::new);
+        register("SELECT", HTMLSelectElementImpl.class, HTMLSelectElementImpl::new);
+        register("STYLE", HTMLStyleElementImpl.class, HTMLStyleElementImpl::new);
+        register("TABLE", HTMLTableElementImpl.class, HTMLTableElementImpl::new);
+        register("CAPTION", HTMLTableCaptionElementImpl.class, HTMLTableCaptionElementImpl::new);
+        register("TD", HTMLTableCellElementImpl.class, HTMLTableCellElementImpl::new);
+        register("TH", HTMLTableCellElementImpl.class, HTMLTableCellElementImpl::new);
+        register("COL", HTMLTableColElementImpl.class, HTMLTableColElementImpl::new);
+        register("COLGROUP", HTMLTableColElementImpl.class, HTMLTableColElementImpl::new);
+        register("TR", HTMLTableRowElementImpl.class, HTMLTableRowElementImpl::new);
+        register("TBODY", HTMLTableSectionElementImpl.class, HTMLTableSectionElementImpl::new);
+        register("THEAD", HTMLTableSectionElementImpl.class, HTMLTableSectionElementImpl::new);
+        register("TFOOT", HTMLTableSectionElementImpl.class, HTMLTableSectionElementImpl::new);
+        register("TEXTAREA", HTMLTextAreaElementImpl.class, HTMLTextAreaElementImpl::new);
+        register("TITLE", HTMLTitleElementImpl.class, HTMLTitleElementImpl::new);
+        register("UL", HTMLUListElementImpl.class, HTMLUListElementImpl::new);
     }
 
-    static class ElementTypesHTMLHolder {
-        public final String tagName_;
-        public final Constructor<? extends HTMLElementImpl> ctr_;
+    private static void register(final String upperName, final Class<? extends HTMLElementImpl> type,
+            final ElementFactory factory) {
+        final ElementEntry entry = new ElementEntry(type, factory);
+        ELEMENT_TYPES.put(upperName, entry);
+        ELEMENT_TYPES.put(upperName.toLowerCase(Locale.ENGLISH), entry);
+    }
 
-        ElementTypesHTMLHolder(final String tagName, final Constructor<? extends HTMLElementImpl> ctr) {
-            tagName_ = tagName;
-            ctr_ = ctr;
+    @FunctionalInterface
+    private interface ElementFactory {
+        HTMLElementImpl create(HTMLDocumentImpl doc, String tagName);
+    }
+
+    private static final class ElementEntry {
+        final Class<? extends HTMLElementImpl> type_;
+        final ElementFactory factory_;
+
+        ElementEntry(final Class<? extends HTMLElementImpl> type, final ElementFactory factory) {
+            type_ = type;
+            factory_ = factory;
         }
+    }
+
+    /**
+     * Returns {@code true} if {@code s} contains any non-ASCII character or a mix
+     * of ASCII uppercase and lowercase letters (meaning a single-case table lookup
+     * may still match after {@code toUpperCase(Locale.ENGLISH)}).
+     */
+    private static boolean isMixedOrNonAscii(final String s) {
+        boolean hasUpper = false;
+        boolean hasLower = false;
+        final int len = s.length();
+        for (int i = 0; i < len; i++) {
+            final char c = s.charAt(i);
+            if (c >= 128) {
+                return true;
+            }
+            if (c >= 'A' && c <= 'Z') {
+                if (hasLower) {
+                    return true;
+                }
+                hasUpper = true;
+            }
+            else if (c >= 'a' && c <= 'z') {
+                if (hasUpper) {
+                    return true;
+                }
+                hasLower = true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Lowercases {@code s} using {@link Locale#ENGLISH}, returning {@code s}
+     * directly without allocating when it contains only ASCII characters with no
+     * uppercase letters.
+     */
+    static String toLowerAsciiFast(final String s) {
+        final int len = s.length();
+        for (int i = 0; i < len; i++) {
+            final char c = s.charAt(i);
+            if (c >= 128 || (c >= 'A' && c <= 'Z')) {
+                return s.toLowerCase(Locale.ENGLISH);
+            }
+        }
+        return s;
     }
 
     /**
@@ -483,7 +474,19 @@ public class HTMLDocumentImpl extends DocumentImpl implements HTMLDocument {
     @Override
     public Element createElementNS(final String namespaceURI, final String qualifiedName,
                                     final String localpart) throws DOMException {
-        return createElementNS(namespaceURI, qualifiedName);
+        if (namespaceURI == null || namespaceURI.isEmpty()) {
+            return createElement(qualifiedName);
+        }
+
+        if (NamespaceBinder.XHTML_1_0_URI.equals(namespaceURI)) {
+            if (localpart != null && !localpart.isEmpty()) {
+                return createElement(localpart);
+            }
+            final int index = qualifiedName.indexOf(':');
+            return createElement(index != -1 ? qualifiedName.substring(index + 1) : qualifiedName);
+        }
+
+        return super.createElementNS(namespaceURI, qualifiedName, localpart);
     }
 
     @Override
@@ -506,28 +509,13 @@ public class HTMLDocumentImpl extends DocumentImpl implements HTMLDocument {
 
     @Override
     public Element createElement(final String tagName) throws DOMException {
-        // First, make sure tag name is all upper case, next get the associated
-        // element class. If no class is found, generate a generic HTML element.
-        // Do so also if an unexpected exception occurs.
-        ElementTypesHTMLHolder htmlHolder = ELEMENT_TYPES_HTML_LOWER.get(tagName);
-        if (htmlHolder == null) {
-            // try uppercase but only if needed and don't use this string to create
-            // the element but the stored one to keep the memory usage low when the
-            // tree is kept in memory longer
-            htmlHolder = ELEMENT_TYPES_HTML_UPPER.get(tagName.toUpperCase(Locale.ENGLISH));
+        ElementEntry entry = ELEMENT_TYPES.get(tagName);
+        if (entry == null && isMixedOrNonAscii(tagName)) {
+            entry = ELEMENT_TYPES.get(tagName.toUpperCase(Locale.ENGLISH));
         }
 
-        if (htmlHolder != null) {
-            // Get the constructor for the element. The signature specifies an
-            // owner document and a tag name. Use the constructor to instantiate
-            // a new object and return it.
-            try {
-                return htmlHolder.ctr_.newInstance(this, tagName);
-            }
-            catch (final Exception e) {
-                throw new IllegalStateException(
-                        "HTM015 Tag '" + tagName + "' associated with an Element class that failed to construct.", e);
-            }
+        if (entry != null) {
+            return entry.factory_.create(this, tagName);
         }
         return new HTMLElementImpl(this, tagName);
     }
@@ -544,7 +532,7 @@ public class HTMLDocumentImpl extends DocumentImpl implements HTMLDocument {
      */
     @Override
     public Attr createAttribute(final String name) throws DOMException {
-        return super.createAttribute(name.toLowerCase(Locale.ENGLISH));
+        return super.createAttribute(toLowerAsciiFast(name));
     }
 
     @Override
@@ -683,11 +671,11 @@ public class HTMLDocumentImpl extends DocumentImpl implements HTMLDocument {
      * @return the element class; {@link HTMLElementImpl} for names without a class of their own
      */
     private static Class<?> elementClass(final String tagName) {
-        final ElementTypesHTMLHolder holder = ELEMENT_TYPES_HTML_UPPER.get(tagName.toUpperCase(Locale.ENGLISH));
-        if (holder == null) {
-            return HTMLElementImpl.class;
+        ElementEntry entry = ELEMENT_TYPES.get(tagName);
+        if (entry == null && isMixedOrNonAscii(tagName)) {
+            entry = ELEMENT_TYPES.get(tagName.toUpperCase(Locale.ENGLISH));
         }
-        return holder.ctr_.getDeclaringClass();
+        return entry == null ? HTMLElementImpl.class : entry.type_;
     }
 
     /**

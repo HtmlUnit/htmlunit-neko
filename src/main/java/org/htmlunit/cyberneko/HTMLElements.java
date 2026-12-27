@@ -319,19 +319,22 @@ public class HTMLElements implements HTMLElementsProvider {
 
     // information
 
-    /** No such element. */
-    public final Element NO_SUCH_ELEMENT = new Element(UNKNOWN, "",  Element.CONTAINER, new short[]{BODY}, null);
+    // shared immutable defaults, copied on write when setElement() is called
+    private static final Element DEFAULT_NO_SUCH_ELEMENT =
+            new Element(UNKNOWN, "", Element.CONTAINER, new short[]{BODY}, null);
+    private static final Element[] DEFAULT_ELEMENTS_BY_CODE;
+    private static final FastHashMap<String, Element> DEFAULT_ELEMENTS_BY_NAME;
 
-    // keep the list here for later modification
-    private final HashMap<String, Element> elementsByNameForReference_ = new HashMap<>();
+    /** No such element. */
+    public final Element NO_SUCH_ELEMENT;
+
+    // lazily initialized only when setElement() is called
+    private HashMap<String, Element> elementsByNameForReference_;
 
     // this is an optimized version which will be later queried
     FastHashMap<String, Element> elementsByName_;
 
-    /**
-     * Creates the element information for all elements known to the parser.
-     */
-    public HTMLElements() {
+    static {
         final Element[][] elementsArray = new Element[26][];
         // <!ENTITY % heading "H1|H2|H3|H4|H5|H6">
         // <!ENTITY % fontstyle "TT | I | B | BIG | SMALL">
@@ -668,16 +671,45 @@ public class HTMLElements implements HTMLElementsProvider {
         };
 
         // keep contiguous list of elements for lookups by code
+        final HashMap<String, Element> defaultByNameRef = new HashMap<>(256);
+        int maxCode = 0;
         for (final Element[] elements : elementsArray) {
             if (elements != null) {
                 for (final Element element : elements) {
-                    elementsByNameForReference_.put(element.name, element);
+                    defaultByNameRef.put(element.name, element);
+                    if (element.code > maxCode) {
+                        maxCode = element.code;
+                    }
                 }
             }
         }
 
-        // setup optimized versions
-        setupOptimizedVersions();
+        final int tableLen = Math.max(maxCode, DEFAULT_NO_SUCH_ELEMENT.code) + 1;
+        DEFAULT_ELEMENTS_BY_CODE = new Element[tableLen];
+        for (final Element element : defaultByNameRef.values()) {
+            DEFAULT_ELEMENTS_BY_CODE[element.code] = element;
+        }
+
+        DEFAULT_ELEMENTS_BY_NAME = new FastHashMap<>(2 * maxCode, 0.50f);
+        for (int i = 0; i < tableLen; i++) {
+            final Element element = DEFAULT_ELEMENTS_BY_CODE[i];
+            if (element != null) {
+                defineParents(element, DEFAULT_ELEMENTS_BY_CODE);
+                DEFAULT_ELEMENTS_BY_NAME.put(element.name, element);
+                DEFAULT_ELEMENTS_BY_NAME.put(element.lowercaseName, element);
+            }
+        }
+
+        defineParents(DEFAULT_NO_SUCH_ELEMENT, DEFAULT_ELEMENTS_BY_CODE);
+        DEFAULT_ELEMENTS_BY_CODE[DEFAULT_NO_SUCH_ELEMENT.code] = DEFAULT_NO_SUCH_ELEMENT;
+    }
+
+    /**
+     * Creates the element information for all elements known to the parser.
+     */
+    public HTMLElements() {
+        NO_SUCH_ELEMENT = DEFAULT_NO_SUCH_ELEMENT;
+        elementsByName_ = DEFAULT_ELEMENTS_BY_NAME;
     }
 
     /**
@@ -687,6 +719,14 @@ public class HTMLElements implements HTMLElementsProvider {
      * @param element the element to add or replace
      */
     public void setElement(final Element element) {
+        if (elementsByNameForReference_ == null) {
+            elementsByNameForReference_ = new HashMap<>(256);
+            for (final Element e : DEFAULT_ELEMENTS_BY_CODE) {
+                if (e != null && e != DEFAULT_NO_SUCH_ELEMENT) {
+                    elementsByNameForReference_.put(e.name, e);
+                }
+            }
+        }
         elementsByNameForReference_.put(element.name, element);
 
         // rebuild the information "trees"
@@ -695,7 +735,12 @@ public class HTMLElements implements HTMLElementsProvider {
 
     private void setupOptimizedVersions() {
         // get us the max length
-        final int maxCode = elementsByNameForReference_.values().stream().mapToInt(e -> e.code).max().orElse(0);
+        int maxCode = 0;
+        for (final Element e : elementsByNameForReference_.values()) {
+            if (e.code > maxCode) {
+                maxCode = e.code;
+            }
+        }
 
         // we got x amount of elements + 1 unknown
         // put that into an array instead of a map, that
@@ -703,12 +748,14 @@ public class HTMLElements implements HTMLElementsProvider {
         // ATTENTION: Due to some HtmlUnit custom tag handling that overwrites our
         // list here, we might get a list with holes, so check the range first
         final Element[] elementsByCode = new Element[Math.max(maxCode, NO_SUCH_ELEMENT.code) + 1];
-        elementsByNameForReference_.values().forEach(v -> elementsByCode[v.code] = v);
+        for (final Element v : elementsByNameForReference_.values()) {
+            elementsByCode[v.code] = v;
+        }
 
         // add all together and also get us a second version that is
         // lowercase only for faster lower case lookups, hence we have twice
         // the size of the map as we need to store both versions
-        elementsByName_ = new FastHashMap<>(2 * maxCode, 0.50f);
+        elementsByName_ = new FastHashMap<>(2 * Math.max(1, maxCode), 0.50f);
 
         for (int i = 0; i < elementsByCode.length; i++) {
             final Element element = elementsByCode[i];
@@ -733,6 +780,17 @@ public class HTMLElements implements HTMLElementsProvider {
             }
             element.parentCodes_ = null;
         }
+    }
+
+    private static boolean needsLowerCase(final String s) {
+        final int len = s.length();
+        for (int i = 0; i < len; i++) {
+            final char c = s.charAt(i);
+            if ((c >= 'A' && c <= 'Z') || c >= 0x80) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -761,6 +819,9 @@ public class HTMLElements implements HTMLElementsProvider {
         // check the current form casing first, which is mostly lowercase only
         Element r = elementsByName_.get(ename);
         if (r == null) {
+            if (!needsLowerCase(ename)) {
+                return elementIfNotFound;
+            }
             // we have not found it in its current form, might be mixed case,
             // so try all lowercase for sanity, we speculated that
             // good HTML is mostly all lowercase in the first place so this is the
@@ -796,6 +857,8 @@ public class HTMLElements implements HTMLElementsProvider {
      *
      */
     public static class HTMLElementsWithCache implements HTMLElementsProvider {
+
+        private static final int MAX_UNKNOWN_CACHE_SIZE = 512;
 
         private final HTMLElements htmlElements_;
 
@@ -837,6 +900,9 @@ public class HTMLElements implements HTMLElementsProvider {
         public Element getElement(final String ename, final Element elementIfNotFound) {
             Element r = htmlElements_.elementsByName_.get(ename);
             if (r == null) {
+                if (!needsLowerCase(ename)) {
+                    return elementIfNotFound;
+                }
                 // check first if we know that we don't know and avoid the
                 // lower casing later
                 if (unknownElements_.get(ename) != null) {
@@ -852,8 +918,10 @@ public class HTMLElements implements HTMLElementsProvider {
                 // we also have not seen that element missing yet
                 r = htmlElements_.elementsByName_.get(ename.toLowerCase(Locale.ROOT));
                 if (r == null) {
-                    // remember that we had a miss
-                    unknownElements_.put(ename, Boolean.TRUE);
+                    // remember that we had a miss (bounded to avoid unbounded growth)
+                    if (unknownElements_.size() < MAX_UNKNOWN_CACHE_SIZE) {
+                        unknownElements_.put(ename, Boolean.TRUE);
+                    }
                     return elementIfNotFound;
                 }
             }
@@ -928,6 +996,12 @@ public class HTMLElements implements HTMLElementsProvider {
         /** List of elements this element can close. */
         public final short[] closes;
 
+        /** Bitmask of element codes in {@link #closes} for codes 0..63, 64..127, 128..191. */
+        private final long closesMask0_;
+        private final long closesMask1_;
+        private final long closesMask2_;
+        private final boolean hasClosesOverflow_;
+
         /** Parent elements. */
         short[] parentCodes_;
 
@@ -994,6 +1068,30 @@ public class HTMLElements implements HTMLElementsProvider {
             this.parent = null;
             this.bounds = bounds;
             this.closes = closes;
+            long m0 = 0;
+            long m1 = 0;
+            long m2 = 0;
+            boolean overflow = false;
+            if (closes != null) {
+                for (final short c : closes) {
+                    if (c >= 0 && c < 64) {
+                        m0 |= 1L << c;
+                    }
+                    else if (c >= 64 && c < 128) {
+                        m1 |= 1L << (c - 64);
+                    }
+                    else if (c >= 128 && c < 192) {
+                        m2 |= 1L << (c - 128);
+                    }
+                    else {
+                        overflow = true;
+                    }
+                }
+            }
+            this.closesMask0_ = m0;
+            this.closesMask1_ = m1;
+            this.closesMask2_ = m2;
+            this.hasClosesOverflow_ = overflow;
         }
 
         /**
@@ -1077,7 +1175,19 @@ public class HTMLElements implements HTMLElementsProvider {
          * @param tag The element.
          */
         public boolean closes(final short tag) {
-            if (closes != null) {
+            if (closes == null || tag < 0) {
+                return false;
+            }
+            if (tag < 64) {
+                return (closesMask0_ & (1L << tag)) != 0;
+            }
+            if (tag < 128) {
+                return (closesMask1_ & (1L << (tag - 64))) != 0;
+            }
+            if (tag < 192) {
+                return (closesMask2_ & (1L << (tag - 128))) != 0;
+            }
+            if (hasClosesOverflow_) {
                 for (final short close : closes) {
                     if (close == tag) {
                         return true;
@@ -1126,11 +1236,17 @@ public class HTMLElements implements HTMLElementsProvider {
          * @return <code>true</code> if <code>element</code> belongs to the {@link #parent}
          */
         public boolean isParent(final Element element) {
-            if (parent == null) {
+            final Element[] p = parent;
+            if (p == null) {
                 return false;
             }
-            for (final Element element2 : parent) {
-                if (element.code == element2.code) {
+            final int len = p.length;
+            final short c = element.code;
+            if (len == 1) {
+                return c == p[0].code;
+            }
+            for (int i = 0; i < len; i++) {
+                if (c == p[i].code) {
                     return true;
                 }
             }

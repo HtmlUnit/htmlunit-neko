@@ -15,6 +15,9 @@
  */
 package org.htmlunit.cyberneko.io;
 
+import java.io.BufferedInputStream;
+import java.io.ByteArrayInputStream;
+import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Arrays;
@@ -63,7 +66,7 @@ public final class PlaybackInputStream extends InputStream {
     public static final int DEFAULT_MAX_PLAYBACK_BYTES = 64 * 1024;
 
     /** The initial size of the buffer. */
-    private static final int INITIAL_BUFFER_SIZE = 8192;
+    private static final int INITIAL_BUFFER_SIZE = 512;
 
     /** Set to true to debug playback. */
     private static final boolean DEBUG_PLAYBACK = false;
@@ -134,15 +137,19 @@ public final class PlaybackInputStream extends InputStream {
      */
     public void detectBomEncoding(final String[] encodings) throws IOException {
         // makes no sense for compressed streams
-        if (in_ instanceof InflaterInputStream) {
-            return;
-        }
-        if ("BrotliInputStream".equals(in_.getClass().getSimpleName())) {
-            return;
-        }
-        if (ApacheCommonsCompressorInputStream_ != null
-                && ApacheCommonsCompressorInputStream_.isInstance(in_)) {
-            return;
+        if (!(in_ instanceof ByteArrayInputStream
+                || in_ instanceof BufferedInputStream
+                || in_ instanceof FileInputStream)) {
+            if (in_ instanceof InflaterInputStream) {
+                return;
+            }
+            if ("BrotliInputStream".equals(in_.getClass().getSimpleName())) {
+                return;
+            }
+            if (ApacheCommonsCompressorInputStream_ != null
+                    && ApacheCommonsCompressorInputStream_.isInstance(in_)) {
+                return;
+            }
         }
 
         detecting_ = true;
@@ -238,7 +245,14 @@ public final class PlaybackInputStream extends InputStream {
 
     /** Releases the buffer; bytes still to be pushed back are kept. */
     private void releaseBuffer() {
-        byteBuffer_ = pushbackOffset_ < pushbackLength_ ? Arrays.copyOf(byteBuffer_, pushbackLength_) : null;
+        if (pushbackOffset_ < pushbackLength_) {
+            if (byteBuffer_.length > 8) {
+                byteBuffer_ = Arrays.copyOf(byteBuffer_, pushbackLength_);
+            }
+        }
+        else {
+            byteBuffer_ = null;
+        }
     }
 
     /** Read a byte. */

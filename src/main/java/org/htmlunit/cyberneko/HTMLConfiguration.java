@@ -20,6 +20,7 @@ import java.io.StringReader;
 import java.text.MessageFormat;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.MissingResourceException;
 import java.util.ResourceBundle;
@@ -101,13 +102,13 @@ public class HTMLConfiguration implements XMLParserConfiguration {
     // other
 
     /** Recognized properties. */
-    private final ArrayList<String> fRecognizedProperties_;
+    private final HashSet<String> fRecognizedProperties_;
 
     /** Properties. */
     private final HashMap<String, Object> fProperties_;
 
     /** Recognized features. */
-    private final ArrayList<String> fRecognizedFeatures_;
+    private final HashSet<String> fRecognizedFeatures_;
 
     /** Features. */
     private final HashMap<String, Boolean> fFeatures_;
@@ -128,7 +129,7 @@ public class HTMLConfiguration implements XMLParserConfiguration {
     private boolean closeStream_;
 
     /** Components. */
-    private final List<HTMLComponent> htmlComponents_ = new ArrayList<>(2);
+    private final List<HTMLComponent> htmlComponents_ = new ArrayList<>(3);
 
     /** Document scanner. */
     final HTMLScanner documentScanner_ = createDocumentScanner();
@@ -165,12 +166,12 @@ public class HTMLConfiguration implements XMLParserConfiguration {
         htmlElements_ = htmlElements;
 
         // create storage for recognized features and properties
-        fRecognizedFeatures_ = new ArrayList<>();
-        fRecognizedProperties_ = new ArrayList<>();
+        fRecognizedFeatures_ = new HashSet<>(64);
+        fRecognizedProperties_ = new HashSet<>(32);
 
         // create table for features and properties
-        fFeatures_ = new HashMap<>();
-        fProperties_ = new HashMap<>();
+        fFeatures_ = new HashMap<>(64);
+        fProperties_ = new HashMap<>(32);
 
         // add components
         addComponent(documentScanner_);

@@ -399,6 +399,34 @@ public class ElementImpl extends ParentNode implements Element, TypeInfo {
     }
 
     /**
+     * Pre-sizes this element's attribute map to hold at least {@code count} attributes
+     * without repeated backing-array growth.
+     *
+     * @param count the expected attribute count
+     */
+    public void ensureAttributeCapacity(final int count) {
+        if (count > 0) {
+            if (attributes_ == null) {
+                attributes_ = new AttributeMap(this);
+            }
+            attributes_.ensureCapacity(count);
+        }
+    }
+
+    /**
+     * Attaches a freshly created, unowned, normalized attribute created by the parser
+     * when strict error checking is disabled.
+     *
+     * @param attr the freshly created attribute
+     */
+    public void addParsedAttribute(final AttrImpl attr) {
+        if (attributes_ == null) {
+            attributes_ = new AttributeMap(this);
+        }
+        attributes_.addParsedAttribute(attr);
+    }
+
+    /**
      * {@inheritDoc}
      *
      * Introduced in DOM Level 2.

@@ -17,6 +17,7 @@ package org.htmlunit.cyberneko.xerces.dom;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -1925,5 +1926,25 @@ public class CoreDocumentImpl extends ParentNode implements Document {
      * A method to be called when an element has been renamed.
      */
     void renamedElement(final Element oldEl, final Element newEl) {
+    }
+
+    /** Lazily allocated side-table storing non-null DTD attribute types. */
+    private IdentityHashMap<AttrImpl, String> attrTypes_;
+
+    String getAttrType(final AttrImpl attr) {
+        return attrTypes_ != null ? attrTypes_.get(attr) : null;
+    }
+
+    void setAttrType(final AttrImpl attr, final String type) {
+        if (type == null) {
+            if (attrTypes_ != null) {
+                attrTypes_.remove(attr);
+            }
+            return;
+        }
+        if (attrTypes_ == null) {
+            attrTypes_ = new IdentityHashMap<>();
+        }
+        attrTypes_.put(attr, type);
     }
 }

@@ -15,9 +15,11 @@
  */
 package org.htmlunit.cyberneko.filters;
 
+import java.util.ArrayList;
 import java.util.Locale;
 
 import org.htmlunit.cyberneko.HTMLConfiguration;
+import org.htmlunit.cyberneko.xerces.util.XMLAttributesImpl;
 import org.htmlunit.cyberneko.xerces.xni.Augmentations;
 import org.htmlunit.cyberneko.xerces.xni.NamespaceContext;
 import org.htmlunit.cyberneko.xerces.xni.QName;
@@ -325,26 +327,49 @@ public class NamespaceBinder extends DefaultFilter {
         // split element qname
         element.splitQName();
 
+        boolean declaredAnyXmlns = false;
+        boolean anyAttrNeedsNsBinding = false;
+        final XMLAttributesImpl impl = attrs instanceof XMLAttributesImpl a ? a : null;
+        final ArrayList<XMLAttributesImpl.Attribute> attrList = impl != null ? impl.getAttributes() : null;
+
         // declare namespace prefixes
         if (attrs != null) {
-            final int attrCount = attrs.getLength();
+            final int attrCount = attrList != null ? attrList.size() : attrs.getLength();
 
             for (int i = attrCount - 1; i >= 0; i--) {
-                String rawname = attrs.getQName(i);
+                String rawname;
+                final QName qName;
+                if (attrList != null) {
+                    final XMLAttributesImpl.Attribute attr = attrList.get(i);
+                    qName = attr.getQName();
+                    rawname = qName.getRawname();
+                    if (rawname == null) {
+                        rawname = "";
+                    }
+                }
+                else {
+                    qName = null;
+                    rawname = attrs.getQName(i);
+                }
+
                 // only "xmlns" and "xmlns:*" (in any case) declare a prefix
-                if (rawname.regionMatches(true, 0, "xmlns", 0, 5)
-                        && (rawname.length() == 5 || rawname.charAt(5) == ':')) {
+                final int rawLen = rawname.length();
+                if (rawLen >= 5
+                        && (rawname.charAt(0) == 'x' || rawname.charAt(0) == 'X')
+                        && rawname.regionMatches(true, 0, "xmlns", 0, 5)
+                        && (rawLen == 5 || rawname.charAt(5) == ':')) {
+                    declaredAnyXmlns = true;
+                    anyAttrNeedsNsBinding = true;
                     attrs.getName(i, qName_);
-                    final int anamelen = rawname.length();
 
                     // get parts
-                    String aprefix = anamelen > 5 ? rawname.substring(0, 5) : null;
-                    String alocal = anamelen > 5 ? rawname.substring(6) : rawname;
-                    final String avalue = attrs.getValue(i);
+                    String aprefix = rawLen > 5 ? rawname.substring(0, 5) : null;
+                    String alocal = rawLen > 5 ? rawname.substring(6) : rawname;
+                    final String avalue = attrList != null ? attrList.get(i).getValue() : attrs.getValue(i);
 
                     // re-case parts and set them back into attributes
                     final String prefix;
-                    if (anamelen > 5) {
+                    if (rawLen > 5) {
                         aprefix = aprefix.toLowerCase(Locale.ROOT);
                         alocal = modifyName(alocal, namesElems_);
                         rawname = aprefix + ':' + alocal;
@@ -365,18 +390,27 @@ public class NamespaceBinder extends DefaultFilter {
                     }
                     namespaceContext_.declarePrefix(prefix, uri);
                 }
+                else if (!anyAttrNeedsNsBinding
+                        && (qName == null || qName.getLocalpart() == null || rawname.indexOf(':') >= 0)) {
+                    anyAttrNeedsNsBinding = true;
+                }
             }
         }
 
         // bind element
-        element.setUri(namespaceContext_.getURI(element.getPrefix() != null ? element.getPrefix() : ""));
-        // REVISIT: The prefix of a qualified element name that is
-        //          bound to a namespace is passed (as recent as
-        //          Xerces 2.4.0) as "" for start elements and null
-        //          for end elements. Why? One of them is a bug,
-        //          clearly. -Ac
-        if (element.getUri() != null && element.getPrefix() == null) {
-            element.setPrefix("");
+        if (element.getPrefix() == null && !declaredAnyXmlns && !namespaceContext_.hasCustomDeclarations()) {
+            element.setUri(null);
+        }
+        else {
+            element.setUri(namespaceContext_.getURI(element.getPrefix() != null ? element.getPrefix() : ""));
+            // REVISIT: The prefix of a qualified element name that is
+            //          bound to a namespace is passed (as recent as
+            //          Xerces 2.4.0) as "" for start elements and null
+            //          for end elements. Why? One of them is a bug,
+            //          clearly. -Ac
+            if (element.getUri() != null && element.getPrefix() == null) {
+                element.setPrefix("");
+            }
         }
 
         // do we need to insert namespace bindings?
@@ -393,10 +427,10 @@ public class NamespaceBinder extends DefaultFilter {
         }
 
         // bind attributes
-        if (attrs != null) {
-            final int attrCount = attrs.getLength();
+        if (attrs != null && (anyAttrNeedsNsBinding || declaredAnyXmlns)) {
+            final int attrCount = attrList != null ? attrList.size() : attrs.getLength();
             for (int i = 0; i < attrCount; i++) {
-                final QName qName = attrs.getName(i).splitQName();
+                final QName qName = (attrList != null ? attrList.get(i).getQName() : attrs.getName(i)).splitQName();
 
                 final String prefix = !"xmlns".equals(qName.getRawname())
                        ? (qName.getPrefix() != null ? qName.getPrefix() : "") : "xmlns";
@@ -432,11 +466,22 @@ public class NamespaceBinder extends DefaultFilter {
         /** The entries. */
         private Entry[] entries_ = new Entry[10];
 
+        /** High-water mark of populated slots in {@link #entries_} for fast clearing. */
+        private int maxEntries_;
+
         /** Default constructor. */
         public NamespaceSupport() {
             pushContext();
             declarePrefix("xml", NamespaceContext.XML_URI);
             declarePrefix("xmlns", NamespaceContext.XMLNS_URI);
+        }
+
+        /**
+         * Returns {@code true} if any namespace prefix beyond the built-in
+         * {@code xml} and {@code xmlns} bindings is currently declared.
+         */
+        boolean hasCustomDeclarations() {
+            return levels_[top_] > 0;
         }
 
         // since Xerces 2.0.0-beta2 (old XNI namespaces)
@@ -479,7 +524,11 @@ public class NamespaceBinder extends DefaultFilter {
         /** Reset. */
         @Override
         public void reset() {
-            levels_[top_ = 1] = levels_[top_ - 1];
+            for (int i = 0; i < maxEntries_; i++) {
+                entries_[i] = null;
+            }
+            levels_[top_ = 1] = 0;
+            maxEntries_ = 0;
         }
 
         /** Push context. */
@@ -497,6 +546,14 @@ public class NamespaceBinder extends DefaultFilter {
         @Override
         public void popContext() {
             if (top_ > 1) {
+                final int from = levels_[top_ - 1];
+                final int to = levels_[top_];
+                for (int i = from; i < to; i++) {
+                    entries_[i] = null;
+                }
+                if (to == maxEntries_) {
+                    maxEntries_ = from;
+                }
                 top_--;
             }
         }
@@ -512,12 +569,17 @@ public class NamespaceBinder extends DefaultFilter {
                 }
             }
             final Entry entry = new Entry(prefix, uri);
-            if (levels_[top_] == entries_.length) {
+            final int pos = levels_[top_];
+            if (pos == entries_.length) {
                 final Entry[] earray = new Entry[grownCapacity(entries_.length)];
                 System.arraycopy(entries_, 0, earray, 0, entries_.length);
                 entries_ = earray;
             }
-            entries_[levels_[top_]++] = entry;
+            entries_[pos] = entry;
+            levels_[top_] = pos + 1;
+            if (pos + 1 > maxEntries_) {
+                maxEntries_ = pos + 1;
+            }
             return true;
         }
 

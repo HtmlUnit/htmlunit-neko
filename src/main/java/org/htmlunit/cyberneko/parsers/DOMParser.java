@@ -17,6 +17,7 @@ package org.htmlunit.cyberneko.parsers;
 
 import org.htmlunit.cyberneko.HTMLConfiguration;
 import org.htmlunit.cyberneko.HTMLElementsProvider;
+import org.htmlunit.cyberneko.html.dom.HTMLDocumentImpl;
 import org.htmlunit.cyberneko.xerces.dom.DocumentImpl;
 import org.htmlunit.cyberneko.xerces.parsers.AbstractDOMParser;
 
@@ -45,5 +46,13 @@ public class DOMParser extends AbstractDOMParser {
     public DOMParser(final HTMLElementsProvider htmlElementsProvider,
                         final Class<? extends DocumentImpl> documentClass) {
         super(new HTMLConfiguration(htmlElementsProvider), documentClass);
+    }
+
+    @Override
+    protected DocumentImpl createDocumentInstance() throws ReflectiveOperationException {
+        if (fDocumentClass == HTMLDocumentImpl.class) {
+            return new HTMLDocumentImpl();
+        }
+        return super.createDocumentInstance();
     }
 }

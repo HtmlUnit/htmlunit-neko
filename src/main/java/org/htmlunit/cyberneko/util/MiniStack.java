@@ -47,12 +47,11 @@ public class MiniStack<E> {
      * old references.
      */
     public void clear() {
-        pos_ = -1;
-
-        // drop all references to ensure GC
-        // keeping would be more efficient but
-        // also has sideeffects.
-        Arrays.fill(this.elements_, null);
+        if (pos_ >= 0) {
+            // drop all references to ensure GC
+            Arrays.fill(this.elements_, 0, pos_ + 1, null);
+            pos_ = -1;
+        }
     }
 
     /**
@@ -103,9 +102,9 @@ public class MiniStack<E> {
     public void push(final E element) {
         pos_++;
 
-        // check if we need room, grow by about a cache line
+        // check if we need room, double capacity
         if (pos_ == this.elements_.length) {
-            this.elements_ = Arrays.copyOf(this.elements_, this.elements_.length + 8);
+            this.elements_ = Arrays.copyOf(this.elements_, Math.max(8, this.elements_.length << 1));
         }
 
         this.elements_[pos_] = element;

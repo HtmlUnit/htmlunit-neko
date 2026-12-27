@@ -14,9 +14,8 @@
  */
 package org.htmlunit.cyberneko.xerces.dom;
 
-import java.util.List;
+import java.util.Arrays;
 
-import org.htmlunit.cyberneko.util.SimpleArrayList;
 import org.htmlunit.cyberneko.xerces.util.DOMMessageFormatter;
 import org.w3c.dom.DOMException;
 import org.w3c.dom.Node;
@@ -56,10 +55,10 @@ public class AttributeMap extends NamedNodeMapImpl {
      */
     @Override
     public Node setNamedItem(final Node arg) throws DOMException {
-
-        final boolean errCheck = ownerNode.ownerDocument().errorChecking;
+        final CoreDocumentImpl ownerDocument = ownerNode.ownerDocument();
+        final boolean errCheck = ownerDocument.errorChecking;
         if (errCheck) {
-            if (arg.getOwnerDocument() != ownerNode.ownerDocument()) {
+            if (arg.getOwnerDocument() != ownerDocument) {
                 final String msg = DOMMessageFormatter.formatMessage("WRONG_DOCUMENT_ERR", null);
                 throw new DOMException(DOMException.WRONG_DOCUMENT_ERR, msg);
             }
@@ -83,29 +82,31 @@ public class AttributeMap extends NamedNodeMapImpl {
         argn.ownerNode_ = ownerNode;
         argn.isOwned(true);
 
-        int i = findNamePoint(argn.getNodeName());
         AttrImpl previous = null;
-        if (i >= 0) {
-            previous = (AttrImpl) nodes.get(i);
-            nodes.set(i, arg);
-            previous.ownerNode_ = ownerNode.ownerDocument();
-            previous.isOwned(false);
-            // make sure it won't be mistaken with defaults in case it's reused
-            previous.isSpecified(true);
+        if (size_ == 0) {
+            insertNode(0, arg);
         }
         else {
-            i = -1 - i; // Insert point (may be end of list)
-            if (null == nodes) {
-                nodes = new SimpleArrayList<>(1);
-                nodes.add(arg);
+            final String argName = argn.getNodeName();
+            if (argName.compareTo(nodes_[size_ - 1].getNodeName()) > 0) {
+                insertNode(size_, arg);
             }
             else {
-                nodes.add(i, arg);
+                int i = findNamePoint(argName);
+                if (i >= 0) {
+                    previous = (AttrImpl) nodes_[i];
+                    nodes_[i] = arg;
+                    previous.ownerNode_ = ownerDocument;
+                    previous.isOwned(false);
+                    // make sure it won't be mistaken with defaults in case it's reused
+                    previous.isSpecified(true);
+                }
+                else {
+                    i = -1 - i; // Insert point (may be end of list)
+                    insertNode(i, arg);
+                }
             }
         }
-
-        // notify document
-        ownerNode.ownerDocument().setAttrNode(argn, previous);
 
         // If the new attribute is not normalized,
         // the owning element is inherently not normalized.
@@ -113,7 +114,63 @@ public class AttributeMap extends NamedNodeMapImpl {
             ownerNode.isNormalized(false);
         }
         return previous;
+    }
 
+    /**
+     * Fast path for parser-created, unowned, normalized attributes when DOM error
+     * checking is disabled. Maintains sorted order by {@code argn.name}.
+     *
+     * @param argn the freshly created attribute node
+     */
+    void addParsedAttribute(final AttrImpl argn) {
+        argn.ownerNode_ = ownerNode;
+        argn.isOwned(true);
+
+        final int sz = size_;
+        final Node[] arr = nodes_;
+        if (sz == 0) {
+            if (arr != null && arr.length > 0) {
+                arr[0] = argn;
+                size_ = 1;
+            }
+            else {
+                insertNode(0, argn);
+            }
+            return;
+        }
+        final String argName = argn.name;
+        if (argName.compareTo(((AttrImpl) arr[sz - 1]).name) > 0) {
+            if (sz < arr.length) {
+                arr[sz] = argn;
+                size_ = sz + 1;
+            }
+            else {
+                insertNode(sz, argn);
+            }
+            return;
+        }
+        int first = 0;
+        int last = sz - 1;
+        int i = 0;
+        while (first <= last) {
+            i = (first + last) >>> 1;
+            final int cmp = argName.compareTo(((AttrImpl) arr[i]).name);
+            if (cmp == 0) {
+                final AttrImpl previous = (AttrImpl) arr[i];
+                arr[i] = argn;
+                previous.ownerNode_ = ownerNode.ownerDocument();
+                previous.isOwned(false);
+                previous.isSpecified(true);
+                return;
+            }
+            if (cmp < 0) {
+                last = i - 1;
+            }
+            else {
+                first = i + 1;
+            }
+        }
+        insertNode(first > i ? first : i, argn);
     }
 
     /**
@@ -126,10 +183,10 @@ public class AttributeMap extends NamedNodeMapImpl {
      */
     @Override
     public Node setNamedItemNS(final Node arg) throws DOMException {
-
-        final boolean errCheck = ownerNode.ownerDocument().errorChecking;
+        final CoreDocumentImpl ownerDocument = ownerNode.ownerDocument();
+        final boolean errCheck = ownerDocument.errorChecking;
         if (errCheck) {
-            if (arg.getOwnerDocument() != ownerNode.ownerDocument()) {
+            if (arg.getOwnerDocument() != ownerDocument) {
                 final String msg = DOMMessageFormatter.formatMessage("WRONG_DOCUMENT_ERR", null);
                 throw new DOMException(DOMException.WRONG_DOCUMENT_ERR, msg);
             }
@@ -156,9 +213,9 @@ public class AttributeMap extends NamedNodeMapImpl {
         int i = findNamePoint(argn.getNamespaceURI(), argn.getLocalName());
         AttrImpl previous = null;
         if (i >= 0) {
-            previous = (AttrImpl) nodes.get(i);
-            nodes.set(i, arg);
-            previous.ownerNode_ = ownerNode.ownerDocument();
+            previous = (AttrImpl) nodes_[i];
+            nodes_[i] = arg;
+            previous.ownerNode_ = ownerDocument;
             previous.isOwned(false);
             // make sure it won't be mistaken with defaults in case it's reused
             previous.isSpecified(true);
@@ -168,24 +225,14 @@ public class AttributeMap extends NamedNodeMapImpl {
             // nodeName so we know where to insert.
             i = findNamePoint(arg.getNodeName());
             if (i >= 0) {
-                previous = (AttrImpl) nodes.get(i);
-                nodes.add(i, arg);
+                previous = (AttrImpl) nodes_[i];
+                insertNode(i, arg);
             }
             else {
                 i = -1 - i; // Insert point (may be end of list)
-                if (null == nodes) {
-                    nodes = new SimpleArrayList<>(1);
-                    nodes.add(arg);
-                }
-                else {
-                    nodes.add(i, arg);
-                }
+                insertNode(i, arg);
             }
         }
-        // changed(true);
-
-        // notify document
-        ownerNode.ownerDocument().setAttrNode(argn, previous);
 
         // If the new attribute is not normalized,
         // the owning element is inherently not normalized.
@@ -193,7 +240,6 @@ public class AttributeMap extends NamedNodeMapImpl {
             ownerNode.isNormalized(false);
         }
         return previous;
-
     }
 
     /**
@@ -224,15 +270,13 @@ public class AttributeMap extends NamedNodeMapImpl {
      * @throws DOMException on error
      */
     protected Node removeItem(final Node item) throws DOMException {
-
         int index = -1;
-        if (nodes != null) {
-            final int size = nodes.size();
-            for (int i = 0; i < size; ++i) {
-                if (nodes.get(i) == item) {
-                    index = i;
-                    break;
-                }
+        final Node[] arr = nodes_;
+        final int size = size_;
+        for (int i = 0; i < size; ++i) {
+            if (arr[i] == item) {
+                index = i;
+                break;
             }
         }
         if (index < 0) {
@@ -262,7 +306,7 @@ public class AttributeMap extends NamedNodeMapImpl {
             return null;
         }
 
-        return remove((AttrImpl) nodes.get(i), i);
+        return remove((AttrImpl) nodes_[i], i);
     }
 
     private Node remove(final AttrImpl attr, final int index) {
@@ -272,7 +316,7 @@ public class AttributeMap extends NamedNodeMapImpl {
             ownerDocument.removeIdentifier(attr.getValue());
         }
 
-        nodes.remove(index);
+        removeNode(index);
 
         // remove reference to owner
         attr.ownerNode_ = ownerDocument;
@@ -331,15 +375,13 @@ public class AttributeMap extends NamedNodeMapImpl {
             return null;
         }
 
-        final AttrImpl n = (AttrImpl) nodes.get(i);
+        final AttrImpl n = (AttrImpl) nodes_[i];
 
         if (n.isIdAttribute()) {
             ownerDocument.removeIdentifier(n.getValue());
         }
 
-        nodes.remove(i);
-
-        // changed(true);
+        removeNode(i);
 
         // remove reference to owner
         n.ownerNode_ = ownerDocument;
@@ -376,25 +418,24 @@ public class AttributeMap extends NamedNodeMapImpl {
      */
     @Override
     protected void cloneContent(final NamedNodeMapImpl srcmap) {
-        final List<Node> srcnodes = srcmap.nodes;
-        if (srcnodes != null) {
-            final int size = srcnodes.size();
-            if (size != 0) {
-                if (nodes == null) {
-                    nodes = new SimpleArrayList<>(size);
-                }
-                else {
-                    nodes.clear();
-                }
-                for (int i = 0; i < size; ++i) {
-                    final NodeImpl n = (NodeImpl) srcmap.nodes.get(i);
-                    final NodeImpl clone = (NodeImpl) n.cloneNode(true);
-                    clone.isSpecified(n.isSpecified());
-                    nodes.add(clone);
-                    clone.ownerNode_ = ownerNode;
-                    clone.isOwned(true);
-                }
+        final int size = srcmap.size_;
+        if (size != 0) {
+            final Node[] srcnodes = srcmap.nodes_;
+            if (nodes_ == null || nodes_.length < size) {
+                nodes_ = new Node[size];
             }
+            else {
+                Arrays.fill(nodes_, 0, size_, null);
+            }
+            for (int i = 0; i < size; ++i) {
+                final NodeImpl n = (NodeImpl) srcnodes[i];
+                final NodeImpl clone = (NodeImpl) n.cloneNode(true);
+                clone.isSpecified(n.isSpecified());
+                nodes_[i] = clone;
+                clone.ownerNode_ = ownerNode;
+                clone.isOwned(true);
+            }
+            size_ = size;
         }
     }
 
@@ -404,9 +445,9 @@ public class AttributeMap extends NamedNodeMapImpl {
      * @param srcmap the source map
      */
     void moveSpecifiedAttributes(final AttributeMap srcmap) {
-        final int nsize = (srcmap.nodes != null) ? srcmap.nodes.size() : 0;
+        final int nsize = srcmap.size_;
         for (int i = nsize - 1; i >= 0; i--) {
-            final AttrImpl attr = (AttrImpl) srcmap.nodes.get(i);
+            final AttrImpl attr = (AttrImpl) srcmap.nodes_[i];
             if (attr.isSpecified()) {
                 srcmap.remove(attr, i);
                 if (attr.getLocalName() != null) {

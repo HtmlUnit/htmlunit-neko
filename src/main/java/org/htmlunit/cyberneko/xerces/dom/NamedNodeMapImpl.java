@@ -14,9 +14,8 @@
  */
 package org.htmlunit.cyberneko.xerces.dom;
 
-import java.util.List;
+import java.util.Arrays;
 
-import org.htmlunit.cyberneko.util.SimpleArrayList;
 import org.htmlunit.cyberneko.xerces.util.DOMMessageFormatter;
 import org.w3c.dom.DOMException;
 import org.w3c.dom.NamedNodeMap;
@@ -35,7 +34,7 @@ import org.w3c.dom.Node;
  * NOTE: The "primary" storage key is taken from the NodeName attribute of the
  * node. The "secondary" storage key is the namespaceURI and localName, when
  * accessed by DOM level 2 nodes. All nodes, even DOM Level 2 nodes are stored
- * in a single ArrayList sorted by the primary "nodename" key.</p>
+ * in a single array sorted by the primary "nodename" key.</p>
  * <p>
  * NOTE: item()'s integer index does _not_ imply that the named nodes must be
  * stored in an array; that's only an access method. Note too that these indices
@@ -54,8 +53,11 @@ public class NamedNodeMapImpl implements NamedNodeMap {
     /** Flag: the map contains default values. */
     protected static final short HASDEFAULTS = 0x1 << 2;
 
-    /** Nodes. */
-    protected List<Node> nodes;
+    /** Flat backing array of nodes, sorted by node name. */
+    protected Node[] nodes_;
+
+    /** Number of active entries in {@link #nodes_}. */
+    protected int size_;
 
     /** The node this map belongs to. */
     protected final NodeImpl ownerNode;
@@ -70,6 +72,64 @@ public class NamedNodeMapImpl implements NamedNodeMap {
     }
 
     /**
+     * Ensures {@link #nodes_} can hold at least {@code minCapacity} entries without resizing.
+     *
+     * @param minCapacity the desired capacity
+     */
+    void ensureCapacity(final int minCapacity) {
+        if (nodes_ == null) {
+            nodes_ = new Node[minCapacity];
+        }
+        else if (nodes_.length < minCapacity) {
+            final int grown = Math.max(minCapacity, nodes_.length + (nodes_.length >> 1) + 2);
+            nodes_ = Arrays.copyOf(nodes_, grown);
+        }
+    }
+
+    /**
+     * Inserts {@code arg} at {@code index}, growing {@link #nodes_} if needed.
+     *
+     * @param index the insertion index ({@code 0 <= index <= size_})
+     * @param arg   the node to insert
+     */
+    protected final void insertNode(final int index, final Node arg) {
+        if (nodes_ == null) {
+            nodes_ = new Node[1];
+        }
+        else if (size_ == nodes_.length) {
+            final int newCap = nodes_.length == 1 ? 2 : nodes_.length + (nodes_.length >> 1) + 1;
+            final Node[] grown = new Node[newCap];
+            System.arraycopy(nodes_, 0, grown, 0, index);
+            System.arraycopy(nodes_, index, grown, index + 1, size_ - index);
+            nodes_ = grown;
+            nodes_[index] = arg;
+            size_++;
+            return;
+        }
+        if (index < size_) {
+            System.arraycopy(nodes_, index, nodes_, index + 1, size_ - index);
+        }
+        nodes_[index] = arg;
+        size_++;
+    }
+
+    /**
+     * Removes and returns the node at {@code index}.
+     *
+     * @param index the removal index ({@code 0 <= index < size_})
+     * @return the removed node
+     */
+    protected final Node removeNode(final int index) {
+        final Node removed = nodes_[index];
+        final int numMoved = size_ - index - 1;
+        if (numMoved > 0) {
+            System.arraycopy(nodes_, index + 1, nodes_, index, numMoved);
+        }
+        nodes_[--size_] = null;
+        return removed;
+    }
+
+    /**
      * {@inheritDoc}
      *
      * Report how many nodes are currently stored in this NamedNodeMap. Caveat: This
@@ -78,7 +138,7 @@ public class NamedNodeMapImpl implements NamedNodeMap {
      */
     @Override
     public int getLength() {
-        return (nodes != null) ? nodes.size() : 0;
+        return size_;
     }
 
     /**
@@ -99,7 +159,7 @@ public class NamedNodeMapImpl implements NamedNodeMap {
      */
     @Override
     public Node item(final int index) {
-        return (nodes != null && index < nodes.size()) ? nodes.get(index) : null;
+        return (index >= 0 && index < size_) ? nodes_[index] : null;
     }
 
     /**
@@ -114,8 +174,7 @@ public class NamedNodeMapImpl implements NamedNodeMap {
     @Override
     public Node getNamedItem(final String name) {
         final int i = findNamePoint(name);
-        return (i < 0) ? null : nodes.get(i);
-
+        return (i < 0) ? null : nodes_[i];
     }
 
     /**
@@ -135,8 +194,7 @@ public class NamedNodeMapImpl implements NamedNodeMap {
     @Override
     public Node getNamedItemNS(final String namespaceURI, final String localName) {
         final int i = findNamePoint(namespaceURI, localName);
-        return (i < 0) ? null : nodes.get(i);
-
+        return (i < 0) ? null : nodes_[i];
     }
 
     /**
@@ -168,21 +226,25 @@ public class NamedNodeMapImpl implements NamedNodeMap {
             }
         }
 
-        int i = findNamePoint(arg.getNodeName());
+        if (size_ == 0) {
+            insertNode(0, arg);
+            return null;
+        }
+        final String argName = arg.getNodeName();
+        if (argName.compareTo(nodes_[size_ - 1].getNodeName()) > 0) {
+            insertNode(size_, arg);
+            return null;
+        }
+
+        int i = findNamePoint(argName);
         NodeImpl previous = null;
         if (i >= 0) {
-            previous = (NodeImpl) nodes.get(i);
-            nodes.set(i, arg);
+            previous = (NodeImpl) nodes_[i];
+            nodes_[i] = arg;
         }
         else {
             i = -1 - i; // Insert point (may be end of list)
-            if (null == nodes) {
-                nodes = new SimpleArrayList<>(1);
-                nodes.add(arg);
-            }
-            else {
-                nodes.add(i, arg);
-            }
+            insertNode(i, arg);
         }
         return previous;
     }
@@ -192,7 +254,6 @@ public class NamedNodeMapImpl implements NamedNodeMap {
      */
     @Override
     public Node setNamedItemNS(final Node arg) throws DOMException {
-
         final CoreDocumentImpl ownerDocument = ownerNode.ownerDocument();
         if (ownerDocument.errorChecking) {
             if (arg.getOwnerDocument() != ownerDocument) {
@@ -204,30 +265,23 @@ public class NamedNodeMapImpl implements NamedNodeMap {
         int i = findNamePoint(arg.getNamespaceURI(), arg.getLocalName());
         NodeImpl previous = null;
         if (i >= 0) {
-            previous = (NodeImpl) nodes.get(i);
-            nodes.set(i, arg);
+            previous = (NodeImpl) nodes_[i];
+            nodes_[i] = arg;
         }
         else {
             // If we can't find by namespaceURI, localName, then we find by
             // nodeName so we know where to insert.
             i = findNamePoint(arg.getNodeName());
             if (i >= 0) {
-                previous = (NodeImpl) nodes.get(i);
-                nodes.add(i, arg);
+                previous = (NodeImpl) nodes_[i];
+                insertNode(i, arg);
             }
             else {
                 i = -1 - i; // Insert point (may be end of list)
-                if (null == nodes) {
-                    nodes = new SimpleArrayList<>(1);
-                    nodes.add(arg);
-                }
-                else {
-                    nodes.add(i, arg);
-                }
+                insertNode(i, arg);
             }
         }
         return previous;
-
     }
 
     /**
@@ -246,11 +300,7 @@ public class NamedNodeMapImpl implements NamedNodeMap {
             throw new DOMException(DOMException.NOT_FOUND_ERR, msg);
         }
 
-        final NodeImpl n = (NodeImpl) nodes.get(i);
-        nodes.remove(i);
-
-        return n;
-
+        return removeNode(i);
     }
 
     /**
@@ -264,11 +314,7 @@ public class NamedNodeMapImpl implements NamedNodeMap {
             throw new DOMException(DOMException.NOT_FOUND_ERR, msg);
         }
 
-        final NodeImpl n = (NodeImpl) nodes.get(i);
-        nodes.remove(i);
-
-        return n;
-
+        return removeNode(i);
     }
 
     /**
@@ -290,23 +336,22 @@ public class NamedNodeMapImpl implements NamedNodeMap {
      * @param srcmap the map to copy from
      */
     protected void cloneContent(final NamedNodeMapImpl srcmap) {
-        final List<Node> srcnodes = srcmap.nodes;
-        if (srcnodes != null) {
-            final int size = srcnodes.size();
-            if (size != 0) {
-                if (nodes == null) {
-                    nodes = new SimpleArrayList<>(size);
-                }
-                else {
-                    nodes.clear();
-                }
-                for (int i = 0; i < size; ++i) {
-                    final NodeImpl n = (NodeImpl) srcmap.nodes.get(i);
-                    final NodeImpl clone = (NodeImpl) n.cloneNode(true);
-                    clone.isSpecified(n.isSpecified());
-                    nodes.add(clone);
-                }
+        final int size = srcmap.size_;
+        if (size != 0) {
+            final Node[] srcnodes = srcmap.nodes_;
+            if (nodes_ == null || nodes_.length < size) {
+                nodes_ = new Node[size];
             }
+            else {
+                Arrays.fill(nodes_, 0, size_, null);
+            }
+            for (int i = 0; i < size; ++i) {
+                final NodeImpl n = (NodeImpl) srcnodes[i];
+                final NodeImpl clone = (NodeImpl) n.cloneNode(true);
+                clone.isSpecified(n.isSpecified());
+                nodes_[i] = clone;
+            }
+            size_ = size;
         }
     }
 
@@ -316,11 +361,8 @@ public class NamedNodeMapImpl implements NamedNodeMap {
      * @param doc the doc
      */
     protected void setOwnerDocument(final CoreDocumentImpl doc) {
-        if (nodes != null) {
-            final int size = nodes.size();
-            for (int i = 0; i < size; ++i) {
-                ((NodeImpl) item(i)).setOwnerDocument(doc);
-            }
+        for (int i = 0; i < size_; ++i) {
+            ((NodeImpl) nodes_[i]).setOwnerDocument(doc);
         }
     }
 
@@ -353,16 +395,16 @@ public class NamedNodeMapImpl implements NamedNodeMap {
      *         bytes on a datatype to hold a flagged value.)
      */
     protected int findNamePoint(final String name) {
-
         // Binary search
         int i = 0;
-        if (nodes != null) {
+        if (size_ > 0) {
+            final Node[] arr = nodes_;
             int first = 0;
-            int last = nodes.size() - 1;
+            int last = size_ - 1;
 
             while (first <= last) {
                 i = (first + last) / 2;
-                final int test = name.compareTo((nodes.get(i)).getNodeName());
+                final int test = name.compareTo(arr[i].getNodeName());
                 if (test == 0) {
                     return i; // Name found
                 }
@@ -392,21 +434,21 @@ public class NamedNodeMapImpl implements NamedNodeMap {
      */
     protected int findNamePoint(final String namespaceURI, final String name) {
         // This findNamePoint is for DOM Level 2 Namespaces.
-
-        if ((nodes == null) || (name == null)) {
+        if (size_ == 0 || name == null) {
             return -1;
         }
 
-        // This is a linear search through the same nodes ArrayList.
-        // The ArrayList is sorted on the DOM Level 1 nodename.
+        // This is a linear search through the same sorted array.
+        // The array is sorted on the DOM Level 1 nodename.
         // The DOM Level 2 NS keys are namespaceURI and Localname,
         // so we must linear search thru it.
         // In addition, to get this to work with nodes without any namespace
         // (namespaceURI and localNames are both null) we then use the nodeName
         // as a secondary key.
-        final int size = nodes.size();
+        final Node[] arr = nodes_;
+        final int size = size_;
         for (int i = 0; i < size; ++i) {
-            final NodeImpl a = (NodeImpl) nodes.get(i);
+            final NodeImpl a = (NodeImpl) arr[i];
             final String aNamespaceURI = a.getNamespaceURI();
             final String aLocalName = a.getLocalName();
             if (namespaceURI == null) {
@@ -432,14 +474,15 @@ public class NamedNodeMapImpl implements NamedNodeMap {
      * @return true if a precedes b, otherwise false
      */
     protected boolean precedes(final Node a, final Node b) {
-        if (nodes != null) {
-            for (final Node node : nodes) {
-                if (node == a) {
-                    return true;
-                }
-                if (node == b) {
-                    return false;
-                }
+        final Node[] arr = nodes_;
+        final int size = size_;
+        for (int i = 0; i < size; i++) {
+            final Node node = arr[i];
+            if (node == a) {
+                return true;
+            }
+            if (node == b) {
+                return false;
             }
         }
         return false;
@@ -449,8 +492,9 @@ public class NamedNodeMapImpl implements NamedNodeMap {
      * NON-DOM remove all elements from this map.
      */
     public void removeAll() {
-        if (nodes != null) {
-            nodes.clear();
+        if (size_ > 0) {
+            Arrays.fill(nodes_, 0, size_, null);
+            size_ = 0;
         }
     }
 }
