@@ -18,17 +18,97 @@ This branch (`perf/scanner-balancer-dom-optimizations`, branched from `master` a
 
 ## Benchmark & Memory Results
 
-Measured against a 425 KB realistic HTML document (40 iterations) and the 990-file corpus (3 iterations):
+### Apples-to-Apples Multi-Scenario Suite (`master` `2f79d27` vs `f3f3c0f`)
 
-| Metric | Baseline | Phase 1 (Init/IO) | Phase 2 (Scanner) | Phase 3 (Balancer/NS) | Phase 4 (DOM) | Final (Phase 5) | Overall Gain |
+**Methodology:**
+- Both baseline (`2f79d27`, exported cleanly via `git archive`) and optimized (`f3f3c0f`) were executed in separate fresh JVMs with identical flags: `java -Xms512m -Xmx512m`.
+- All payloads (including the 990 `.html` files from `src/test/resources/org/htmlunit/cyberneko/testfiles`, totaling 564,748 bytes) were preloaded into `byte[]`/`String` arrays before timing so disk I/O is excluded.
+- Each scenario ran warmup iterations followed by **3 timed runs** (reporting median latency in ms/iter, throughput in MB/s, and exact thread-allocated memory per op via `com.sun.management.ThreadMXBean.getCurrentThreadAllocatedBytes()`).
+- Output checksum matched exactly across both JVMs (`SINK=72480912`).
+
+#### 1. Small HTML Fragment (~1.1 KB)
+
+| Scenario | Baseline Latency | Optimized Latency | Speedup | Throughput (MB/s) | Baseline Alloc/op | Optimized Alloc/op | Alloc Change |
 | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| **XNI reused (bytes, 425 KB)** | 21.570 ms/iter | 17.180 ms/iter | 15.255 ms/iter | 11.624 ms/iter | 13.716 ms/iter | 12.905–13.118 ms/iter | **-39.2% to -40.2%** |
-| **XNI reused (`StringReader`, 425 KB)** | 16.168 ms/iter | 13.679 ms/iter | 11.107 ms/iter | 9.220 ms/iter | 9.573 ms/iter | 9.370–9.765 ms/iter | **-39.6% to -42.0%** |
-| **SAX reused (bytes, 425 KB)** | 14.640 ms/iter | 15.539 ms/iter | 10.935 ms/iter | 10.131 ms/iter | 10.810 ms/iter | 10.387 ms/iter | **-29.1%** |
-| **DOM reused (bytes, 425 KB)** | 21.261 ms/iter | 21.858 ms/iter | 19.013 ms/iter | 15.889 ms/iter | 15.698 ms/iter | 14.951 ms/iter | **-29.7% (1.42×)** |
-| **DOM fresh parser (990-file corpus)** | 205.491 ms/iter | 113.382 ms/iter | 136.045 ms/iter | 88.527 ms/iter | 77.301 ms/iter | 77.627 ms/iter | **-62.2% (2.65×)** |
-| **Retained DOM heap (per 425 KB doc)** | 4.07 MB | 4.06 MB | 2.28 MB | 2.30 MB | 2.06 MB | **2.05 MB** | **-49.6% (~2× smaller)** |
-| **Full `mvn test` suite** | 49.936 s | 36.138 s | 29.145 s | 33.408 s | 34.079 s | 37.120 s | **-25.7%** |
+| `Fragment reused (StringReader)` | 0.0738 ms | **0.0679 ms** | **1.09×** (-8.0%) | 14.25 → **15.49** | 17.7 KB | **8.1 KB** | **-54.2%** |
+| `Fragment fresh parser (StringReader)` | 0.3025 ms | **0.1035 ms** | **2.92×** (-65.8%) | 3.48 → **10.16** | 61.6 KB | **21.6 KB** | **-64.9%** |
+
+#### 2. Medium Realistic Webpage (50,182 B UTF-8)
+
+| Scenario | Baseline Latency | Optimized Latency | Speedup | Throughput (MB/s) | Baseline Alloc/op | Optimized Alloc/op | Alloc Change |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `DOM HTMLDocument reused (50KB UTF-8)`* | 5.4828 ms | **1.8998 ms** | **2.89×** (-65.3%) | 8.73 → **25.19** | 809.8 KB | **287.1 KB** | **-64.5%** |
+| `DOM HTMLDocument fresh (50KB UTF-8)` | 1.9628 ms | **1.4413 ms** | **1.36×** (-26.6%) | 24.38 → **33.20** | 854.3 KB | **301.3 KB** | **-64.7%** |
+| `SAX reused (50KB UTF-8)` | 1.3291 ms | **1.0295 ms** | **1.29×** (-22.5%) | 36.01 → **46.48** | 520.5 KB | **34.0 KB** | **-93.5%** |
+| `XNI reused (50KB UTF-8)` | 1.2678 ms | **1.0046 ms** | **1.26×** (-20.8%) | 37.75 → **47.64** | 520.4 KB | **34.0 KB** | **-93.5%** |
+
+#### 3. Large Realistic Webpage (425,245 B UTF-8)
+
+| Scenario | Baseline Latency | Optimized Latency | Speedup | Throughput (MB/s) | Baseline Alloc/op | Optimized Alloc/op | Alloc Change |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `DOM HTMLDocument reused (425KB UTF-8)` | 14.9478 ms | **12.2096 ms** | **1.22×** (-18.3%) | 27.13 → **33.22** | 6,513.1 KB | **2,370.0 KB** | **-63.6%** |
+| `DOM DocumentImpl reused (425KB UTF-8)` | 14.5011 ms | **11.4165 ms** | **1.27×** (-21.3%) | 27.97 → **35.52** | 6,593.6 KB | **2,450.4 KB** | **-62.8%** |
+| `SAX reused (425KB UTF-8)` | 10.5815 ms | **8.5286 ms** | **1.24×** (-19.4%) | 38.33 → **47.55** | 4,077.2 KB | **237.5 KB** | **-94.2%** |
+| `XNI reused (425KB UTF-8)` | 10.4717 ms | **8.4738 ms** | **1.24×** (-19.1%) | 38.73 → **47.86** | 4,077.2 KB | **237.5 KB** | **-94.2%** |
+| `XNI reused (425KB StringReader)` | 10.6545 ms | **8.0892 ms** | **1.32×** (-24.1%) | 38.06 → **50.13** | 4,048.4 KB | **232.7 KB** | **-94.3%** |
+
+#### 4. Character Encodings
+
+| Scenario | Payload | Baseline Latency | Optimized Latency | Speedup | Throughput (MB/s) | Baseline Alloc/op | Optimized Alloc/op | Alloc Change |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `DOM UTF-8 multibyte/CJK/emoji` | 150,884 B | 2.1465 ms | **1.7564 ms** | **1.22×** (-18.2%) | 67.04 → **81.92** | 816.4 KB | **494.7 KB** | **-39.4%** |
+| `DOM Windows-1252 (0x80–0xFF)` | 200,090 B | 5.1644 ms | **3.6269 ms** | **1.42×** (-29.8%) | 36.95 → **52.61** | 2,374.7 KB | **1,107.4 KB** | **-53.4%** |
+| `DOM ISO-8859-1 (0xA0–0xFF)` | 200,115 B | 4.5812 ms | **3.2984 ms** | **1.39×** (-28.0%) | 41.66 → **57.86** | 1,708.6 KB | **790.2 KB** | **-53.8%** |
+
+#### 5. Document Shape Stress Workloads
+
+| Scenario | Payload | Baseline Latency | Optimized Latency | Speedup | Throughput (MB/s) | Baseline Alloc/op | Optimized Alloc/op | Alloc Change |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `DOM attr-heavy (10 attrs/elem)` | 200,174 B | 6.2309 ms | **4.8120 ms** | **1.29×** (-22.8%) | 30.64 → **39.67** | 3,237.0 KB | **698.2 KB** | **-78.4%** |
+| `DOM malformed / tag-balancing` | 150,066 B | 11.3957 ms | **8.1892 ms** | **1.39×** (-28.1%) | 12.56 → **17.48** | 3,907.0 KB | **2,059.7 KB** | **-47.3%** |
+| `DOM script/style/comment/CDATA` | 250,278 B | 3.9637 ms | **3.7459 ms** | **1.06×** (-5.5%) | 60.22 → **63.72** | 1,212.8 KB | **873.4 KB** | **-28.0%** |
+| `DOM custom elements & SVG` | 180,319 B | 8.2011 ms | **5.8632 ms** | **1.40×** (-28.5%) | 20.97 → **29.33** | 4,748.9 KB | **1,197.8 KB** | **-74.8%** |
+| `DOM namespaced XHTML/XMLNS` | 180,096 B | 7.1056 ms | **5.8378 ms** | **1.22×** (-17.8%) | 24.17 → **29.42** | 4,013.4 KB | **1,314.1 KB** | **-67.3%** |
+
+#### 6. Real Test Corpus (990 `.html` files, 564,748 B preloaded in memory)
+
+| Scenario | Baseline Latency | Optimized Latency | Speedup | Throughput (MB/s) | Baseline Alloc/op | Optimized Alloc/op | Alloc Change |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `Corpus 990 files - DOM fresh` | 119.1809 ms | **47.8590 ms** | **2.49×** (-59.8%) | 4.52 → **11.25** | 67,890.8 KB | **18,408.0 KB** | **-72.9%** |
+| `Corpus 990 files - DOM reused`* | 29.0928 ms | 32.0176 ms | 0.91× (+10.1%) | 18.51 → 16.82 | 21,912.2 KB | **7,403.1 KB** | **-66.2%** |
+| `Corpus 990 files - SAX reused`* | 21.5850 ms | **21.0159 ms** | **1.03×** (-2.6%) | 24.95 → **25.63** | 20,169.5 KB | **3,843.9 KB** | **-80.9%** |
+| `Corpus 990 files - Fragment reused` | 86.5596 ms | **23.3722 ms** | **3.70×** (-73.0%) | 6.22 → **23.04** | 165,210.6 KB | **7,594.1 KB** | **-95.4%** |
+
+*\*5-round cross-check (after 5 warmup rounds, `-Xms512m -Xmx512m`) confirmed the 3-round medians for the three rows above were affected by GC timing variance:*
+
+| Scenario (5-round cross-check) | Baseline Median (min) | Optimized Median (min) | Speedup | Baseline Alloc/op | Optimized Alloc/op | Alloc Change |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `DOM HTMLDocument reused (50KB)` | 2.6915 ms (2.4114) | **2.2323 ms** (2.1488) | **1.21×** (-17.1%) | 1,091.7 KB | **480.0 KB** | **-56.0%** |
+| `Corpus 990 files - DOM reused` | 28.7636 ms (25.2037) | **26.2637 ms** (22.0884) | **1.10×** (-8.7%) | 21,898.8 KB | **7,403.2 KB** | **-66.2%** |
+| `Corpus 990 files - SAX reused` | 23.5096 ms (21.7902) | **17.7271 ms** (17.0024) | **1.33×** (-24.6%) | 20,169.5 KB | **3,871.8 KB** | **-80.8%** |
+
+#### 7. Retained DOM Heap (Live Tree After Forced GC)
+
+| Scenario | Docs Held | Baseline / doc | Optimized / doc | Reduction |
+| :--- | ---: | ---: | ---: | ---: |
+| `425KB realistic doc (HTMLDocumentImpl)` | 5 | 3.058 MB (3,131.8 KB) | **1.623 MB** (1,662.0 KB) | **-46.9% (1.88× smaller)** |
+| `425KB realistic doc (DocumentImpl)` | 5 | 3.218 MB (3,295.4 KB) | **1.786 MB** (1,828.7 KB) | **-44.5% (1.80× smaller)** |
+| `200KB attr-heavy doc (HTMLDocumentImpl)` | 8 | 1.660 MB (1,699.4 KB) | **0.598 MB** (612.0 KB) | **-64.0% (2.78× smaller)** |
+| `50KB medium webpage (HTMLDocumentImpl)` | 20 | 0.445 MB (455.3 KB) | **0.245 MB** (250.4 KB) | **-44.9% (1.82× smaller)** |
+
+---
+
+### Earlier Phase-by-Phase Progression (Initial 425 KB HTML / Disk-Backed Corpus)
+
+| Metric | Baseline | Phase 1 (Init/IO) | Phase 2 (Scanner) | Phase 3 (Balancer/NS) | Phase 4 (DOM) | Phase 5 (JFR Tuning) |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| **XNI reused (bytes, 425 KB)** | 21.570 ms | 17.180 ms | 15.255 ms | 11.624 ms | 13.716 ms | 12.905–13.118 ms |
+| **XNI reused (`StringReader`, 425 KB)** | 16.168 ms | 13.679 ms | 11.107 ms | 9.220 ms | 9.573 ms | 9.370–9.765 ms |
+| **SAX reused (bytes, 425 KB)** | 14.640 ms | 15.539 ms | 10.935 ms | 10.131 ms | 10.810 ms | 10.387 ms |
+| **DOM reused (bytes, 425 KB)** | 21.261 ms | 21.858 ms | 19.013 ms | 15.889 ms | 15.698 ms | 14.951 ms |
+| **DOM fresh parser (990-file corpus)** | 205.491 ms | 113.382 ms | 136.045 ms | 88.527 ms | 77.301 ms | 77.627 ms |
+| **Retained DOM heap (425 KB doc)** | 4.07 MB | 4.06 MB | 2.28 MB | 2.30 MB | 2.06 MB | **2.05 MB** |
+| **Full `mvn test` suite** | 49.936 s | 36.138 s | 29.145 s | 33.408 s | 34.079 s | 37.120 s |
 
 *Additional JFR highlights:*
 - `HTMLTagBalancer.Info` + `QName` allocation pressure in XNI dropped from **60.0%** (Phase 4 JFR) down to **5.1%** (Phase 5 JFR) after introducing element-code-indexed `Info` pooling.
