@@ -332,7 +332,7 @@ public class HTMLElements implements HTMLElementsProvider {
     private HashMap<String, Element> elementsByNameForReference_;
 
     // this is an optimized version which will be later queried
-    FastHashMap<String, Element> elementsByName_;
+    volatile FastHashMap<String, Element> elementsByName_;
 
     static {
         final Element[][] elementsArray = new Element[26][];
@@ -755,7 +755,7 @@ public class HTMLElements implements HTMLElementsProvider {
         // add all together and also get us a second version that is
         // lowercase only for faster lower case lookups, hence we have twice
         // the size of the map as we need to store both versions
-        elementsByName_ = new FastHashMap<>(2 * Math.max(1, maxCode), 0.50f);
+        final FastHashMap<String, Element> byName = new FastHashMap<>(2 * Math.max(1, maxCode), 0.50f);
 
         for (int i = 0; i < elementsByCode.length; i++) {
             final Element element = elementsByCode[i];
@@ -763,13 +763,16 @@ public class HTMLElements implements HTMLElementsProvider {
                 // initialize cross references to parent elements
                 defineParents(element, elementsByCode);
 
-                elementsByName_.put(element.name, element);
-                elementsByName_.put(element.lowercaseName, element);
+                byName.put(element.name, element);
+                byName.put(element.lowercaseName, element);
             }
         }
 
         defineParents(NO_SUCH_ELEMENT, elementsByCode);
         elementsByCode[NO_SUCH_ELEMENT.code] = NO_SUCH_ELEMENT;
+
+        // publish fully populated map via volatile write
+        elementsByName_ = byName;
     }
 
     private static void defineParents(final Element element, final Element[] elementsByCode) {
@@ -821,8 +824,9 @@ public class HTMLElements implements HTMLElementsProvider {
      */
     @Override
     public final Element getElement(final String ename, final Element elementIfNotFound) {
+        final FastHashMap<String, Element> byName = elementsByName_;
         // check the current form casing first, which is mostly lowercase only
-        Element r = elementsByName_.get(ename);
+        Element r = byName.get(ename);
         if (r == null) {
             if (!needsLowerCase(ename)) {
                 return elementIfNotFound;
@@ -831,7 +835,7 @@ public class HTMLElements implements HTMLElementsProvider {
             // so try all lowercase for sanity, we speculated that
             // good HTML is mostly all lowercase in the first place so this is the
             // fallback for atypical HTML
-            r = elementsByName_.get(ename.toLowerCase(Locale.ROOT));
+            r = byName.get(ename.toLowerCase(Locale.ROOT));
         }
         if (r == null) {
             return elementIfNotFound;
@@ -901,7 +905,8 @@ public class HTMLElements implements HTMLElementsProvider {
          */
         @Override
         public Element getElement(final String ename, final Element elementIfNotFound) {
-            Element r = htmlElements_.elementsByName_.get(ename);
+            final FastHashMap<String, Element> byName = htmlElements_.elementsByName_;
+            Element r = byName.get(ename);
             if (r == null) {
                 if (!needsLowerCase(ename)) {
                     return elementIfNotFound;
@@ -919,7 +924,7 @@ public class HTMLElements implements HTMLElementsProvider {
                 // good HTML is mostly all lowercase in the first place so this is the
                 // fallback for atypical HTML
                 // we also have not seen that element missing yet
-                r = htmlElements_.elementsByName_.get(ename.toLowerCase(Locale.ROOT));
+                r = byName.get(ename.toLowerCase(Locale.ROOT));
                 if (r == null) {
                     // remember that we had a miss (bounded to avoid unbounded growth)
                     if (unknownElements_.size() < MAX_UNKNOWN_CACHE_SIZE) {

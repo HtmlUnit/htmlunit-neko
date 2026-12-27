@@ -991,6 +991,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
         fSpecialScanner.charBuffer_.shrinkIfOversized(MAX_RETAINED_BUFFER_CAPACITY);
         fPlainTextScanner.xmlString_.shrinkIfOversized(MAX_RETAINED_BUFFER_CAPACITY);
         fSymbolTable_.clear();
+        fNamespaceSupport_.reset();
     }
 
     /** Returns the encoding. */

@@ -177,7 +177,12 @@ public class DOMFragmentParser implements XMLDocumentHandler {
             throw new SAXParseException(e.getMessage(), null);
         }
         finally {
-            flushTextBuffer();
+            if (currentNode_ != null && document_ != null) {
+                flushTextBuffer();
+            }
+            else {
+                textBuffer_.clear();
+            }
             textBuffer_.shrinkIfOversized(8192);
             if (coreDoc != null && prevErrorChecking) {
                 coreDoc.setStrictErrorChecking(true);

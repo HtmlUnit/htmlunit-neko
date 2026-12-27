@@ -477,8 +477,8 @@ public class NamespaceBinder extends DefaultFilter {
         }
 
         /**
-         * Returns {@code true} if any namespace prefix beyond the built-in
-         * {@code xml} and {@code xmlns} bindings is currently declared.
+         * Returns {@code true} if any namespace prefix is currently declared
+         * in the active context stack.
          */
         boolean hasCustomDeclarations() {
             return levels_[top_] > 0;

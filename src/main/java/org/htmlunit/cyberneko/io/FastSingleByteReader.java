@@ -18,6 +18,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.Reader;
 import java.nio.charset.Charset;
+import java.util.Objects;
 
 /**
  * Lightweight, unsynchronized {@link Reader} for ISO-8859-1 and Windows-1252 byte streams.
@@ -108,6 +109,7 @@ public final class FastSingleByteReader extends Reader {
 
     @Override
     public int read(final char[] cbuf, final int off, final int len) throws IOException {
+        Objects.checkFromIndexSize(off, len, cbuf.length);
         if (len == 0) {
             return 0;
         }

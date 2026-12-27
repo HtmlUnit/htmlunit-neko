@@ -17,6 +17,7 @@ package org.htmlunit.cyberneko.io;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.Reader;
+import java.util.Objects;
 
 /**
  * Lightweight, unsynchronized UTF-8 {@link Reader} with a fast ASCII path.
@@ -60,6 +61,7 @@ public final class FastUtf8Reader extends Reader {
 
     @Override
     public int read(final char[] cbuf, final int off, final int len) throws IOException {
+        Objects.checkFromIndexSize(off, len, cbuf.length);
         if (len == 0) {
             return 0;
         }

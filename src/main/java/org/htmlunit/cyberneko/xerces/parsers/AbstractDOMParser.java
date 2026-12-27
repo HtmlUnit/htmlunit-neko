@@ -594,6 +594,20 @@ public class AbstractDOMParser extends AbstractXMLDocumentParser {
      */
     @Override
     public void endDocument(final Augmentations augs) throws XNIException {
+        if (fCurrentCDATASection != null) {
+            if (fStringBuffer.length() > 0) {
+                if (fDocumentImpl != null) {
+                    ((TextImpl) fCurrentCDATASection).replaceData(fStringBuffer.toString());
+                }
+                else {
+                    fCurrentCDATASection.setData(fStringBuffer.toString());
+                }
+                fStringBuffer.clear();
+            }
+            fCurrentCDATASection = null;
+            fInCDATASection = false;
+            fFirstChunk = false;
+        }
         // REVISIT: when DOM Level 3 is REC rely on Document.support
         // instead of specific class
         // set the actual encoding and set DOM error checking back on

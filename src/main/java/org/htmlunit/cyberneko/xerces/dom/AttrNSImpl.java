@@ -208,7 +208,7 @@ public class AttrNSImpl extends AttrImpl {
      */
     @Override
     public String getLocalName() {
-        final int idx = name.lastIndexOf(':');
+        final int idx = name.indexOf(':');
         return idx < 0 ? name : name.substring(idx + 1);
     }
 

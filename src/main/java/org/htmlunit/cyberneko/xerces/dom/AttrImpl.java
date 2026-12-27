@@ -154,7 +154,12 @@ public class AttrImpl extends NodeImpl implements Attr, TypeInfo {
      */
     @Override
     protected void setOwnerDocument(final CoreDocumentImpl doc) {
+        final CoreDocumentImpl oldDoc = ownerDocument();
+        final String attrType = (oldDoc != null && oldDoc != doc) ? oldDoc.removeAttrType(this) : null;
         super.setOwnerDocument(doc);
+        if (attrType != null && doc != null) {
+            doc.setAttrType(this, attrType);
+        }
         if (!hasStringValue()) {
             for (ChildNode child = (ChildNode) value_; child != null; child = child.nextSibling_) {
                 child.setOwnerDocument(doc);

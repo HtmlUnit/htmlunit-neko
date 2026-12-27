@@ -90,6 +90,9 @@ public class XMLAttributesImpl implements XMLAttributes {
      * @param src the source attribute collection
      */
     public void copyFrom(final XMLAttributesImpl src) {
+        if (src == this) {
+            return;
+        }
         removeAllAttributes();
         final ArrayList<Attribute> srcAttrs = src.attributes_;
         final int length = srcAttrs.size();
