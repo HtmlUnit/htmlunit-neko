@@ -1568,42 +1568,40 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
         String pubid = null;
         String sysid = null;
 
-        if (fCurrentEntity.skipSpaces()) {
-            root = scanName(true, fNamesElems);
-            if (root == null) {
-                if (fReportErrors_) {
-                    fErrorReporter.reportError("HTML1014", null);
-                }
+        fCurrentEntity.skipSpaces();
+        root = scanName(true, fNamesElems);
+        if (root == null) {
+            if (fReportErrors_) {
+                fErrorReporter.reportError("HTML1014", null);
             }
-            if (fCurrentEntity.skipSpaces()) {
-                if (fCurrentEntity.skip("PUBLIC")) {
-                    fCurrentEntity.skipSpaces();
-                    int scanLiteral = scanLiteral();
-                    if (SCAN_EOF == scanLiteral) {
-                        return SCAN_EOF;
-                    }
-                    if (SCAN_OK == scanLiteral) {
-                        pubid = fScanLiteral.toString();
-                    }
-                    if (fCurrentEntity.skipSpaces()) {
-                        scanLiteral = scanLiteral();
-                        if (SCAN_EOF == scanLiteral) {
-                            return SCAN_EOF;
-                        }
-                        if (SCAN_OK == scanLiteral) {
-                            sysid = fScanLiteral.toString();
-                        }
-                    }
+        }
+        else if (fCurrentEntity.skipSpaces()) {
+            if (fCurrentEntity.skip("PUBLIC")) {
+                fCurrentEntity.skipSpaces();
+                int scanLiteral = scanLiteral();
+                if (SCAN_EOF == scanLiteral) {
+                    return SCAN_EOF;
                 }
-                else if (fCurrentEntity.skip("SYSTEM")) {
+                if (SCAN_OK == scanLiteral) {
+                    pubid = fScanLiteral.toString();
                     fCurrentEntity.skipSpaces();
-                    final int scanLiteral = scanLiteral();
+                    scanLiteral = scanLiteral();
                     if (SCAN_EOF == scanLiteral) {
                         return SCAN_EOF;
                     }
                     if (SCAN_OK == scanLiteral) {
                         sysid = fScanLiteral.toString();
                     }
+                }
+            }
+            else if (fCurrentEntity.skip("SYSTEM")) {
+                fCurrentEntity.skipSpaces();
+                final int scanLiteral = scanLiteral();
+                if (SCAN_EOF == scanLiteral) {
+                    return SCAN_EOF;
+                }
+                if (SCAN_OK == scanLiteral) {
+                    sysid = fScanLiteral.toString();
                 }
             }
         }
@@ -3879,8 +3877,15 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                                 final int index1 = content.toLowerCase(Locale.ROOT).indexOf("charset=");
                                 if (index1 != -1) {
                                     final int index2 = content.indexOf(';', index1);
-                                    final String charset = index2 != -1 ? content.substring(index1 + 8, index2)
+                                    String charset = index2 != -1 ? content.substring(index1 + 8, index2)
                                             : content.substring(index1 + 8);
+                                    if (charset.length() >= 2) {
+                                        final char first = charset.charAt(0);
+                                        if ((first == '\'' || first == '"')
+                                                && charset.charAt(charset.length() - 1) == first) {
+                                            charset = charset.substring(1, charset.length() - 1);
+                                        }
+                                    }
                                     changeEncoding(charset);
                                 }
                             }
@@ -3976,6 +3981,12 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                     if (fReportErrors_) {
                         fErrorReporter.reportError("HTML1001", new Object[] {charset});
                     }
+                }
+                // HTML5 §13.2.3.4: a <meta> charset declaring UTF-16BE/LE/UTF-16 maps to UTF-8
+                if ("utf-16".equalsIgnoreCase(javaEncoding)
+                        || "utf-16le".equalsIgnoreCase(javaEncoding)
+                        || "utf-16be".equalsIgnoreCase(javaEncoding)) {
+                    javaEncoding = "UTF-8";
                 }
 
                 if (!javaEncoding.equals(fJavaEncoding)) {

@@ -314,8 +314,10 @@ public class HTMLElements implements HTMLElementsProvider {
     public static final short WBR = VIDEO + 1;
     /** Element code of {@code <xmp>}. */
     public static final short XMP = WBR + 1;
+    /** Element code of {@code <search>}. */
+    public static final short SEARCH = XMP + 1;
     /** Element code of an element that is not known to the parser. */
-    public static final short UNKNOWN = XMP + 1;
+    public static final short UNKNOWN = SEARCH + 1;
 
     // information
 
@@ -592,6 +594,7 @@ public class HTMLElements implements HTMLElementsProvider {
             new Element(SCRIPT, "SCRIPT", Element.SPECIAL | Element.SCRIPT_SUPPORTING | Element.HTML5_SPECIAL,
                             new short[]{HEAD, BODY}, null),
 
+            new Element(SEARCH, "SEARCH", Element.BLOCK | Element.HTML5_SPECIAL, BODY, new short[]{P}),
             new Element(SECTION, "SECTION", Element.BLOCK | Element.HTML5_SPECIAL, BODY, new short[]{P}),
             // SELECT - - (OPTGROUP|OPTION)+
             new Element(SELECT, "SELECT", Element.CONTAINER | Element.HTML5_SPECIAL, BODY, new short[]{SELECT}),

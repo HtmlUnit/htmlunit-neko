@@ -66,7 +66,7 @@ public final class NameSymbolTable {
             "p", "param", "picture", "plaintext", "pre", "progress",
             "q",
             "rb", "rbc", "rp", "rt", "rtc", "ruby",
-            "s", "samp", "script", "section", "select", "slot", "small", "source", "span",
+            "s", "samp", "script", "search", "section", "select", "slot", "small", "source", "span",
             "strike", "strong", "style", "sub", "summary", "sup", "svg",
             "table", "tbody", "td", "template", "textarea", "tfoot", "th", "thead", "time", "title",
             "tr", "track", "tt",
