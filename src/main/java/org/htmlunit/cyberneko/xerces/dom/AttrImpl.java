@@ -108,9 +108,6 @@ public class AttrImpl extends NodeImpl implements Attr, TypeInfo {
     /** Attribute name. */
     protected String name;
 
-    /** Type information. */
-    protected String type;
-
     /**
      * Attribute has no public constructor. Please use the factory method in the
      * Document class.
@@ -157,7 +154,12 @@ public class AttrImpl extends NodeImpl implements Attr, TypeInfo {
      */
     @Override
     protected void setOwnerDocument(final CoreDocumentImpl doc) {
+        final CoreDocumentImpl oldDoc = ownerDocument();
+        final String attrType = (oldDoc != null && oldDoc != doc) ? oldDoc.removeAttrType(this) : null;
         super.setOwnerDocument(doc);
+        if (attrType != null && doc != null) {
+            doc.setAttrType(this, attrType);
+        }
         if (!hasStringValue()) {
             for (ChildNode child = (ChildNode) value_; child != null; child = child.nextSibling_) {
                 child.setOwnerDocument(doc);
@@ -192,6 +194,10 @@ public class AttrImpl extends NodeImpl implements Attr, TypeInfo {
             }
         }
         clone.isSpecified(true);
+        final String attrType = getTypeName();
+        if (attrType != null) {
+            clone.setType(attrType);
+        }
         return clone;
     }
 
@@ -227,7 +233,7 @@ public class AttrImpl extends NodeImpl implements Attr, TypeInfo {
      */
     @Override
     public String getTypeName() {
-        return type;
+        return ownerDocument().getAttrType(this);
     }
 
     /**
@@ -235,7 +241,7 @@ public class AttrImpl extends NodeImpl implements Attr, TypeInfo {
      */
     @Override
     public String getTypeNamespace() {
-        if (type != null) {
+        if (getTypeName() != null) {
             return DTD_URI;
         }
         return null;
@@ -402,12 +408,25 @@ public class AttrImpl extends NodeImpl implements Attr, TypeInfo {
     }
 
     /**
+     * NON-DOM, for use by the parser: initializes the value and specified flag of a freshly
+     * created, unowned attribute without redundant change notifications or ID table checks.
+     *
+     * @param value     the attribute value
+     * @param specified {@code true} if the attribute was specified in the document
+     */
+    public void initValueAndSpecified(final String value, final boolean specified) {
+        value_ = value;
+        hasStringValue(true);
+        isSpecified(specified);
+    }
+
+    /**
      * NON-DOM, for use by the parser: sets the attribute type.
      *
      * @param type the attribute type
      */
     public void setType(final String type) {
-        this.type = type;
+        ownerDocument().setAttrType(this, type);
     }
 
     // NON-DOM method for debugging convenience

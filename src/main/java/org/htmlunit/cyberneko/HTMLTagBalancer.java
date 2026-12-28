@@ -326,8 +326,34 @@ public class HTMLTagBalancer
     /** The element stack. */
     protected final InfoStackWithOpenCounters fElementStack = new InfoStackWithOpenCounters(20);
 
+    /** Maximum number of pooled XMLAttributesImpl snapshots for Info entries. */
+    private static final int ATTR_POOL_SIZE = 16;
+
+    /** Initial size of per-instance unknown-element direct-mapped cache (power of 2). */
+    private static final int INITIAL_UNKNOWN_CAPACITY = 16;
+
+    /** Grown size of per-instance unknown-element direct-mapped cache (power of 2). */
+    private static final int MAX_UNKNOWN_CAPACITY = 256;
+
+    /** Number of recycled Info entries before allocating the per-instance Info pool. */
+    private static final int INFO_POOL_WARM_THRESHOLD = 8;
+
     /** The inline stack. */
     protected final InfoStack fFormattingStack = new InfoStack(10);
+
+    /** Bounded pool of reusable attribute snapshots for {@link Info}. */
+    private XMLAttributesImpl[] attrPool_;
+    private int attrPoolCount_;
+
+    /** Two-tier direct-mapped cache of unknown elements to avoid repeated allocation and uppercasing. */
+    private String[] unknownKeys_;
+    private HTMLElements.Element[] unknownValues_;
+    private int unknownMask_;
+    private int unknownInserts_;
+
+    /** Lazily allocated single-slot-per-element-code free list for reusing {@link Info} instances. */
+    private Info[] infoPool_;
+    private int infoRecycleCount_;
 
     /** True if seen anything. Important for xml declaration. */
     protected boolean fSeenAnything;
@@ -548,6 +574,21 @@ public class HTMLTagBalancer
         headEndEntry_ = null;
         afterHeadContent_.clear();
         discardedStartElements.clear();
+        if (attrPoolCount_ > 0) {
+            for (int i = 0; i < attrPoolCount_; i++) {
+                attrPool_[i] = null;
+            }
+            attrPoolCount_ = 0;
+        }
+        if (unknownKeys_ != null) {
+            Arrays.fill(unknownKeys_, null);
+            Arrays.fill(unknownValues_, null);
+            unknownInserts_ = 0;
+        }
+        if (infoPool_ != null) {
+            Arrays.fill(infoPool_, null);
+        }
+        infoRecycleCount_ = 0;
     }
 
     /** Sets a feature. */
@@ -614,11 +655,17 @@ public class HTMLTagBalancer
         }
 
         final int limit;
-        try {
-            limit = Integer.parseInt(String.valueOf(value).trim());
+        if (value instanceof Integer i) {
+            limit = i.intValue();
         }
-        catch (final NumberFormatException e) {
-            throw new IllegalArgumentException("Property " + propertyId + " must be an integer but is '" + value + "'", e);
+        else {
+            try {
+                limit = Integer.parseInt(String.valueOf(value).trim());
+            }
+            catch (final NumberFormatException e) {
+                throw new IllegalArgumentException(
+                        "Property " + propertyId + " must be an integer but is '" + value + "'", e);
+            }
         }
         if (limit < 1) {
             throw new IllegalArgumentException("Property " + propertyId + " must be at least 1 but is " + limit);
@@ -938,8 +985,13 @@ public class HTMLTagBalancer
 
     /** Start element. */
     @Override
-    public void startElement(final QName elem, XMLAttributes attrs, final Augmentations augs)
+    public void startElement(final QName elem, final XMLAttributes attrs, final Augmentations augs)
         throws XNIException {
+        startElement(elem, null, attrs, augs);
+    }
+
+    private void startElement(final QName elem, final HTMLElements.Element preResolved,
+            XMLAttributes attrs, final Augmentations augs) throws XNIException {
         fSeenAnything = true;
 
         final boolean isForcedCreation = forcedStartElement_;
@@ -953,7 +1005,7 @@ public class HTMLTagBalancer
         }
 
         // get element information
-        final HTMLElements.Element element = getElement(elem);
+        final HTMLElements.Element element = preResolved != null ? preResolved : getElement(elem);
         final short elementCode = element.code;
 
         // HTML5: a new <a> or <nobr> closes an open one of the same type, even across
@@ -1173,6 +1225,9 @@ public class HTMLTagBalancer
             if (documentHandler_ != null) {
                 callEndElement(info.qname, synthesizedAugs());
             }
+            if (fFormattingStack.length == 0) {
+                recycleInfo(info);
+            }
         }
 
         if (elementCode == HTMLElements.OPTION || elementCode == HTMLElements.OPTGROUP) {
@@ -1207,6 +1262,9 @@ public class HTMLTagBalancer
                         if (documentHandler_ != null) {
                             // PATCH: Marc-André Morissette
                             callEndElement(info.qname, synthesizedAugs());
+                        }
+                        if (fFormattingStack.length == 0) {
+                            recycleInfo(info);
                         }
                     }
                     length = i;
@@ -1244,7 +1302,14 @@ public class HTMLTagBalancer
             final boolean keepAttrs = element.isFormatting()
                     || fElementStack.isOpen(HTMLElements.A)
                     || fElementStack.isOpen(HTMLElements.NOBR);
-            fElementStack.push(new Info(element, elem, keepAttrs ? attrs : null));
+            final Info info;
+            if (keepAttrs && attrs instanceof XMLAttributesImpl impl && impl.getLength() > 0) {
+                info = acquireInfo(element, elem, acquireAttrCopy(impl));
+            }
+            else {
+                info = acquireInfo(element, elem, keepAttrs ? attrs : null, keepAttrs);
+            }
+            fElementStack.push(info);
 
             if (attrs == null) {
                 attrs = fEmptyXMLAttributes;
@@ -1297,9 +1362,9 @@ public class HTMLTagBalancer
     @Override
     public void emptyElement(final QName element, final XMLAttributes attrs,
                     final Augmentations augs) throws XNIException {
-        startElement(element, attrs, augs);
-        // browser ignore the closing indication for non empty tags like <form .../> but not for unknown element
         final HTMLElements.Element elem = getElement(element);
+        startElement(element, elem, attrs, augs);
+        // browser ignore the closing indication for non empty tags like <form .../> but not for unknown element
         if (elem.isEmpty()
                 || (fAllowSelfclosingTags && elem.code != HTMLElements.IFRAME && elem.code != HTMLElements.SCRIPT)
                 || (elem.code == HTMLElements.IFRAME && fAllowSelfclosingIframe)
@@ -1475,6 +1540,9 @@ public class HTMLTagBalancer
         final Info info = fElementStack.pop();
         if (documentHandler_ != null) {
             callEndElement(info.qname, synthesizedAugs());
+        }
+        if (fFormattingStack.length == 0) {
+            recycleInfo(info);
         }
     }
 
@@ -1738,6 +1806,77 @@ public class HTMLTagBalancer
                 // PATCH: Marc-André Morissette
                 callEndElement(info.qname, i < depth - 1 ? synthesizedAugs() : augs);
             }
+            if (fFormattingStack.length == 0) {
+                recycleInfo(info);
+            }
+        }
+    }
+
+    private Info acquireInfo(final HTMLElements.Element element, final QName qname,
+            final XMLAttributesImpl preCopiedAttributes) {
+        final int code = element.code;
+        if (infoPool_ != null && code >= 0 && code < infoPool_.length) {
+            final Info pooled = infoPool_[code];
+            if (pooled != null && pooled.element == element) {
+                infoPool_[code] = null;
+                pooled.qname.setValues(qname);
+                pooled.attributes = preCopiedAttributes;
+                return pooled;
+            }
+        }
+        return Info.withOwnedAttributes(element, qname, preCopiedAttributes);
+    }
+
+    private Info acquireInfo(final HTMLElements.Element element, final QName qname,
+            final XMLAttributes attrs, final boolean copyAttrs) {
+        if (!copyAttrs || attrs == null || attrs.getLength() == 0) {
+            return acquireInfo(element, qname, null);
+        }
+        return new Info(element, qname, attrs);
+    }
+
+    private void recycleInfo(final Info info) {
+        recycleInfoAttrs(info);
+        final int code = info.element.code;
+        if (code >= 0 && code < HTMLElements.UNKNOWN) {
+            if (infoPool_ == null) {
+                if (++infoRecycleCount_ < INFO_POOL_WARM_THRESHOLD) {
+                    return;
+                }
+                infoPool_ = new Info[HTMLElements.UNKNOWN];
+            }
+            if (infoPool_[code] == null) {
+                info.qname.setValues(null, null, null, null);
+                info.attributes = null;
+                infoPool_[code] = info;
+            }
+        }
+    }
+
+    private XMLAttributesImpl acquireAttrCopy(final XMLAttributesImpl src) {
+        final XMLAttributesImpl copy;
+        if (attrPoolCount_ > 0) {
+            copy = attrPool_[--attrPoolCount_];
+            attrPool_[attrPoolCount_] = null;
+        }
+        else {
+            copy = new XMLAttributesImpl();
+        }
+        copy.copyFrom(src);
+        return copy;
+    }
+
+    private void recycleInfoAttrs(final Info info) {
+        if (info.attributes != null
+                && info.attributes.getClass() == XMLAttributesImpl.class
+                && attrPoolCount_ < ATTR_POOL_SIZE) {
+            final XMLAttributesImpl impl = (XMLAttributesImpl) info.attributes;
+            if (attrPool_ == null) {
+                attrPool_ = new XMLAttributesImpl[ATTR_POOL_SIZE];
+            }
+            impl.removeAllAttributes();
+            attrPool_[attrPoolCount_++] = impl;
+            info.attributes = null;
         }
     }
 
@@ -1771,12 +1910,11 @@ public class HTMLTagBalancer
      *         {@code <a>}/{@code <nobr>} un-nesting logic
      */
     private static boolean isMarkerElement(final short code) {
-        for (final short marker : AFE_MARKER_ELEMENTS) {
-            if (marker == code) {
-                return true;
-            }
-        }
-        return false;
+        return switch (code) {
+            case HTMLElements.OBJECT, HTMLElements.APPLET, HTMLElements.MARQUEE,
+                 HTMLElements.TD, HTMLElements.TH, HTMLElements.CAPTION -> true;
+            default -> false;
+        };
     }
 
     /**
@@ -1964,13 +2102,79 @@ public class HTMLTagBalancer
      */
     protected HTMLElements.Element getElement(final QName elementName) {
         String name = elementName.getRawname();
-        if (fNamespaces && NamespaceBinder.XHTML_1_0_URI.equals(elementName.getUri())) {
-            final int index = name.indexOf(':');
-            if (index != -1) {
-                name = name.substring(index + 1);
+        if (fNamespaces) {
+            final String uri = elementName.getUri();
+            if (uri != null && NamespaceBinder.XHTML_1_0_URI.equals(uri)) {
+                final String prefix = elementName.getPrefix();
+                if (prefix != null) {
+                    final String local = elementName.getLocalpart();
+                    if (local != null && !local.isEmpty()) {
+                        name = local;
+                    }
+                    else {
+                        final int index = name.indexOf(':');
+                        if (index != -1) {
+                            name = name.substring(index + 1);
+                        }
+                    }
+                }
             }
         }
-        return htmlConfiguration_.getHtmlElements().getElement(name);
+        final HTMLElementsProvider htmlElements = htmlConfiguration_.getHtmlElements();
+        HTMLElements.Element elem = htmlElements.getElement(name, null);
+        if (elem == null) {
+            final int hash = name.hashCode();
+            if (unknownKeys_ != null) {
+                final int idx = hash & unknownMask_;
+                final String cachedKey = unknownKeys_[idx];
+                if (name.equals(cachedKey)) {
+                    return unknownValues_[idx];
+                }
+            }
+            if (htmlElements instanceof HTMLElements he) {
+                elem = he.createUnknownElement(name);
+            }
+            else if (htmlElements instanceof HTMLElements.HTMLElementsWithCache hwc) {
+                elem = hwc.createUnknownElement(name);
+            }
+            else {
+                elem = htmlElements.getElement(name);
+            }
+            if (elem.code == HTMLElements.UNKNOWN) {
+                cacheUnknownElement(name, hash, elem);
+            }
+        }
+        return elem;
+    }
+
+    private void cacheUnknownElement(final String name, final int hash, final HTMLElements.Element elem) {
+        if (unknownKeys_ == null) {
+            unknownKeys_ = new String[INITIAL_UNKNOWN_CAPACITY];
+            unknownValues_ = new HTMLElements.Element[INITIAL_UNKNOWN_CAPACITY];
+            unknownMask_ = INITIAL_UNKNOWN_CAPACITY - 1;
+            unknownInserts_ = 1;
+        }
+        else if (unknownMask_ == INITIAL_UNKNOWN_CAPACITY - 1 && ++unknownInserts_ > INFO_POOL_WARM_THRESHOLD) {
+            final String[] oldKeys = unknownKeys_;
+            final HTMLElements.Element[] oldValues = unknownValues_;
+            final String[] newKeys = new String[MAX_UNKNOWN_CAPACITY];
+            final HTMLElements.Element[] newValues = new HTMLElements.Element[MAX_UNKNOWN_CAPACITY];
+            final int newMask = MAX_UNKNOWN_CAPACITY - 1;
+            for (int i = 0; i < oldKeys.length; i++) {
+                final String k = oldKeys[i];
+                if (k != null) {
+                    final int idx = k.hashCode() & newMask;
+                    newKeys[idx] = k;
+                    newValues[idx] = oldValues[i];
+                }
+            }
+            unknownKeys_ = newKeys;
+            unknownValues_ = newValues;
+            unknownMask_ = newMask;
+        }
+        final int idx = hash & unknownMask_;
+        unknownKeys_[idx] = name;
+        unknownValues_[idx] = elem;
     }
 
     /**
@@ -2221,6 +2425,18 @@ public class HTMLTagBalancer
          */
         public Info(final HTMLElements.Element element, final QName qname) {
             this(element, qname, null);
+        }
+
+        static Info withOwnedAttributes(final HTMLElements.Element element, final QName qname,
+                final XMLAttributesImpl preCopiedAttributes) {
+            return new Info(element, qname, preCopiedAttributes, true);
+        }
+
+        private Info(final HTMLElements.Element element, final QName qname,
+                final XMLAttributesImpl preCopiedAttributes, final boolean owned) {
+            this.element = element;
+            this.qname = new QName(qname);
+            this.attributes = preCopiedAttributes;
         }
 
         /**

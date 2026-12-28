@@ -1926,4 +1926,28 @@ public class CoreDocumentImpl extends ParentNode implements Document {
      */
     void renamedElement(final Element oldEl, final Element newEl) {
     }
+
+    /** Lazily allocated side-table storing non-null DTD attribute types (identity-keyed, weak). */
+    private WeakHashMap<AttrImpl, String> attrTypes_;
+
+    String getAttrType(final AttrImpl attr) {
+        return attrTypes_ != null ? attrTypes_.get(attr) : null;
+    }
+
+    String removeAttrType(final AttrImpl attr) {
+        return attrTypes_ != null ? attrTypes_.remove(attr) : null;
+    }
+
+    void setAttrType(final AttrImpl attr, final String type) {
+        if (type == null) {
+            if (attrTypes_ != null) {
+                attrTypes_.remove(attr);
+            }
+            return;
+        }
+        if (attrTypes_ == null) {
+            attrTypes_ = new WeakHashMap<>(4);
+        }
+        attrTypes_.put(attr, type);
+    }
 }

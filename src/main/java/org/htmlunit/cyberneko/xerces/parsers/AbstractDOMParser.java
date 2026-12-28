@@ -16,11 +16,13 @@ package org.htmlunit.cyberneko.xerces.parsers;
 
 import java.io.CharConversionException;
 import java.io.IOException;
+import java.lang.reflect.Constructor;
 import java.util.Stack;
 
 import org.htmlunit.cyberneko.xerces.dom.AttrImpl;
 import org.htmlunit.cyberneko.xerces.dom.CoreDocumentImpl;
 import org.htmlunit.cyberneko.xerces.dom.DocumentImpl;
+import org.htmlunit.cyberneko.xerces.dom.ElementImpl;
 import org.htmlunit.cyberneko.xerces.dom.TextImpl;
 import org.htmlunit.cyberneko.xerces.util.DOMMessageFormatter;
 import org.htmlunit.cyberneko.xerces.util.ErrorHandlerWrapper;
@@ -130,6 +132,9 @@ public class AbstractDOMParser extends AbstractXMLDocumentParser {
     /** Base uri stack. */
     protected final Stack<String> fBaseURIStack = new Stack<>();
 
+    /** Lazily resolved no-arg constructor for {@link #fDocumentClass}. */
+    private Constructor<? extends DocumentImpl> fDocumentCtor_;
+
     /** Attribute QName. */
     private final QName fAttrQName = new QName();
 
@@ -169,6 +174,24 @@ public class AbstractDOMParser extends AbstractXMLDocumentParser {
      */
     protected void setDocumentClass(final Class<? extends DocumentImpl> documentClass) {
         fDocumentClass = documentClass;
+        fDocumentCtor_ = null;
+    }
+
+    /**
+     * Instantiates the configured {@link #fDocumentClass} using a lazily cached
+     * no-arg constructor. Subclasses may override this to bypass reflection for
+     * known document classes.
+     *
+     * @return a new document instance
+     * @throws ReflectiveOperationException if instantiation fails
+     */
+    protected DocumentImpl createDocumentInstance() throws ReflectiveOperationException {
+        Constructor<? extends DocumentImpl> ctor = fDocumentCtor_;
+        if (ctor == null) {
+            ctor = fDocumentClass.getDeclaredConstructor();
+            fDocumentCtor_ = ctor;
+        }
+        return ctor.newInstance();
     }
 
     /**
@@ -204,13 +227,16 @@ public class AbstractDOMParser extends AbstractXMLDocumentParser {
 
         // reset string buffer
         fStringBuffer.clear();
+        fStringBuffer.shrinkIfOversized(8192);
 
         // reset state information
         fInCDATASection = false;
         fFirstChunk = false;
         fCurrentCDATASection = null;
 
-        fBaseURIStack.removeAllElements();
+        if (!fBaseURIStack.isEmpty()) {
+            fBaseURIStack.removeAllElements();
+        }
     }
 
     /**
@@ -287,7 +313,7 @@ public class AbstractDOMParser extends AbstractXMLDocumentParser {
         else {
             // use specified document class
             try {
-                fDocument = fDocumentClass.getDeclaredConstructor().newInstance();
+                fDocument = createDocumentInstance();
                 fDocumentImpl = (CoreDocumentImpl) fDocument;
 
                 // REVISIT: when DOM Level 3 is REC rely on
@@ -371,42 +397,48 @@ public class AbstractDOMParser extends AbstractXMLDocumentParser {
 
         final Element el = createElementNode(element);
         final int attrCount = attributes.getLength();
+        final ElementImpl elemImpl = (attrCount > 0 && el instanceof ElementImpl e) ? e : null;
+        if (elemImpl != null) {
+            elemImpl.ensureAttributeCapacity(attrCount);
+        }
         boolean seenSchemaDefault = false;
         for (int i = 0; i < attrCount; i++) {
-            attributes.getName(i, fAttrQName);
-            final Attr attr = createAttrNode(fAttrQName);
+            final QName attrQName = attributes.getName(i);
+            final Attr attr = createAttrNode(attrQName);
 
             final String attrValue = attributes.getValue(i);
-
-            attr.setValue(attrValue);
             final boolean specified = attributes.isSpecified(i);
-            // Take special care of schema defaulted attributes. Calling the
-            // non-namespace aware setAttributeNode() method could overwrite
-            // another attribute with the same local name.
-            if (!specified && (seenSchemaDefault || (fAttrQName.getUri() != null
-                    && !NamespaceContext.XMLNS_URI.equals(fAttrQName.getUri()) && fAttrQName.getPrefix() == null))) {
-                el.setAttributeNodeNS(attr);
-                seenSchemaDefault = true;
-            }
-            else {
-                el.setAttributeNode(attr);
-            }
-            // NOTE: The specified value MUST be set after you set
-            // the node value because that turns the "specified"
-            // flag to "true" which may overwrite a "false"
-            // value from the attribute list. -Ac
+
             if (fDocumentImpl != null) {
                 final AttrImpl attrImpl = (AttrImpl) attr;
-
-                // DTD
-                // For DOM Level 3 TypeInfo, the type name must
-                // be null if this attribute has not been declared
-                // in the DTD.
-                attrImpl.setType(null);
-
-                attrImpl.setSpecified(specified);
-                // REVISIT: Handle entities in attribute value.
+                attrImpl.initValueAndSpecified(attrValue, specified);
+                // Take special care of schema defaulted attributes. Calling the
+                // non-namespace aware setAttributeNode() method could overwrite
+                // another attribute with the same local name.
+                if (!specified && (seenSchemaDefault || (attrQName.getUri() != null
+                        && !NamespaceContext.XMLNS_URI.equals(attrQName.getUri()) && attrQName.getPrefix() == null))) {
+                    el.setAttributeNodeNS(attrImpl);
+                    seenSchemaDefault = true;
+                }
+                else if (elemImpl != null) {
+                    elemImpl.addParsedAttribute(attrImpl);
+                }
+                else {
+                    el.setAttributeNode(attrImpl);
+                }
             }
+            else {
+                attr.setValue(attrValue);
+                if (!specified && (seenSchemaDefault || (attrQName.getUri() != null
+                        && !NamespaceContext.XMLNS_URI.equals(attrQName.getUri()) && attrQName.getPrefix() == null))) {
+                    el.setAttributeNodeNS(attr);
+                    seenSchemaDefault = true;
+                }
+                else {
+                    el.setAttributeNode(attr);
+                }
+            }
+            // REVISIT: Handle entities in attribute value.
         }
         setCharacterData(false);
 
@@ -447,9 +479,21 @@ public class AbstractDOMParser extends AbstractXMLDocumentParser {
                 fCurrentCDATASection = fDocument.createCDATASection(text.toString());
                 fCurrentNode.appendChild(fCurrentCDATASection);
                 fCurrentNode = fCurrentCDATASection;
+                fFirstChunk = true;
             }
             else {
-                fCurrentCDATASection.appendData(text.toString());
+                if (fFirstChunk) {
+                    if (fDocumentImpl != null) {
+                        fStringBuffer.append(((TextImpl) fCurrentCDATASection).removeData());
+                    }
+                    else {
+                        fStringBuffer.append(fCurrentCDATASection.getData());
+                    }
+                    fFirstChunk = false;
+                }
+                if (text.length() > 0) {
+                    fStringBuffer.append(text);
+                }
             }
         }
         else {
@@ -527,6 +571,16 @@ public class AbstractDOMParser extends AbstractXMLDocumentParser {
         fInCDATASection = false;
 
         if (fCurrentCDATASection != null) {
+            if (fStringBuffer.length() > 0) {
+                if (fDocumentImpl != null) {
+                    ((TextImpl) fCurrentCDATASection).replaceData(fStringBuffer.toString());
+                }
+                else {
+                    fCurrentCDATASection.setData(fStringBuffer.toString());
+                }
+                fStringBuffer.clear();
+            }
+            fFirstChunk = false;
             fCurrentNode = fCurrentNode.getParentNode();
             fCurrentCDATASection = null;
         }
@@ -540,6 +594,20 @@ public class AbstractDOMParser extends AbstractXMLDocumentParser {
      */
     @Override
     public void endDocument(final Augmentations augs) throws XNIException {
+        if (fCurrentCDATASection != null) {
+            if (fStringBuffer.length() > 0) {
+                if (fDocumentImpl != null) {
+                    ((TextImpl) fCurrentCDATASection).replaceData(fStringBuffer.toString());
+                }
+                else {
+                    fCurrentCDATASection.setData(fStringBuffer.toString());
+                }
+                fStringBuffer.clear();
+            }
+            fCurrentCDATASection = null;
+            fInCDATASection = false;
+            fFirstChunk = false;
+        }
         // REVISIT: when DOM Level 3 is REC rely on Document.support
         // instead of specific class
         // set the actual encoding and set DOM error checking back on
@@ -549,6 +617,8 @@ public class AbstractDOMParser extends AbstractXMLDocumentParser {
             }
             fDocumentImpl.setStrictErrorChecking(true);
         }
+        fDocumentType = null;
+        fLocator = null;
         fCurrentNode = null;
     }
 
@@ -657,9 +727,9 @@ public class AbstractDOMParser extends AbstractXMLDocumentParser {
         // if we have data in the buffer we must have created
         // a text node already.
 
-        final Node child = fCurrentNode.getLastChild();
-        if (child != null) {
-            if (fStringBuffer.length() > 0) {
+        if (fStringBuffer.length() > 0) {
+            final Node child = fCurrentNode.getLastChild();
+            if (child != null) {
                 // REVISIT: should this check be performed?
                 if (child.getNodeType() == Node.TEXT_NODE) {
                     if (fDocumentImpl != null) {

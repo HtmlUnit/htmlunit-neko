@@ -38,8 +38,15 @@ import org.htmlunit.cyberneko.xerces.xni.XMLAttributes;
  */
 public class XMLAttributesImpl implements XMLAttributes {
 
+    /** Maximum number of plain Attribute instances cached for reuse. */
+    private static final int MAX_POOL_SIZE = 32;
+
     /** Active attribute information. */
     private final ArrayList<Attribute> attributes_;
+
+    /** Bounded pool of reusable plain {@link Attribute} instances. */
+    private Attribute[] pool_;
+    private int poolSize_;
 
     /**
      * Constructs a default {@code XMLAttributesImpl} instance with an initial capacity.
@@ -65,6 +72,47 @@ public class XMLAttributesImpl implements XMLAttributes {
         }
 
         attributes_ = new ArrayList<>(4);
+    }
+
+    private Attribute acquireAttribute() {
+        if (poolSize_ > 0) {
+            final Attribute a = pool_[--poolSize_];
+            pool_[poolSize_] = null;
+            return a;
+        }
+        return new Attribute();
+    }
+
+    /**
+     * Replaces all attributes in this collection with copies from {@code src},
+     * reusing pooled {@link Attribute} instances where possible.
+     *
+     * @param src the source attribute collection
+     */
+    public void copyFrom(final XMLAttributesImpl src) {
+        if (src == this) {
+            return;
+        }
+        removeAllAttributes();
+        final ArrayList<Attribute> srcAttrs = src.attributes_;
+        final int length = srcAttrs.size();
+        if (length > 0) {
+            attributes_.ensureCapacity(length);
+            for (int i = 0; i < length; i++) {
+                final Attribute sa = srcAttrs.get(i);
+                if (sa.getClass() == Attribute.class) {
+                    final Attribute a = acquireAttribute();
+                    a.name_.setValues(sa.name_);
+                    a.type_ = sa.type_;
+                    a.value_ = sa.value_;
+                    a.specified_ = sa.specified_;
+                    attributes_.add(a);
+                }
+                else {
+                    attributes_.add(sa.clone());
+                }
+            }
+        }
     }
 
     /**
@@ -115,8 +163,26 @@ public class XMLAttributesImpl implements XMLAttributes {
      * @param specified {@code true} if the attribute was specified in the instance document
      */
     public void addAttribute(final QName name, final String type, final String value, final boolean specified) {
-        final Attribute attribute = new Attribute();
+        final Attribute attribute = acquireAttribute();
         attribute.name_.setValues(name);
+        attribute.type_ = type;
+        attribute.value_ = value;
+        attribute.specified_ = specified;
+
+        attributes_.add(attribute);
+    }
+
+    /**
+     * Adds an unprefixed, namespace-less attribute directly from its raw name without copying a {@link QName}.
+     *
+     * @param name      the attribute raw/local name
+     * @param type      the attribute type
+     * @param value     the attribute value
+     * @param specified {@code true} if the attribute was specified in the instance document
+     */
+    public void addAttribute(final String name, final String type, final String value, final boolean specified) {
+        final Attribute attribute = acquireAttribute();
+        attribute.name_.setValues(null, name, name, null);
         attribute.type_ = type;
         attribute.value_ = value;
         attribute.specified_ = specified;
@@ -158,7 +224,29 @@ public class XMLAttributesImpl implements XMLAttributes {
      */
     @Override
     public void removeAllAttributes() {
-        attributes_.clear();
+        final int size = attributes_.size();
+        if (size > 0) {
+            int ps = poolSize_;
+            if (ps < MAX_POOL_SIZE) {
+                Attribute[] pool = pool_;
+                if (pool == null) {
+                    pool = new Attribute[MAX_POOL_SIZE];
+                    pool_ = pool;
+                }
+                for (int i = 0; i < size && ps < MAX_POOL_SIZE; i++) {
+                    final Attribute a = attributes_.get(i);
+                    if (a.getClass() == Attribute.class) {
+                        a.name_.setValues(null, null, null, null);
+                        a.type_ = null;
+                        a.value_ = null;
+                        a.specified_ = false;
+                        pool[ps++] = a;
+                    }
+                }
+                poolSize_ = ps;
+            }
+            attributes_.clear();
+        }
     }
 
     /**
@@ -631,6 +719,16 @@ public class XMLAttributesImpl implements XMLAttributes {
 
         @Override
         public void addAttribute(final QName name, final String type, final String value, final boolean specified) {
+            throw mutation();
+        }
+
+        @Override
+        public void addAttribute(final String name, final String type, final String value, final boolean specified) {
+            throw mutation();
+        }
+
+        @Override
+        public void copyFrom(final XMLAttributesImpl src) {
             throw mutation();
         }
 

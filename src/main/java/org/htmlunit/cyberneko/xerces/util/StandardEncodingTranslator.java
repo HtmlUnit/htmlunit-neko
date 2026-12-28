@@ -20,6 +20,7 @@ import java.util.Locale;
 import java.util.Map;
 
 import org.htmlunit.cyberneko.HTMLScanner;
+import org.htmlunit.cyberneko.util.FastHashMap;
 
 /**
  * EncodingTranslator based on <a href='https://encoding.spec.whatwg.org/#names-and-labels'>
@@ -53,7 +54,7 @@ public final class StandardEncodingTranslator implements EncodingTranslator {
     public static final Map<String, String> ENCODING_FROM_LABEL;
 
     static {
-        ENCODING_FROM_LABEL = new HashMap<>();
+        ENCODING_FROM_LABEL = new HashMap<>(512);
 
         // The Encoding
         // ------------
@@ -441,6 +442,21 @@ public final class StandardEncodingTranslator implements EncodingTranslator {
         IANA_TO_JAVA_ENCODINGS.put("x-user-defined", "windows-1252");
     }
 
+    /** Pre-flattened label -> Java charset name lookup table. */
+    private static final FastHashMap<String, String> LABEL_TO_JAVA_ENCODING;
+
+    static {
+        LABEL_TO_JAVA_ENCODING = new FastHashMap<>(ENCODING_FROM_LABEL.size(), 0.5f);
+        for (final Map.Entry<String, String> entry : ENCODING_FROM_LABEL.entrySet()) {
+            final String whatwgEncoding = entry.getValue();
+            final String ianaEncoding = ENCODING_TO_IANA_ENCODING.getOrDefault(whatwgEncoding, whatwgEncoding);
+            final String javaEncoding = IANA_TO_JAVA_ENCODINGS.getOrDefault(ianaEncoding, ianaEncoding);
+            if (javaEncoding != null) {
+                LABEL_TO_JAVA_ENCODING.put(entry.getKey(), javaEncoding);
+            }
+        }
+    }
+
     private StandardEncodingTranslator() {
     }
 
@@ -460,12 +476,10 @@ public final class StandardEncodingTranslator implements EncodingTranslator {
         if (charsetLabel == null || charsetLabel.length() < 2) {
             return null;
         }
-        final String label = charsetLabel.trim().toLowerCase(Locale.ROOT);
-        final String whatwgEncoding = ENCODING_FROM_LABEL.get(label);
-
-        // Convert WHATWG names to IANA names
-        final String ianaEncoding = ENCODING_TO_IANA_ENCODING.getOrDefault(whatwgEncoding, whatwgEncoding);
-        // Convert our IANA encoding names to Java charset names
-        return IANA_TO_JAVA_ENCODINGS.getOrDefault(ianaEncoding, ianaEncoding);
+        final String direct = LABEL_TO_JAVA_ENCODING.get(charsetLabel);
+        if (direct != null) {
+            return direct;
+        }
+        return LABEL_TO_JAVA_ENCODING.get(charsetLabel.trim().toLowerCase(Locale.ROOT));
     }
 }

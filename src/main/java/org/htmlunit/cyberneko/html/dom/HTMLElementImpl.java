@@ -149,7 +149,7 @@ public class HTMLElementImpl extends ElementImpl implements HTMLElement {
 
     @Override
     public Attr getAttributeNode(final String attrName) {
-        return super.getAttributeNode(attrName.toLowerCase(Locale.ENGLISH));
+        return super.getAttributeNode(HTMLDocumentImpl.toLowerAsciiFast(attrName));
     }
 
     @Override
@@ -157,12 +157,12 @@ public class HTMLElementImpl extends ElementImpl implements HTMLElement {
         if (namespaceURI != null && !namespaceURI.isEmpty()) {
             return super.getAttributeNodeNS(namespaceURI, localName);
         }
-        return super.getAttributeNode(localName.toLowerCase(Locale.ENGLISH));
+        return super.getAttributeNode(HTMLDocumentImpl.toLowerAsciiFast(localName));
     }
 
     @Override
     public String getAttribute(final String attrName) {
-        return super.getAttribute(attrName.toLowerCase(Locale.ENGLISH));
+        return super.getAttribute(HTMLDocumentImpl.toLowerAsciiFast(attrName));
     }
 
     @Override
@@ -170,7 +170,7 @@ public class HTMLElementImpl extends ElementImpl implements HTMLElement {
         if (namespaceURI != null && !namespaceURI.isEmpty()) {
             return super.getAttributeNS(namespaceURI, localName);
         }
-        return super.getAttribute(localName.toLowerCase(Locale.ENGLISH));
+        return super.getAttribute(HTMLDocumentImpl.toLowerAsciiFast(localName));
     }
 
     @Override

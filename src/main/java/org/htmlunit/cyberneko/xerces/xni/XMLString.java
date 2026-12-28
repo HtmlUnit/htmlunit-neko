@@ -340,6 +340,19 @@ public class XMLString implements CharSequence {
     }
 
     /**
+     * Resets the buffer to 0 length and shrinks the backing array back to
+     * {@link #INITIAL_CAPACITY} if it grew beyond {@code maxCapacity}.
+     *
+     * @param maxCapacity the maximum retained backing array capacity
+     */
+    public void shrinkIfOversized(final int maxCapacity) {
+        length_ = 0;
+        if (data_.length > maxCapacity) {
+            data_ = new char[INITIAL_CAPACITY];
+        }
+    }
+
+    /**
      * Resets the buffer to 0 length and sets the new data. This
      * is a little cheaper than clear().append(c) depending on
      * the where  and the inlining decisions.
@@ -364,8 +377,7 @@ public class XMLString implements CharSequence {
 
     /**
      * Does this buffer end with this string? If we check for
-     * the empty string, we get true. If we would support JDK 11, we could
-     * use Arrays.mismatch and be way faster.
+     * the empty string, we get true.
      *
      * @param s the string to check the end against
      * @return true of the end matches the buffer, false otherwise
@@ -383,13 +395,13 @@ public class XMLString implements CharSequence {
             return true;
         }
 
-        // Extract the String's chars and use vectorized comparison.
-        // For short strings (typical HTML markers are 2-7 chars),
-        // toCharArray() is very cheap — it's a single small arraycopy.
-        final char[] sChars = s.toCharArray();
         final int start = length_ - sLen;
-
-        return Arrays.mismatch(data_, start, length_, sChars, 0, sLen) < 0;
+        for (int i = 0; i < sLen; i++) {
+            if (data_[start + i] != s.charAt(i)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**
@@ -1165,11 +1177,23 @@ public class XMLString implements CharSequence {
      * @return true if this buffer starts with prefix (case-insensitive)
      */
     public boolean startsWithLowerCase(final String lowercasePrefix) {
-        if (length_ < lowercasePrefix.length()) {
+        final int prefixLen = lowercasePrefix.length();
+        if (length_ < prefixLen) {
             return false;
         }
-        for (int i = 0; i < lowercasePrefix.length(); i++) {
-            if (Character.toLowerCase(data_[i]) != lowercasePrefix.charAt(i)) {
+        for (int i = 0; i < prefixLen; i++) {
+            final char c = data_[i];
+            final char expected = lowercasePrefix.charAt(i);
+            if (c == expected) {
+                continue;
+            }
+            if (c < 0x80) {
+                if (c >= 'A' && c <= 'Z' && (char) (c | 0x20) == expected) {
+                    continue;
+                }
+                return false;
+            }
+            if (Character.toLowerCase(c) != expected) {
                 return false;
             }
         }

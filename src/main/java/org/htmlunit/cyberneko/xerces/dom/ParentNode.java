@@ -350,9 +350,6 @@ public abstract class ParentNode extends ChildNode {
             }
         }
 
-        // notify document
-        ownerDocument.insertingNode(this, replace);
-
         // Convert to internal type, to avoid repeated casting
         final ChildNode newInternal = (ChildNode) newChild;
 
@@ -425,9 +422,6 @@ public abstract class ParentNode extends ChildNode {
                 }
             }
         }
-
-        // notify document
-        ownerDocument.insertedNode(this, newInternal, replace);
 
         checkNormalizationAfterInsert(newInternal);
 

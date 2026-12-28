@@ -84,7 +84,7 @@ public final class EncodingMap implements EncodingTranslator {
     public static final EncodingMap INSTANCE = new EncodingMap();
 
     /** fIANA2JavaMap. */
-    private static final HashMap<String, String> IANA_2_JAVA_MAP = new HashMap<>();
+    private static final HashMap<String, String> IANA_2_JAVA_MAP = new HashMap<>(512);
 
     static {
         // add IANA to Java encoding mappings.
