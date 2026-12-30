@@ -563,4 +563,29 @@ public class PlaybackInputStreamTest {
             assertArrayEquals(bytes, pbis.readAllBytes());
         }
     }
+
+    /**
+     * Closes the underlying stream, also if the buffer was cleared before.
+     * @throws Exception if the test fails
+     */
+    @Test
+    public void closeClosesTheUnderlyingStream() throws Exception {
+        for (final boolean clear : new boolean[] {false, true}) {
+            final int[] closed = {0};
+            final PlaybackInputStream pbis = new PlaybackInputStream(new ByteArrayInputStream(new byte[] {'a'}) {
+                @Override
+                public void close() {
+                    closed[0]++;
+                }
+            });
+            assertEquals('a', pbis.read());
+            if (clear) {
+                pbis.clear();
+            }
+            assertEquals(0, closed[0]);
+
+            pbis.close();
+            assertEquals(1, closed[0]);
+        }
+    }
 }

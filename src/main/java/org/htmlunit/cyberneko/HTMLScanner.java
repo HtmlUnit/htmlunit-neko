@@ -15,6 +15,7 @@
  */
 package org.htmlunit.cyberneko;
 
+import java.io.FilterReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -1222,58 +1223,21 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
         // open stream
         Reader reader = source.getCharacterStream();
         if (reader == null) {
-            InputStream inputStream = source.getByteStream();
+            final InputStream inputStream = source.getByteStream();
             if (inputStream == null) {
-                inputStream = SystemIdResolver.toURL(systemId).openStream();
-            }
-
-            final String[] encodings = new String[2];
-            // With a fixed encoding only the bytes read for BOM detection need to be buffered.
-            fByteStream = new PlaybackInputStream(inputStream, fIgnoreSpecifiedCharset_ ? 0 : fMaxPlaybackBytes_);
-            // always call detectBomEncoding() to skip bom in case
-            // we got an input stream with bom and an encoding
-            fByteStream.detectBomEncoding(encodings);
-
-            // a BOM is certain and wins over the given encoding (HTML spec, encoding sniffing);
-            // without a BOM the given encoding is tentative: a <meta> charset may still change it
-            // (use the ignore-specified-charset feature to make it certain)
-            final boolean bom = encodings[0] != null;
-            if (encoding != null && !bom) {
-                encodings[0] = encoding;
-                encodings[1] = null;
-            }
-
-            if (encodings[0] == null) {
-                encodings[0] = fDefaultIANAEncoding;
-                if (fReportErrors_) {
-                    fErrorReporter.reportWarning("HTML1000", null);
+                final InputStream openedStream = SystemIdResolver.toURL(systemId).openStream();
+                try {
+                    reader = createReader(openedStream, encoding);
                 }
-            }
-            if (encodings[1] == null) {
-                encodings[1] = fEncodingTranslator.encodingNameFromLabel(encodings[0]);
-                if (encodings[1] == null
-                        || (!StandardEncodingTranslator.REPLACEMENT.equalsIgnoreCase(encodings[1])
-                                && !Charset.isSupported(encodings[1]))) {
-                    encodings[1] = encodings[0];
-                    if (fReportErrors_) {
-                        fErrorReporter.reportWarning("HTML1001", new Object[] {encodings[0]});
+                finally {
+                    // there is no entity cleanup() can close if this fails
+                    if (reader == null) {
+                        openedStream.close();
                     }
                 }
             }
-            fIANAEncoding = encodings[0];
-            fJavaEncoding = encodings[1];
-
-            if (StandardEncodingTranslator.REPLACEMENT.equalsIgnoreCase(fJavaEncoding)) {
-                reader = new StringReader("\uFFFD");
-            }
             else {
-                reader = new InputStreamReader(fByteStream, fJavaEncoding);
-            }
-
-            if (bom || fIgnoreSpecifiedCharset_) {
-                // nothing (<meta>, xml declaration) can change the encoding, no need to record for a playback
-                fByteStream.clear();
-                fByteStream = null;
+                reader = createReader(inputStream, encoding);
             }
         }
         fCurrentEntity = new CurrentEntity(reader, fReaderBufferSize, fIANAEncoding,
@@ -1304,6 +1268,68 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
             setScanner(fContentScanner);
             setScannerState(STATE_START_DOCUMENT);
         }
+    }
+
+    /**
+     * Creates the reader for the given byte stream; detects the BOM and
+     * sets the encoding information.
+     *
+     * @param inputStream the stream to read from
+     * @param encoding the encoding from the input source or null
+     * @return the reader; closing it closes the given stream
+     * @throws IOException if reading fails or the encoding is not supported
+     */
+    private Reader createReader(final InputStream inputStream, final String encoding) throws IOException {
+        final String[] encodings = new String[2];
+        // With a fixed encoding only the bytes read for BOM detection need to be buffered.
+        fByteStream = new PlaybackInputStream(inputStream, fIgnoreSpecifiedCharset_ ? 0 : fMaxPlaybackBytes_);
+        // always call detectBomEncoding() to skip bom in case
+        // we got an input stream with bom and an encoding
+        fByteStream.detectBomEncoding(encodings);
+
+        // a BOM is certain and wins over the given encoding (HTML spec, encoding sniffing);
+        // without a BOM the given encoding is tentative: a <meta> charset may still change it
+        // (use the ignore-specified-charset feature to make it certain)
+        final boolean bom = encodings[0] != null;
+        if (encoding != null && !bom) {
+            encodings[0] = encoding;
+            encodings[1] = null;
+        }
+
+        if (encodings[0] == null) {
+            encodings[0] = fDefaultIANAEncoding;
+            if (fReportErrors_) {
+                fErrorReporter.reportWarning("HTML1000", null);
+            }
+        }
+        if (encodings[1] == null) {
+            encodings[1] = fEncodingTranslator.encodingNameFromLabel(encodings[0]);
+            if (encodings[1] == null
+                    || (!StandardEncodingTranslator.REPLACEMENT.equalsIgnoreCase(encodings[1])
+                            && !Charset.isSupported(encodings[1]))) {
+                encodings[1] = encodings[0];
+                if (fReportErrors_) {
+                    fErrorReporter.reportWarning("HTML1001", new Object[] {encodings[0]});
+                }
+            }
+        }
+        fIANAEncoding = encodings[0];
+        fJavaEncoding = encodings[1];
+
+        final Reader reader;
+        if (StandardEncodingTranslator.REPLACEMENT.equalsIgnoreCase(fJavaEncoding)) {
+            reader = new ReplacementReader(fByteStream);
+        }
+        else {
+            reader = new InputStreamReader(fByteStream, fJavaEncoding);
+        }
+
+        if (bom || fIgnoreSpecifiedCharset_) {
+            // nothing (<meta>, xml declaration) can change the encoding, no need to record for a playback
+            fByteStream.clear();
+            fByteStream = null;
+        }
+        return reader;
     }
 
     /**
@@ -2171,6 +2197,26 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
          * @throws IOException Thrown if I/O error occurs.
          */
         int scan(boolean complete) throws IOException;
+    }
+
+    /**
+     * Reader for the replacement encoding: a single U+FFFD instead of the content of
+     * the byte stream. Closing the reader closes the (unread) byte stream also.
+     */
+    private static final class ReplacementReader extends FilterReader {
+
+        private final InputStream stream_;
+
+        ReplacementReader(final InputStream stream) {
+            super(new StringReader("\uFFFD"));
+            stream_ = stream;
+        }
+
+        @Override
+        public void close() throws IOException {
+            super.close();
+            stream_.close();
+        }
     }
 
     /**
@@ -3812,7 +3858,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                     if (StandardEncodingTranslator.REPLACEMENT.equalsIgnoreCase(javaEncoding)) {
                         fJavaEncoding = javaEncoding;
                         // use a simple string reader to implement the charset
-                        fCurrentEntity.setStream(new StringReader("\uFFFD"), javaEncoding);
+                        fCurrentEntity.setStream(new ReplacementReader(fByteStream), javaEncoding);
                         fByteStream.playback();
                         // start from the beginning, without re-using the nodes already parsed
                         fElementDepth = 0;
