@@ -21,6 +21,7 @@ import java.io.Reader;
 
 import org.htmlunit.cyberneko.HTMLConfiguration;
 import org.htmlunit.cyberneko.HTMLElementsProvider;
+import org.htmlunit.cyberneko.xerces.dom.CoreDocumentImpl;
 import org.htmlunit.cyberneko.xerces.parsers.Constants;
 import org.htmlunit.cyberneko.xerces.util.ErrorHandlerWrapper;
 import org.htmlunit.cyberneko.xerces.util.XMLChar;
@@ -38,14 +39,13 @@ import org.htmlunit.cyberneko.xerces.xni.parser.XMLErrorHandler;
 import org.htmlunit.cyberneko.xerces.xni.parser.XMLInputSource;
 import org.htmlunit.cyberneko.xerces.xni.parser.XMLParseException;
 import org.htmlunit.cyberneko.xerces.xni.parser.XMLParserConfiguration;
-import org.w3c.dom.CDATASection;
+import org.w3c.dom.CharacterData;
 import org.w3c.dom.Comment;
 import org.w3c.dom.Document;
 import org.w3c.dom.DocumentFragment;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
 import org.w3c.dom.ProcessingInstruction;
-import org.w3c.dom.Text;
 import org.xml.sax.ErrorHandler;
 import org.xml.sax.InputSource;
 import org.xml.sax.SAXException;
@@ -88,6 +88,12 @@ public class DOMFragmentParser implements XMLDocumentHandler {
 
     /** True if within a CDATA section. */
     private boolean inCDATASection_;
+
+    /**
+     * The text not yet added to the document. The parser reports a text in several parts (for
+     * example every entity on its own); adding them one by one copies the whole text every time.
+     */
+    private final XMLString text_ = new XMLString();
 
     /** Default constructor. */
     public DOMFragmentParser() {
@@ -137,7 +143,15 @@ public class DOMFragmentParser implements XMLDocumentHandler {
         fragment_ = fragment;
         currentNode_ = fragment;
         document_ = fragment.getOwnerDocument();
+        text_.clear();
 
+        // the tree built by the parser is always valid, the checks are expensive for nested elements
+        // (the same is done for a whole document)
+        final CoreDocumentImpl uncheckedDocument =
+                document_ instanceof CoreDocumentImpl doc && doc.getStrictErrorChecking() ? doc : null;
+        if (uncheckedDocument != null) {
+            uncheckedDocument.setStrictErrorChecking(false);
+        }
         try {
             final String pubid = source.getPublicId();
             final String sysid = source.getSystemId();
@@ -158,6 +172,13 @@ public class DOMFragmentParser implements XMLDocumentHandler {
                 throw new SAXParseException(e.getMessage(), null, ex);
             }
             throw new SAXParseException(e.getMessage(), null);
+        }
+        finally {
+            // also if the parsing was stopped by an exception
+            addText();
+            if (uncheckedDocument != null) {
+                uncheckedDocument.setStrictErrorChecking(true);
+            }
         }
     }
 
@@ -319,7 +340,7 @@ public class DOMFragmentParser implements XMLDocumentHandler {
     public void processingInstruction(final String target, final XMLString data,
             final Augmentations augs)
         throws XNIException {
-
+        addText();
         final String s = data.toString();
         if (XMLChar.isValidName(s)) {
             final ProcessingInstruction pi = document_.createProcessingInstruction(target, s);
@@ -331,6 +352,7 @@ public class DOMFragmentParser implements XMLDocumentHandler {
     @Override
     public void comment(final XMLString text, final Augmentations augs)
         throws XNIException {
+        addText();
         final Comment comment = document_.createComment(text.toString());
         currentNode_.appendChild(comment);
     }
@@ -339,6 +361,7 @@ public class DOMFragmentParser implements XMLDocumentHandler {
     @Override
     public void startElement(final QName element, final XMLAttributes attrs,
                     final Augmentations augs) throws XNIException {
+        addText();
         final Element elementNode = document_.createElement(element.getRawname());
 
         if (attrs != null) {
@@ -368,41 +391,39 @@ public class DOMFragmentParser implements XMLDocumentHandler {
     @Override
     public void characters(final XMLString text, final Augmentations augs)
         throws XNIException {
+        text_.append(text);
+    }
 
-        if (inCDATASection_) {
-            final Node node = currentNode_.getLastChild();
-            if (node != null && node.getNodeType() == Node.CDATA_SECTION_NODE) {
-                final CDATASection cdata = (CDATASection) node;
-                cdata.appendData(text.toString());
-            }
-            else {
-                final CDATASection cdata = document_.createCDATASection(text.toString());
-                currentNode_.appendChild(cdata);
-            }
+    /** Adds the collected text to the current node. */
+    private void addText() {
+        if (text_.length() == 0) {
+            return;
+        }
+        final String data = text_.toString();
+        text_.clear();
+
+        final Node node = currentNode_.getLastChild();
+        if (node != null
+                && node.getNodeType() == (inCDATASection_ ? Node.CDATA_SECTION_NODE : Node.TEXT_NODE)) {
+            ((CharacterData) node).appendData(data);
         }
         else {
-            final Node node = currentNode_.getLastChild();
-            if (node != null && node.getNodeType() == Node.TEXT_NODE) {
-                final Text textNode = (Text) node;
-                textNode.appendData(text.toString());
-            }
-            else {
-                final Text textNode = document_.createTextNode(text.toString());
-                currentNode_.appendChild(textNode);
-            }
+            currentNode_.appendChild(inCDATASection_
+                    ? document_.createCDATASection(data) : document_.createTextNode(data));
         }
-
     }
 
     /** Start CDATA section. */
     @Override
     public void startCDATA(final Augmentations augs) throws XNIException {
+        addText();
         inCDATASection_ = true;
     }
 
     /** End CDATA section. */
     @Override
     public void endCDATA(final Augmentations augs) throws XNIException {
+        addText();
         inCDATASection_ = false;
     }
 
@@ -410,6 +431,7 @@ public class DOMFragmentParser implements XMLDocumentHandler {
     @Override
     public void endElement(final QName element, final Augmentations augs)
         throws XNIException {
+        addText();
         // the tag balancer may close an element of the fragment context stack (e.g. a <p> in
         // a p context); these elements are not part of the fragment, stay at the fragment root
         if (currentNode_ != fragment_) {
