@@ -17,6 +17,7 @@ package org.htmlunit.cyberneko;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -32,6 +33,7 @@ import org.htmlunit.cyberneko.xerces.xni.XMLAttributes;
 import org.htmlunit.cyberneko.xerces.xni.XMLLocator;
 import org.htmlunit.cyberneko.xerces.xni.XMLString;
 import org.htmlunit.cyberneko.xerces.xni.XNIException;
+import org.htmlunit.cyberneko.xerces.xni.parser.XMLConfigurationException;
 import org.htmlunit.cyberneko.xerces.xni.parser.XMLDocumentFilter;
 import org.htmlunit.cyberneko.xerces.xni.parser.XMLInputSource;
 import org.junit.jupiter.api.Test;
@@ -196,5 +198,36 @@ public class HTMLConfigurationTest {
             config.parse(source);
         }
         return events;
+    }
+
+    /**
+     * A recognized feature/property without a value is known but not set.
+     */
+    @Test
+    public void recognizedWithoutValue() {
+        final HTMLConfiguration config = new HTMLConfiguration();
+        assertThrows(XMLConfigurationException.class, () -> config.getFeature("my-feature"));
+        assertThrows(XMLConfigurationException.class, () -> config.setFeature("my-feature", true));
+        assertThrows(XMLConfigurationException.class, () -> config.getProperty("my-property"));
+        assertThrows(XMLConfigurationException.class, () -> config.setProperty("my-property", "x"));
+
+        config.addRecognizedFeatures(null);
+        config.addRecognizedProperties(null);
+        config.addRecognizedFeatures(new String[] {"my-feature"});
+        config.addRecognizedProperties(new String[] {"my-property"});
+        assertFalse(config.getFeature("my-feature"));
+        assertNull(config.getProperty("my-property"));
+
+        config.setFeature("my-feature", true);
+        config.setProperty("my-property", "x");
+        // already known, the value is not changed
+        config.addRecognizedFeatures(new String[] {"my-feature"});
+        config.addRecognizedProperties(new String[] {"my-property"});
+        assertTrue(config.getFeature("my-feature"));
+        assertEquals("x", config.getProperty("my-property"));
+
+        // still recognized
+        config.setProperty("my-property", null);
+        assertNull(config.getProperty("my-property"));
     }
 }

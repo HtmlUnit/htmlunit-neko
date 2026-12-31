@@ -100,16 +100,10 @@ public class HTMLConfiguration implements XMLParserConfiguration {
 
     // other
 
-    /** Recognized properties. */
-    private final ArrayList<String> fRecognizedProperties_;
-
-    /** Properties. */
+    /** Properties; all recognized properties are keys, the value is null as long as it is not set. */
     private final HashMap<String, Object> fProperties_;
 
-    /** Recognized features. */
-    private final ArrayList<String> fRecognizedFeatures_;
-
-    /** Features. */
+    /** Features; all recognized features are keys, the value is null as long as it is not set. */
     private final HashMap<String, Boolean> fFeatures_;
 
     /** Error domain. */
@@ -164,13 +158,9 @@ public class HTMLConfiguration implements XMLParserConfiguration {
     public HTMLConfiguration(final HTMLElementsProvider htmlElements) {
         htmlElements_ = htmlElements;
 
-        // create storage for recognized features and properties
-        fRecognizedFeatures_ = new ArrayList<>();
-        fRecognizedProperties_ = new ArrayList<>();
-
-        // create table for features and properties
-        fFeatures_ = new HashMap<>();
-        fProperties_ = new HashMap<>();
+        // create table for features and properties; big enough for the default ones
+        fFeatures_ = new HashMap<>(32);
+        fProperties_ = new HashMap<>(32);
 
         // add components
         addComponent(documentScanner_);
@@ -660,10 +650,7 @@ public class HTMLConfiguration implements XMLParserConfiguration {
         // add recognized features
         final int featureIdsCount = featureIds != null ? featureIds.length : 0;
         for (int i = 0; i < featureIdsCount; i++) {
-            final String featureId = featureIds[i];
-            if (!fRecognizedFeatures_.contains(featureId)) {
-                fRecognizedFeatures_.add(featureId);
-            }
+            fFeatures_.putIfAbsent(featureIds[i], null);
         }
     }
 
@@ -679,10 +666,7 @@ public class HTMLConfiguration implements XMLParserConfiguration {
         // add recognizedProperties
         final int propertyIdsCount = propertyIds != null ? propertyIds.length : 0;
         for (int i = 0; i < propertyIdsCount; i++) {
-            final String propertyId = propertyIds[i];
-            if (!fRecognizedProperties_.contains(propertyId)) {
-                fRecognizedProperties_.add(propertyId);
-            }
+            fProperties_.putIfAbsent(propertyIds[i], null);
         }
     }
 
@@ -725,7 +709,7 @@ public class HTMLConfiguration implements XMLParserConfiguration {
      */
     protected void checkFeature(final String featureId) throws XMLConfigurationException {
         // check feature
-        if (!fRecognizedFeatures_.contains(featureId)) {
+        if (!fFeatures_.containsKey(featureId)) {
             final short type = XMLConfigurationException.NOT_RECOGNIZED;
             throw new XMLConfigurationException(type, featureId);
         }
@@ -741,7 +725,7 @@ public class HTMLConfiguration implements XMLParserConfiguration {
      */
     protected void checkProperty(final String propertyId) throws XMLConfigurationException {
         // check property
-        if (!fRecognizedProperties_.contains(propertyId)) {
+        if (!fProperties_.containsKey(propertyId)) {
             final short type = XMLConfigurationException.NOT_RECOGNIZED;
             throw new XMLConfigurationException(type, propertyId);
         }
