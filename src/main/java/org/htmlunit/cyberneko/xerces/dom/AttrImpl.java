@@ -99,17 +99,11 @@ import org.w3c.dom.TypeInfo;
  */
 public class AttrImpl extends NodeImpl implements Attr, TypeInfo {
 
-    /** DTD namespace. */
-    protected static final String DTD_URI = "http://www.w3.org/TR/REC-xml";
-
     /** This can either be a String or the first child node. */
     private Object value_;
 
     /** Attribute name. */
     protected String name;
-
-    /** Type information. */
-    protected String type;
 
     /**
      * Attribute has no public constructor. Please use the factory method in the
@@ -227,7 +221,8 @@ public class AttrImpl extends NodeImpl implements Attr, TypeInfo {
      */
     @Override
     public String getTypeName() {
-        return type;
+        // there is no DTD support
+        return null;
     }
 
     /**
@@ -235,9 +230,7 @@ public class AttrImpl extends NodeImpl implements Attr, TypeInfo {
      */
     @Override
     public String getTypeNamespace() {
-        if (type != null) {
-            return DTD_URI;
-        }
+        // there is no DTD support
         return null;
     }
 
@@ -399,15 +392,6 @@ public class AttrImpl extends NodeImpl implements Attr, TypeInfo {
     public void setSpecified(final boolean arg) {
         isSpecified(arg);
 
-    }
-
-    /**
-     * NON-DOM, for use by the parser: sets the attribute type.
-     *
-     * @param type the attribute type
-     */
-    public void setType(final String type) {
-        this.type = type;
     }
 
     // NON-DOM method for debugging convenience

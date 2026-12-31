@@ -37,9 +37,6 @@ public class AttrNSImpl extends AttrImpl {
     /** DOM2: Namespace URI. */
     private String namespaceURI_;
 
-    /** DOM2: localName. */
-    private String localName_;
-
     /**
      * DOM2: Constructor for Namespace implementation.
      *
@@ -66,9 +63,8 @@ public class AttrNSImpl extends AttrImpl {
         ownerDocument.checkNamespaceWF(qname, colon1, colon2);
         if (colon1 < 0) {
             // there is no prefix
-            localName_ = qname;
             if (ownerDocument.errorChecking) {
-                ownerDocument.checkQName(null, localName_);
+                ownerDocument.checkQName(null, qname);
 
                 if ("xmlns".equals(qname) && (namespaceURI == null || !namespaceURI.equals(NamespaceContext.XMLNS_URI))
                         || (namespaceURI != null && namespaceURI.equals(NamespaceContext.XMLNS_URI)
@@ -80,25 +76,22 @@ public class AttrNSImpl extends AttrImpl {
         }
         else {
             prefix = qname.substring(0, colon1);
-            localName_ = qname.substring(colon2 + 1);
-            ownerDocument.checkQName(prefix, localName_);
+            ownerDocument.checkQName(prefix, qname.substring(colon2 + 1));
             ownerDocument.checkDOMNSErr(prefix, namespaceURI);
         }
     }
 
     /**
-     * Constructor to be used when the local name is known.
+     * Constructor for the parser: the name is not checked.
      *
      * @param ownerDocument the owner document
      * @param namespaceURI the namespace URI, may be null
      * @param qualifiedName the qualified name
-     * @param localName the local name
+     * @param localName not used, the local name is the part of the qualified name behind the prefix
      */
     public AttrNSImpl(final CoreDocumentImpl ownerDocument, final String namespaceURI,
                         final String qualifiedName, final String localName) {
         super(ownerDocument, qualifiedName);
-
-        this.localName_ = localName;
         namespaceURI_ = namespaceURI;
     }
 
@@ -173,7 +166,7 @@ public class AttrNSImpl extends AttrImpl {
     public void setPrefix(final String prefix) throws DOMException {
         // update node name with new qualifiedName
         if (prefix == null || prefix.isEmpty()) {
-            name = localName_;
+            name = getLocalName();
             return;
         }
 
@@ -205,7 +198,7 @@ public class AttrNSImpl extends AttrImpl {
             }
         }
 
-        name = prefix + ":" + localName_;
+        name = prefix + ":" + getLocalName();
     }
 
     /**
@@ -218,7 +211,9 @@ public class AttrNSImpl extends AttrImpl {
      */
     @Override
     public String getLocalName() {
-        return localName_;
+        // not stored: most attributes have no prefix, the local name is the name then
+        final int index = name.indexOf(':');
+        return index < 0 ? name : name.substring(index + 1);
     }
 
     /**

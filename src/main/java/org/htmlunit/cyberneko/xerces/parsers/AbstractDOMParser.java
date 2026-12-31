@@ -398,12 +398,6 @@ public class AbstractDOMParser extends AbstractXMLDocumentParser {
             if (fDocumentImpl != null) {
                 final AttrImpl attrImpl = (AttrImpl) attr;
 
-                // DTD
-                // For DOM Level 3 TypeInfo, the type name must
-                // be null if this attribute has not been declared
-                // in the DTD.
-                attrImpl.setType(null);
-
                 attrImpl.setSpecified(specified);
                 // REVISIT: Handle entities in attribute value.
             }
