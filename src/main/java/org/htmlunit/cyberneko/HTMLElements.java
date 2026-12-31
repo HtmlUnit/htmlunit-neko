@@ -321,11 +321,17 @@ public class HTMLElements implements HTMLElementsProvider {
 
     // information
 
+    /**
+     * The element information without any changes, shared by all instances
+     * ({@link #setElement(Element)} works on a copy). Creating it is expensive.
+     */
+    private static final HTMLElements DEFAULTS = new HTMLElements(new HashMap<>());
+
     /** No such element. */
-    public final Element NO_SUCH_ELEMENT = new Element(UNKNOWN, "",  Element.CONTAINER, new short[]{BODY}, null);
+    public final Element NO_SUCH_ELEMENT;
 
     // keep the list here for later modification
-    private final HashMap<String, Element> elementsByNameForReference_ = new HashMap<>();
+    private HashMap<String, Element> elementsByNameForReference_;
 
     // this is an optimized version which will be later queried
     FastHashMap<String, Element> elementsByName_;
@@ -334,6 +340,16 @@ public class HTMLElements implements HTMLElementsProvider {
      * Creates the element information for all elements known to the parser.
      */
     public HTMLElements() {
+        NO_SUCH_ELEMENT = DEFAULTS.NO_SUCH_ELEMENT;
+        elementsByNameForReference_ = DEFAULTS.elementsByNameForReference_;
+        elementsByName_ = DEFAULTS.elementsByName_;
+    }
+
+    // creates the shared defaults
+    private HTMLElements(final HashMap<String, Element> elementsByNameForReference) {
+        NO_SUCH_ELEMENT = new Element(UNKNOWN, "",  Element.CONTAINER, new short[]{BODY}, null);
+        elementsByNameForReference_ = elementsByNameForReference;
+
         final Element[][] elementsArray = new Element[26][];
         // <!ENTITY % heading "H1|H2|H3|H4|H5|H6">
         // <!ENTITY % fontstyle "TT | I | B | BIG | SMALL">
@@ -691,6 +707,10 @@ public class HTMLElements implements HTMLElementsProvider {
      * @param element the element to add or replace
      */
     public void setElement(final Element element) {
+        if (elementsByNameForReference_ == DEFAULTS.elementsByNameForReference_) {
+            // never change the shared defaults
+            elementsByNameForReference_ = new HashMap<>(elementsByNameForReference_);
+        }
         elementsByNameForReference_.put(element.name, element);
 
         // rebuild the information "trees"
