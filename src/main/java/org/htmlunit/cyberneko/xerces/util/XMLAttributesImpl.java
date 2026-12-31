@@ -41,6 +41,13 @@ public class XMLAttributesImpl implements XMLAttributes {
     /** Active attribute information. */
     private final ArrayList<Attribute> attributes_;
 
+    /** The maximum number of entries kept for reuse. */
+    private static final int MAX_UNUSED = 16;
+
+    /** Entries of removed attributes; {@link #addAttribute} uses them again. */
+    private Attribute[] unused_;
+    private int unusedCount_;
+
     /**
      * Constructs a default {@code XMLAttributesImpl} instance with an initial capacity.
      */
@@ -115,7 +122,7 @@ public class XMLAttributesImpl implements XMLAttributes {
      * @param specified {@code true} if the attribute was specified in the instance document
      */
     public void addAttribute(final QName name, final String type, final String value, final boolean specified) {
-        final Attribute attribute = new Attribute();
+        final Attribute attribute = unusedCount_ > 0 ? unused_[--unusedCount_] : new Attribute();
         attribute.name_.setValues(name);
         attribute.type_ = type;
         attribute.value_ = value;
@@ -155,10 +162,26 @@ public class XMLAttributesImpl implements XMLAttributes {
     /**
      * Removes all attributes from the collection. This method also removes all entities
      * associated with the attributes.
+     * <p>
+     * The {@link Attribute} objects are used again for the next attributes; do not keep them.</p>
      */
     @Override
     public void removeAllAttributes() {
-        attributes_.clear();
+        final int length = attributes_.size();
+        if (length > 0) {
+            if (unused_ == null) {
+                unused_ = new Attribute[MAX_UNUSED];
+            }
+            for (int i = 0; i < length && unusedCount_ < MAX_UNUSED; i++) {
+                final Attribute attribute = attributes_.get(i);
+                if (attribute.getClass() == Attribute.class) {
+                    // the value may be big
+                    attribute.value_ = null;
+                    unused_[unusedCount_++] = attribute;
+                }
+            }
+            attributes_.clear();
+        }
     }
 
     /**
