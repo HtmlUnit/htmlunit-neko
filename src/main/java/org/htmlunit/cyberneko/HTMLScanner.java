@@ -2325,6 +2325,33 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
             offset_ = index;
         }
 
+        /**
+         * Appends the characters up to the next line break, U+0000, stop character or the end
+         * of the buffer and consumes them. This is only a shortcut for the plain text in between;
+         * the caller has to continue with {@link #read()}.
+         *
+         * @param target the string to append to
+         * @param stop the stop character
+         * @param stop2 the second stop character
+         */
+        void readPlain(final XMLString target, final char stop, final char stop2) {
+            final char[] buffer = buffer_;
+            final int start = offset_;
+            final int end = length_;
+            int pos = start;
+            while (pos < end) {
+                final char c = buffer[pos];
+                if (c == stop || c == '\n' || c == '\r' || c == 0 || c == stop2) {
+                    break;
+                }
+                pos++;
+            }
+            if (pos > start) {
+                target.append(buffer, start, pos - start);
+                consumeTo(pos);
+            }
+        }
+
         void closeQuietly() {
             try {
                 reader_.close();
@@ -3171,6 +3198,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
             final int lengthToScan = tagNameWithLeadingSlash.length() + 1;
 
             while (true) {
+                fCurrentEntity.readPlain(fScanUntilEndTag, '<', '<');
                 final int c = fCurrentEntity.read();
                 if (c == -1) {
                     break;
@@ -3367,6 +3395,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
         protected int scanCommentContent(final XMLString buffer) throws IOException {
             int c;
             while (true) {
+                fCurrentEntity.readPlain(buffer, '-', '-');
                 c = fCurrentEntity.read();
                 if (c == -1) {
                     if (fReportErrors_) {
@@ -3466,6 +3495,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
         protected int scanCDataContent(final XMLString xmlString) throws IOException {
             int c;
             while (true) {
+                fCurrentEntity.readPlain(xmlString, ']', fCDATAEarlyClosing_ ? '>' : ']');
                 c = fCurrentEntity.read();
                 if (c == -1) {
                     if (fReportErrors_) {
@@ -4578,6 +4608,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
 
         private void scanCharacters(final XMLString buffer) throws IOException {
             while (true) {
+                fCurrentEntity.readPlain(buffer, '\n', '\n');
                 final int c = fCurrentEntity.read();
 
                 if (c == -1) {
