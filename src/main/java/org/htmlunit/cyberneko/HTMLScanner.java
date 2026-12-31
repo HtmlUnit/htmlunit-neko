@@ -1542,46 +1542,45 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
      * @throws IOException in case of io problems
      */
     protected int scanDoctype() throws IOException {
-        String root = null;
         String pubid = null;
         String sysid = null;
 
-        if (fCurrentEntity.skipSpaces()) {
-            root = scanName(true, fNamesElems);
-            if (root == null) {
-                if (fReportErrors_) {
-                    fErrorReporter.reportError("HTML1014", null);
-                }
+        // whitespace is optional before the name and between the two identifiers (parse errors only)
+        fCurrentEntity.skipSpaces();
+        final String root = scanName(true, fNamesElems);
+        if (root == null) {
+            if (fReportErrors_) {
+                fErrorReporter.reportError("HTML1014", null);
             }
-            if (fCurrentEntity.skipSpaces()) {
-                if (fCurrentEntity.skip("PUBLIC")) {
-                    fCurrentEntity.skipSpaces();
-                    int scanLiteral = scanLiteral();
-                    if (SCAN_EOF == scanLiteral) {
-                        return SCAN_EOF;
-                    }
-                    if (SCAN_OK == scanLiteral) {
-                        pubid = fScanLiteral.toString();
-                    }
-                    if (fCurrentEntity.skipSpaces()) {
-                        scanLiteral = scanLiteral();
-                        if (SCAN_EOF == scanLiteral) {
-                            return SCAN_EOF;
-                        }
-                        if (SCAN_OK == scanLiteral) {
-                            sysid = fScanLiteral.toString();
-                        }
-                    }
+        }
+        else if (fCurrentEntity.skipSpaces()) {
+            if (fCurrentEntity.skip("PUBLIC")) {
+                fCurrentEntity.skipSpaces();
+                int scanLiteral = scanLiteral();
+                if (SCAN_EOF == scanLiteral) {
+                    return SCAN_EOF;
                 }
-                else if (fCurrentEntity.skip("SYSTEM")) {
+                if (SCAN_OK == scanLiteral) {
+                    pubid = fScanLiteral.toString();
+
                     fCurrentEntity.skipSpaces();
-                    final int scanLiteral = scanLiteral();
+                    scanLiteral = scanLiteral();
                     if (SCAN_EOF == scanLiteral) {
                         return SCAN_EOF;
                     }
                     if (SCAN_OK == scanLiteral) {
                         sysid = fScanLiteral.toString();
                     }
+                }
+            }
+            else if (fCurrentEntity.skip("SYSTEM")) {
+                fCurrentEntity.skipSpaces();
+                final int scanLiteral = scanLiteral();
+                if (SCAN_EOF == scanLiteral) {
+                    return SCAN_EOF;
+                }
+                if (SCAN_OK == scanLiteral) {
+                    sysid = fScanLiteral.toString();
                 }
             }
         }
