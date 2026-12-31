@@ -29,7 +29,7 @@ import java.util.ListIterator;
  *
  * @author Rene Schwietzke
  * @param <T> the type of the elements
- * @since 7.0.0
+ * @since 3.10.0
  */
 public class SimpleArrayList<T> implements List<T> {
     private T[] data;
