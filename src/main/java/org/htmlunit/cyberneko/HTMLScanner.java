@@ -3840,6 +3840,12 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
             boolean encodingChanged = false;
             try {
                 String javaEncoding = fEncodingTranslator.encodingNameFromLabel(charset);
+                if (isUtf16(javaEncoding) && !isUtf16(fJavaEncoding)) {
+                    // the declaration was readable without UTF-16, so the document is not UTF-16;
+                    // UTF-8 is used in this case (HTML spec, "changing the encoding while parsing")
+                    charset = "utf-8";
+                    javaEncoding = fEncodingTranslator.encodingNameFromLabel(charset);
+                }
                 if (DEBUG_CHARSET) {
                     System.out.println("+++ ianaEncoding: " + charset);
                     System.out.println("+++ javaEncoding: " + javaEncoding);
@@ -4790,6 +4796,17 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
             setScannerState(STATE_CONTENT);
 
             return Scanner.MORE;
+        }
+    }
+
+    // true for UTF-16 and its variants, also for the java names like UnicodeLittle
+    private static boolean isUtf16(final String encoding) {
+        try {
+            return encoding != null && Charset.forName(encoding).name().contains("UTF-16");
+        }
+        catch (final IllegalArgumentException e) {
+            // unknown charset, or the replacement encoding
+            return false;
         }
     }
 
