@@ -32,6 +32,7 @@ The **Htmlunit-NekoHtml** Parser is used by [HtmlUnit](https://htmlunit.sourcefo
   - [Choosing the self-closing flags](#choosing-the-self-closing-flags)
   - [Security considerations](#security-considerations)
 - [Properties](#properties)
+- [Migrating from 5.x to 6.x](#migrating-from-5x-to-6x)
 - [Upgrade notes within 5.x](#upgrade-notes-within-5x) (5.10.0: [behavior and API changes](#behavior-and-api-changes-since-5100))
 - [Migrating from 4.x to 5.x](#migrating-from-4x-to-5x) / [3.x to 4.x](#migrating-from-3x-to-4x) / [2.x to 3.x](#migrating-from-2x-to-3x)
 - [Development](#start-nekohtml-development)
@@ -42,6 +43,12 @@ The **Htmlunit-NekoHtml** Parser is used by [HtmlUnit](https://htmlunit.sourcefo
 **[Developer Blog](https://htmlunit.github.io/htmlunit-blog/)**
 
 [HtmlUnit@mastodon](https://fosstodon.org/@HtmlUnit) | [HtmlUnit@bsky](https://bsky.app/profile/htmlunit.bsky.social) | [HtmlUnit@Twitter](https://twitter.com/HtmlUnit)
+
+#### Version 6
+
+Version 6.0.0 needs much less memory and is much faster for small documents and fragments. It also has some API changes:
+**code that uses the element codes of `HTMLElements` has to be recompiled.** Please read
+[Migrating from 5.x to 6.x](#migrating-from-5x-to-6x).
 
 #### Version 5
 
@@ -508,7 +515,7 @@ parser.setProperty(HTMLScanner.ENCODING_TRANSLATOR, EncodingMap.INSTANCE);
 |----------|------|---------|-------------|
 | **DEFAULT_ENCODING** | `String` | `"Windows-1252"` | Sets the default character encoding to use when no encoding is specified in the document or input source. Should be a valid IANA encoding name. |
 | **ENCODING_TRANSLATOR** | `EncodingTranslator` | `StandardEncodingTranslator.INSTANCE` | Provides encoding name translation from HTML meta tag labels to Java encoding names. Starting with version 4.0.0, uses `StandardEncodingTranslator` for spec-compliant behavior. Can be set to `EncodingMap.INSTANCE` for legacy behavior. |
-| **MAX_PLAYBACK_BYTES** | `Integer` | `65536` | Since 5.10.0. A byte stream is recorded from its beginning, so the document can be decoded again when a `<meta>` charset or an XML declaration changes the encoding. The recording stops when the head is over (body start tag or text); this limit caps it for a very long head. A declaration after the limit is ignored and reported as error HTML1018. Use `Integer.MAX_VALUE` to remove the limit. Nothing is recorded if a BOM was found, if `IGNORE_SPECIFIED_CHARSET` is set, or for a character stream (`Reader`). |
+| **MAX_PLAYBACK_BYTES** | `Integer` | `65536` | Since 5.10.0. A byte stream is recorded from its beginning, so the document can be decoded again when a `<meta>` charset or an XML declaration changes the encoding. The recording stops with the first `<meta>` charset (since 6.0.0) or when the head is over (body start tag or text); this limit caps it for a very long head. A declaration after the limit is ignored and reported as error HTML1018. Use `Integer.MAX_VALUE` to remove the limit. Nothing is recorded if a BOM was found, if `IGNORE_SPECIFIED_CHARSET` is set, or for a character stream (`Reader`). |
 
 #### Error and Debugging Configuration
 
@@ -606,7 +613,7 @@ Add the dependency to your `pom.xml`:
     <dependency>
         <groupId>org.htmlunit</groupId>
         <artifactId>neko-htmlunit</artifactId>
-        <version>5.11.0-SNAPSHOT</version>
+        <version>6.0.0-SNAPSHOT</version>
     </dependency>
 
 You have to add the sonatype-central snapshot repository to your pom `repositories` section also:
@@ -636,11 +643,60 @@ repositories {
 }
 // ...
 dependencies {
-    implementation group: 'org.htmlunit', name: 'neko-htmlunit', version: '5.11.0-SNAPSHOT'
+    implementation group: 'org.htmlunit', name: 'neko-htmlunit', version: '6.0.0-SNAPSHOT'
   // ...
 }
 ```
 
+
+## Migrating from 5.x to 6.x
+
+### API changes
+
+- **Recompile code that uses the element codes** (`HTMLElements.SECTION`, `HTMLElements.UNKNOWN`, ...). The new code
+  `HTMLElements.SEARCH` moved all codes from `SECTION` to `UNKNOWN` up by one, and the Java compiler copies such constants into
+  the class files that use them.
+- **`HTMLElements.Element` objects are shared.** All `HTMLElements` instances use the same default elements. Replace an element with
+  `HTMLElements.setElement(Element)`, this only changes the one instance; do not write to the field `Element.parent`.
+- **Do not keep `XMLAttributesImpl.Attribute` objects** after `startElement()`; the scanner uses them again for the next tag.
+- Internal errors are reported as `IllegalStateException` or `UncheckedIOException` instead of a plain `RuntimeException`.
+
+| Removed | Replacement |
+|---------|-------------|
+| `AttrImpl.type`, `AttrImpl.setType(String)`, `AttrImpl.DTD_URI` | none, the type was always `null` (there is no DTD support) |
+| `NamedNodeMapImpl.nodes` (protected) | `getLength()` and `item(int)` |
+| `NamedNodeMapImpl.flags`, `READONLY`, `CHANGED`, `HASDEFAULTS` (protected) | none, they were not used |
+
+New: `SystemIdResolver.toURL(String)` and `PlaybackInputStream.close()`.
+
+### Behavior changes
+
+- The **`search` element** is supported: it closes an open `p`, and `li`, `dd` or `dt` inside of it do not close the ones outside.
+- The whitespace in a **DOCTYPE** is optional: `<!DOCTYPEhtml>` has the name `html`, and the system identifier may follow the public
+  identifier directly.
+- A document that declares **UTF-16** in a `<meta>` tag or in the XML declaration is decoded as UTF-8 (HTML spec), unless it is
+  already decoded as UTF-16 because of a BOM or the given encoding. Before, the declaration was ignored.
+- Only the **first `<meta>` charset** counts. Before, a second one could change the encoding again.
+- **Streams opened by the parser** (documents parsed from a system id) are always closed. Before, they stayed open until garbage
+  collection. Streams provided by the caller are still not closed.
+- System ids are opened with `java.net.URI` instead of the deprecated `URL` constructor; characters not allowed in a URI are
+  percent-encoded.
+- `NamedNodeMap.item()` returns `null` for a negative index (DOM spec).
+
+### Performance
+
+Compared with 5.10.0:
+
+| | Time | Allocated memory |
+|---|---|---|
+| Create a parser | -83 % | -87 % |
+| Small HTML snippet, `DOMFragmentParser` | -72 % | -80 % |
+| Small page (5 KB), SAX / DOM | -51 % / -35 % | -60 % / -52 % |
+| Comments, `iframe`, `noframes`, `noembed` content | -63 % | -55 % |
+| Big real pages, SAX | -3 to -6 % | mostly -45 to -51 % |
+| Big real pages, DOM | no significant change | mostly -31 to -36 % |
+
+A DOM kept in memory is 24 to 29 % smaller. `DOMFragmentParser` no longer takes quadratic time for a text with many entities.
 
 ## Upgrade notes within 5.x
 
