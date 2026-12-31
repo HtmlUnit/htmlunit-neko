@@ -76,6 +76,46 @@ public class HTMLScannerEncodingTest {
         assertEquals(TEXT, parse(html, "iso-8859-1", true));
     }
 
+    /** The first {@code <meta>} charset makes the encoding certain, a second one is ignored. */
+    @Test
+    public void secondMetaIsIgnored() throws Exception {
+        final byte[] html = ("<meta charset='utf-8'><meta charset='iso-8859-1'><p>" + TEXT + "</p>")
+                                .getBytes(StandardCharsets.UTF_8);
+        // the first one confirms the encoding
+        assertEquals(TEXT, parse(html, "utf-8", false));
+        // the first one changes the encoding
+        assertEquals(TEXT, parse(html, "windows-1252", false));
+        assertEquals(TEXT, parse(html, null, false));
+    }
+
+    /** The same with http-equiv. */
+    @Test
+    public void secondMetaHttpEquivIsIgnored() throws Exception {
+        final byte[] html = ("<meta http-equiv='content-type' content='text/html; charset=utf-8'>"
+                                + "<meta http-equiv='content-type' content='text/html; charset=iso-8859-1'>"
+                                + "<p>" + TEXT + "</p>").getBytes(StandardCharsets.UTF_8);
+        assertEquals(TEXT, parse(html, "utf-8", false));
+        assertEquals(TEXT, parse(html, null, false));
+    }
+
+    /** A {@code <meta>} without a usable charset does not make the encoding certain. */
+    @Test
+    public void metaWithoutCharsetIsNotCertain() throws Exception {
+        final byte[] html = ("<meta name='viewport' content='width=1'>"
+                                + "<meta http-equiv='content-type' content='text/html'>"
+                                + "<meta charset='utf-8'><p>" + TEXT + "</p>").getBytes(StandardCharsets.UTF_8);
+        assertEquals(TEXT, parse(html, "windows-1252", false));
+    }
+
+    /** The encoding of the xml declaration is not certain, the {@code <meta>} charset wins. */
+    @Test
+    public void metaWinsOverSameEncodingInXmlDeclaration() throws Exception {
+        final byte[] html = ("<?xml version='1.0' encoding='utf-8'?><html><head>"
+                                + "<meta charset='iso-8859-1'></head><body><p>" + TEXT.charAt(0) + "</p></body></html>")
+                                .getBytes(StandardCharsets.ISO_8859_1);
+        assertEquals("ä", parse(html, "utf-8", false));
+    }
+
     private static byte[] withUtf8Bom(final String html) {
         final byte[] content = html.getBytes(StandardCharsets.UTF_8);
         final byte[] bytes = new byte[UTF8_BOM.length + content.length];

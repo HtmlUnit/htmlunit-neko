@@ -3661,7 +3661,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
             // if the encoding is successfully changed, the stream will be processed again
             // with the right encoding and we will come here again but without need to change
             // the encoding
-            final boolean xmlDeclNow = fIgnoreSpecifiedCharset_ || !changeEncoding(encoding);
+            final boolean xmlDeclNow = fIgnoreSpecifiedCharset_ || !changeEncoding(encoding, false);
             if (xmlDeclNow) {
                 fBeginLineNumber = beginLineNumber;
                 fBeginColumnNumber = beginColumnNumber;
@@ -3756,14 +3756,14 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                                     final int index2 = content.indexOf(';', index1);
                                     final String charset = index2 != -1 ? content.substring(index1 + 8, index2)
                                             : content.substring(index1 + 8);
-                                    changeEncoding(charset);
+                                    changeEncoding(charset, true);
                                 }
                             }
                         }
                         else {
                             final String metaCharset = getValue(attributes_, "charset");
                             if (metaCharset != null) {
-                                changeEncoding(metaCharset);
+                                changeEncoding(metaCharset, true);
                             }
                         }
                     }
@@ -3821,9 +3821,11 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
          * one.
          *
          * @param charset the charset that should be used
+         * @param certain true if no later declaration can change the encoding again
+         *        (a {@code <meta>}; it still wins over the xml declaration)
          * @return <code>true</code> when the encoding has been changed
          */
-        private boolean changeEncoding(String charset) {
+        private boolean changeEncoding(String charset, final boolean certain) {
             if (charset == null || fByteStream == null) {
                 return false;
             }
@@ -3865,6 +3867,8 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                         // use a simple string reader to implement the charset
                         fCurrentEntity.setStream(new ReplacementReader(fByteStream), javaEncoding);
                         fByteStream.playback();
+                        // only one change is possible
+                        fByteStream = null;
                         // start from the beginning, without re-using the nodes already parsed
                         fElementDepth = 0;
                         fElementCount = 0;
@@ -3880,11 +3884,18 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                         fJavaEncoding = javaEncoding;
                         fCurrentEntity.setStream(new InputStreamReader(fByteStream, javaEncoding), javaEncoding);
                         fByteStream.playback();
+                        // only one change is possible
+                        fByteStream = null;
                         // skip the already parsed elements
                         fElementDepth = fElementCount;
                         fElementCount = 0;
                         encodingChanged = true;
                     }
+                }
+                else if (certain) {
+                    // the encoding in use is confirmed, no need to record for a playback any longer
+                    fByteStream.clear();
+                    fByteStream = null;
                 }
             }
             catch (final UnsupportedEncodingException e) {
