@@ -3229,28 +3229,26 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                 }
 
                 int sliceStart = offset;
-                while (fCurrentEntity.hasNext()) {
-                    final char c = fCurrentEntity.getCurrentChar();
+                // work with local variables, the position is written back when the loop ends
+                final char[] buffer = fCurrentEntity.buffer_;
+                final int end = fCurrentEntity.length_;
+                int pos = fCurrentEntity.offset_;
+                while (pos < end) {
+                    final char c = buffer[pos];
                     if (c == '<' || c == '&' || c == '\n' || c == '\r') {
                         // leave it unconsumed, no rewind needed
                         break;
                     }
                     if (c == 0) {
                         // the tree construction ignores U+0000 in body text: flush what we have and skip the character
-                        if (fCurrentEntity.offset_ > sliceStart && fElementCount >= fElementDepth) {
-                            fStringBuffer.append(fCurrentEntity.buffer_, sliceStart, fCurrentEntity.offset_ - sliceStart);
+                        if (pos > sliceStart && fElementCount >= fElementDepth) {
+                            fStringBuffer.append(buffer, sliceStart, pos - sliceStart);
                         }
-                        fCurrentEntity.offset_++;
-                        fCurrentEntity.characterOffset_++;
-                        fCurrentEntity.columnNumber_++;
-                        sliceStart = fCurrentEntity.offset_;
-                        continue;
+                        sliceStart = pos + 1;
                     }
-                    // otherwise consume
-                    fCurrentEntity.offset_++;
-                    fCurrentEntity.characterOffset_++;
-                    fCurrentEntity.columnNumber_++;
+                    pos++;
                 }
+                fCurrentEntity.consumeTo(pos);
                 if (fCurrentEntity.offset_ > sliceStart && fElementCount >= fElementDepth) {
                     if (DEBUG_CALLBACKS) {
                         final XMLString xmlString = new XMLString(fCurrentEntity.buffer_, sliceStart,
