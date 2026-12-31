@@ -62,8 +62,11 @@ public final class PlaybackInputStream extends InputStream {
      */
     public static final int DEFAULT_MAX_PLAYBACK_BYTES = 64 * 1024;
 
-    /** The initial size of the buffer. */
-    private static final int INITIAL_BUFFER_SIZE = 8192;
+    /**
+     * The initial size of the buffer: enough for the BOM detection; the first chunk read
+     * from the stream then sets the real size (small documents need only a small buffer).
+     */
+    private static final int INITIAL_BUFFER_SIZE = 16;
 
     /** Set to true to debug playback. */
     private static final boolean DEBUG_PLAYBACK = false;
