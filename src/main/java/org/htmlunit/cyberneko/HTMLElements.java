@@ -248,8 +248,10 @@ public class HTMLElements implements HTMLElementsProvider {
     public static final short SAMP = S + 1;
     /** Element code of {@code <script>}. */
     public static final short SCRIPT = SAMP + 1;
+    /** Element code of {@code <search>}. */
+    public static final short SEARCH = SCRIPT + 1;
     /** Element code of {@code <section>}. */
-    public static final short SECTION = SCRIPT + 1;
+    public static final short SECTION = SEARCH + 1;
     /** Element code of {@code <select>}. */
     public static final short SELECT = SECTION + 1;
     /** Element code of {@code <slot>}. */
@@ -588,6 +590,8 @@ public class HTMLElements implements HTMLElementsProvider {
             // SCRIPT - - %Script;
             new Element(SCRIPT, "SCRIPT", Element.SPECIAL | Element.SCRIPT_SUPPORTING | Element.HTML5_SPECIAL,
                             new short[]{HEAD, BODY}, null),
+
+            new Element(SEARCH, "SEARCH", Element.BLOCK | Element.HTML5_SPECIAL, BODY, new short[]{P}),
 
             new Element(SECTION, "SECTION", Element.BLOCK | Element.HTML5_SPECIAL, BODY, new short[]{P}),
             // SELECT - - (OPTGROUP|OPTION)+

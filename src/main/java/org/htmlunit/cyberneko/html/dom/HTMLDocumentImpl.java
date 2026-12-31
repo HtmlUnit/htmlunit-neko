@@ -74,8 +74,8 @@ public class HTMLDocumentImpl extends DocumentImpl implements HTMLDocument {
         "LEGEND", "LI", "LINK", "MAIN", "MAP", "MARK", "MENU", "MENUITEM",
         "META", "METER", "NAV", "NOSCRIPT", "OBJECT", "OL", "OPTGROUP",
         "OPTION", "OUTPUT", "P", "PARAM", "PICTURE", "PRE", "PROGRESS",
-        "Q", "RP", "RT", "RUBY", "S", "SAMP", "SCRIPT", "SECTION",
-        "SELECT", "SMALL", "SOURCE", "SPAN", "STRONG", "STYLE", "SUB",
+        "Q", "RP", "RT", "RUBY", "S", "SAMP", "SCRIPT", "SEARCH",
+        "SECTION", "SELECT", "SMALL", "SOURCE", "SPAN", "STRONG", "STYLE", "SUB",
         "SUMMARY", "SUP", "SVG", "TABLE", "TBODY", "TD", "TEMPLATE",
         "TEXTAREA", "TFOOT", "TH", "THEAD", "TIME", "TITLE", "TR",
         "TRACK", "U", "UL", "VAR", "VIDEO", "WBR"

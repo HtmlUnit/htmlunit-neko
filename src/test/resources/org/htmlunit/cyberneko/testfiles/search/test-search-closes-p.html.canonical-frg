@@ -1,0 +1,9 @@
+(p
+"foo
+)p
+(search
+"bar
+(p
+"baz
+)p
+)search
