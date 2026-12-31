@@ -29,6 +29,7 @@ import org.htmlunit.cyberneko.HTMLElements.Element;
 import org.htmlunit.cyberneko.io.PlaybackInputStream;
 import org.htmlunit.cyberneko.util.FastNameSet;
 import org.htmlunit.cyberneko.util.MiniStack;
+import org.htmlunit.cyberneko.util.NameCache;
 import org.htmlunit.cyberneko.util.SystemIdResolver;
 import org.htmlunit.cyberneko.xerces.util.EncodingTranslator;
 import org.htmlunit.cyberneko.xerces.util.NamespaceSupport;
@@ -582,6 +583,9 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
      * Thread safety: Safe because scanner instances are single-threaded.</p>
      */
     final boolean[] fSingleBoolean = {false};
+
+    /** The element and attribute names, shared by all scanners. */
+    private static final NameCache NAME_CACHE = new NameCache();
 
     /** Reusable parser for numeric character references (&#x...; and &#...;). */
     private final HTMLUnicodeEntitiesParser fUnicodeEntitiesParser = new HTMLUnicodeEntitiesParser();
@@ -1753,7 +1757,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
         }
 
         final int length = fCurrentEntity.offset_ - offset;
-        final String name = length > 0 ? new String(fCurrentEntity.buffer_, offset, length) : null;
+        final String name = length > 0 ? NAME_CACHE.get(fCurrentEntity.buffer_, offset, length) : null;
         if (DEBUG_BUFFER) {
             fCurrentEntity.debugBufferIfNeeded(")scanName: ", " -> \"" + name + '"');
         }
@@ -1833,7 +1837,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
         }
 
         final int length = fCurrentEntity.offset_ - offset;
-        final String name = length > 0 ? new String(fCurrentEntity.buffer_, offset, length) : null;
+        final String name = length > 0 ? NAME_CACHE.get(fCurrentEntity.buffer_, offset, length) : null;
         if (DEBUG_BUFFER) {
             fCurrentEntity.debugBufferIfNeeded(")scanTagName: ", " -> \"" + name + '"');
         }
