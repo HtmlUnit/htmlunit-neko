@@ -414,6 +414,14 @@ public class HTMLTagBalancer
      */
     private boolean fIgnoreNextLinefeed_;
 
+    // BODY or HTML if the last thing (besides whitespace and comments) was their end tag, otherwise -1
+    private short fAfterEndTag_;
+
+    // the comments and processing instructions after </body> and </html>; content after these end
+    // tags still belongs to the body, so they are sent when the elements are really closed
+    private final List<AfterHeadEntry> afterBodyContent_ = new ArrayList<>(4);
+    private final List<AfterHeadEntry> afterHtmlContent_ = new ArrayList<>(4);
+
     // false if the scanner sends the content of noscript as text
     private boolean fParseNoscriptContent_;
 
@@ -555,6 +563,9 @@ public class HTMLTagBalancer
         endElementsBuffer_.clear();
         headEndEntry_ = null;
         afterHeadContent_.clear();
+        fAfterEndTag_ = -1;
+        afterBodyContent_.clear();
+        afterHtmlContent_.clear();
         discardedStartElements.clear();
     }
 
@@ -773,6 +784,7 @@ public class HTMLTagBalancer
                 if (documentHandler_ != null) {
                     addBodyIfNeeded(info.element.code);
                     callEndElement(info.qname, synthesizedAugs());
+                    sendAfterBodyContent(info.element.code);
                 }
             }
         }
@@ -895,11 +907,42 @@ public class HTMLTagBalancer
             return;
         }
         headEndEntry_ = null;
-        if (afterHeadContent_.isEmpty()) {
+        sendHeldBackContent(afterHeadContent_);
+    }
+
+    /**
+     * Sends the comments and processing instructions that were found after an end tag.
+     *
+     * @param closed the code of the element that was closed right now
+     */
+    private void sendAfterBodyContent(final short closed) {
+        if (closed == HTMLElements.BODY) {
+            sendHeldBackContent(afterBodyContent_);
+        }
+        else if (closed == HTMLElements.HTML) {
+            sendHeldBackContent(afterHtmlContent_);
+        }
+    }
+
+    /**
+     * Holds back a comment or processing instruction after {@code </body>} (it belongs to the html
+     * element) or {@code </html>} (it belongs to the document).
+     */
+    private boolean holdBackAfterEndTag(final XMLString text, final Augmentations augs, final String target) {
+        if (fAfterEndTag_ == -1) {
+            return false;
+        }
+        final List<AfterHeadEntry> content = fAfterEndTag_ == HTMLElements.BODY ? afterBodyContent_ : afterHtmlContent_;
+        content.add(new AfterHeadEntry(text, augs, target == null, target));
+        return true;
+    }
+
+    private void sendHeldBackContent(final List<AfterHeadEntry> content) {
+        if (content.isEmpty()) {
             return;
         }
         if (documentHandler_ != null) {
-            for (final AfterHeadEntry entry : afterHeadContent_) {
+            for (final AfterHeadEntry entry : content) {
                 if (entry.target_ != null) {
                     documentHandler_.processingInstruction(entry.target_, entry.text_, entry.augs_);
                 }
@@ -911,7 +954,7 @@ public class HTMLTagBalancer
                 }
             }
         }
-        afterHeadContent_.clear();
+        content.clear();
     }
 
     /** Comment. */
@@ -921,6 +964,9 @@ public class HTMLTagBalancer
         fSeenAnything = true;
         if (isAfterHead()) {
             afterHeadContent_.add(new AfterHeadEntry(text, augs, true, null));
+            return;
+        }
+        if (holdBackAfterEndTag(text, augs, null)) {
             return;
         }
         consumeEarlyTextIfNeeded();
@@ -948,6 +994,9 @@ public class HTMLTagBalancer
             afterHeadContent_.add(new AfterHeadEntry(data, augs, false, target));
             return;
         }
+        if (holdBackAfterEndTag(data, augs, target)) {
+            return;
+        }
         consumeEarlyTextIfNeeded();
         if (documentHandler_ != null) {
             documentHandler_.processingInstruction(target, data, augs);
@@ -973,6 +1022,10 @@ public class HTMLTagBalancer
         // get element information
         final HTMLElements.Element element = getElement(elem);
         final short elementCode = element.code;
+
+        if (elementCode != HTMLElements.HTML && !fSeenFramesetElement) {
+            fAfterEndTag_ = -1;
+        }
 
         // text before the first tag starts the body; only the tags of the document structure
         // are still accepted after it (their attributes are used)
@@ -1535,6 +1588,10 @@ public class HTMLTagBalancer
             return;
         }
 
+        if (fAfterEndTag_ != -1 && !fSeenFramesetElement && !HTMLScanner.isHtmlWhitespace(text)) {
+            fAfterEndTag_ = -1;
+        }
+
         if (fSeenFramesetElement
                 && (fElementStack.length == 0 || fElementStack.peek().element.code != HTMLElements.NOFRAMES)) {
             framesetCharacters(text, augs);
@@ -1747,6 +1804,11 @@ public class HTMLTagBalancer
         final HTMLElements.Element elem = getElement(element);
         final short elementCode = elem.code;
 
+        if (!isForcedEndElement && !fSeenFramesetElement
+                && elementCode != HTMLElements.BODY && elementCode != HTMLElements.HTML) {
+            fAfterEndTag_ = -1;
+        }
+
         // text before the first tag starts the body; not for the buffered end tags and the </head>
         // that are sent when this body gets created
         if (!isForcedEndElement && elementCode != HTMLElements.HEAD) {
@@ -1779,6 +1841,10 @@ public class HTMLTagBalancer
 
             // only add to buffer if the elements was discarded before
             endElementsBuffer_.add(new ElementEntry(element, augs));
+            if (!isForcedEndElement && fSeenRootElement && !fDocumentFragment
+                    && (elementCode == HTMLElements.HTML || fSeenBodyElement)) {
+                fAfterEndTag_ = elementCode;
+            }
             return;
         }
 
@@ -1995,6 +2061,7 @@ public class HTMLTagBalancer
                 addBodyIfNeeded(info.element.code);
                 // PATCH: Marc-André Morissette
                 callEndElement(info.qname, i < depth - 1 ? synthesizedAugs() : augs);
+                sendAfterBodyContent(info.element.code);
             }
         }
     }
