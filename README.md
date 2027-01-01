@@ -14,7 +14,7 @@ NekoHTML adds missing parent elements; automatically closes elements with option
 
 ✅ **Error Tolerant** - Handles malformed HTML gracefully  
 ✅ **Standards Compliant** - Follows HTML parsing specifications  
-✅ **Well Tested** - Over 10,000 test cases  
+✅ **Well Tested** - Over 20,000 test cases, including the HTML parser tests of the browsers (html5lib)  
 ✅ **No External Dependencies** - Pure Java implementation  
 ✅ **Java 17 Compatible** - Works with Java 17, 21 and beyond  
 ✅ **Android Support** - Runs on Android platforms  
@@ -949,6 +949,9 @@ mvn compile
 ```
 mvn test
 ```
+
+`Html5LibTest` runs the HTML parser tests of the web-platform-tests project (html5lib). The tests with a different result are listed in
+`src/test/resources/org/htmlunit/cyberneko/html5lib/known-failures.txt`; a test of this list that works has to be removed from it.
 
 ## Contributing
 

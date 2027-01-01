@@ -1,0 +1,787 @@
+#data
+FOO&#x000D;ZOO
+#errors
+(1,3): expected-doctype-but-got-chars
+(1,11): illegal-codepoint-for-numeric-entity
+#new-errors
+(1:12) control-character-reference
+#document
+| <html>
+|   <head>
+|   <body>
+|     "FOO\x0DZOO"
+
+#data
+<html>\x00<frameset></frameset>
+#errors
+(1,6): expected-doctype-but-got-start-tag
+(1,7): invalid-codepoint
+(1,7): invalid-codepoint-in-body
+(1,17): unexpected-start-tag
+#new-errors
+(1:7) unexpected-null-character
+#document
+| <html>
+|   <head>
+|   <frameset>
+
+#data
+<html> \x00 <frameset></frameset>
+#errors
+(1,6): expected-doctype-but-got-start-tag
+(1,8): invalid-codepoint
+(1,8): invalid-codepoint-in-body
+(1,19): unexpected-start-tag
+#new-errors
+(1:8) unexpected-null-character
+#document
+| <html>
+|   <head>
+|   <frameset>
+
+#data
+<html>a\x00a<frameset></frameset>
+#errors
+(1,6): expected-doctype-but-got-start-tag
+(1,8): invalid-codepoint
+(1,8): invalid-codepoint-in-body
+(1,19): unexpected-start-tag
+(1,30): unexpected-end-tag
+#new-errors
+(1:8) unexpected-null-character
+#document
+| <html>
+|   <head>
+|   <body>
+|     "aa"
+
+#data
+<html>\x00\x00<frameset></frameset>
+#errors
+(1,6): expected-doctype-but-got-start-tag
+(1,7): invalid-codepoint
+(1,7): invalid-codepoint-in-body
+(1,8): invalid-codepoint
+(1,8): invalid-codepoint-in-body
+(1,18): unexpected-start-tag
+#new-errors
+(1:7) unexpected-null-character
+(1:8) unexpected-null-character
+#document
+| <html>
+|   <head>
+|   <frameset>
+
+#data
+<html>\x00
+<frameset></frameset>
+#errors
+(1,6): expected-doctype-but-got-start-tag
+(1,7): invalid-codepoint
+(1,7): invalid-codepoint-in-body
+(2,11): unexpected-start-tag
+#new-errors
+(1:7) unexpected-null-character
+#document
+| <html>
+|   <head>
+|   <frameset>
+
+#data
+<html><select>\x00
+#errors
+(1,6): expected-doctype-but-got-start-tag
+(1,15): invalid-codepoint
+(1,15): invalid-codepoint-in-select
+(1,15): eof-in-select
+#new-errors
+(1:15) unexpected-null-character
+#document
+| <html>
+|   <head>
+|   <body>
+|     <select>
+
+#data
+\x00
+#errors
+(1,1): invalid-codepoint
+(1,1): expected-doctype-but-got-chars
+(1,1): invalid-codepoint-in-body
+#new-errors
+(1:1) unexpected-null-character
+#document
+| <html>
+|   <head>
+|   <body>
+
+#data
+<body>\x00
+#errors
+(1,6): expected-doctype-but-got-start-tag
+(1,7): invalid-codepoint
+(1,7): invalid-codepoint-in-body
+#new-errors
+(1:7) unexpected-null-character
+#document
+| <html>
+|   <head>
+|   <body>
+
+#data
+<plaintext>\x00filler\x00text\x00
+#errors
+(1,11): expected-doctype-but-got-start-tag
+(1,12): invalid-codepoint
+(1,19): invalid-codepoint
+(1,24): invalid-codepoint
+(1,24): expected-closing-tag-but-got-eof
+#new-errors
+(1:12) unexpected-null-character
+(1:19) unexpected-null-character
+(1:24) unexpected-null-character
+#document
+| <html>
+|   <head>
+|   <body>
+|     <plaintext>
+|       "�filler�text�"
+
+#data
+<svg><![CDATA[\x00filler\x00text\x00]]>
+#errors
+(1,5): expected-doctype-but-got-start-tag
+(1,30): invalid-codepoint
+(1,30): invalid-codepoint
+(1,30): invalid-codepoint
+(1,30): expected-closing-tag-but-got-eof
+#document
+| <html>
+|   <head>
+|   <body>
+|     <svg svg>
+|       "�filler�text�"
+
+#data
+<body><!\x00>
+#errors
+(1,6): expected-doctype-but-got-start-tag
+(1,8): expected-dashes-or-doctype
+(1,9): unexpected-null-character
+#new-errors
+(1:9) incorrectly-opened-comment
+(1:9) unexpected-null-character
+#document
+| <html>
+|   <head>
+|   <body>
+|     <!-- � -->
+
+#data
+<body><!\x00filler\x00text>
+#errors
+(1,6): expected-doctype-but-got-start-tag
+(1,8): expected-dashes-or-doctype
+(1:9) unexpected-null-character
+(1:16) unexpected-null-character
+#new-errors
+(1:9) incorrectly-opened-comment
+(1:9) unexpected-null-character
+(1:16) unexpected-null-character
+#document
+| <html>
+|   <head>
+|   <body>
+|     <!-- �filler�text -->
+
+#data
+<body><svg><foreignObject>\x00filler\x00text
+#errors
+(1,6): expected-doctype-but-got-start-tag
+(1,27): invalid-codepoint
+(1,27): invalid-codepoint-in-body
+(1,34): invalid-codepoint
+(1,34): invalid-codepoint-in-body
+(1,38): expected-closing-tag-but-got-eof
+#new-errors
+(1:27) unexpected-null-character
+(1:34) unexpected-null-character
+#document
+| <html>
+|   <head>
+|   <body>
+|     <svg svg>
+|       <svg foreignObject>
+|         "fillertext"
+
+#data
+<svg>\x00filler\x00text
+#errors
+(1,5): expected-doctype-but-got-start-tag
+(1,6): invalid-codepoint
+(1,6): invalid-codepoint-in-foreign-content
+(1,13): invalid-codepoint
+(1,13): invalid-codepoint-in-foreign-content
+(1,17): expected-closing-tag-but-got-eof
+#new-errors
+(1:6) unexpected-null-character
+(1:13) unexpected-null-character
+#document
+| <html>
+|   <head>
+|   <body>
+|     <svg svg>
+|       "�filler�text"
+
+#data
+<svg>\x00<frameset>
+#errors
+(1,5): expected-doctype-but-got-start-tag
+(1,6): invalid-codepoint
+(1,6): invalid-codepoint-in-foreign-content
+(1,16): expected-closing-tag-but-got-eof
+#new-errors
+(1:6) unexpected-null-character
+#document
+| <html>
+|   <head>
+|   <body>
+|     <svg svg>
+|       "�"
+|       <svg frameset>
+
+#data
+<svg>\x00 <frameset>
+#errors
+(1,5): expected-doctype-but-got-start-tag
+(1,6): invalid-codepoint
+(1,6): invalid-codepoint-in-foreign-content
+(1,17): expected-closing-tag-but-got-eof
+#new-errors
+(1:6) unexpected-null-character
+#document
+| <html>
+|   <head>
+|   <body>
+|     <svg svg>
+|       "� "
+|       <svg frameset>
+
+#data
+<svg>\x00a<frameset>
+#errors
+(1,5): expected-doctype-but-got-start-tag
+(1,6): invalid-codepoint
+(1,6): invalid-codepoint-in-foreign-content
+(1,17): expected-closing-tag-but-got-eof
+#new-errors
+(1:6) unexpected-null-character
+#document
+| <html>
+|   <head>
+|   <body>
+|     <svg svg>
+|       "�a"
+|       <svg frameset>
+
+#data
+<svg>\x00</svg><frameset>
+#errors
+(1,5): expected-doctype-but-got-start-tag
+(1,6): invalid-codepoint
+(1,6): invalid-codepoint-in-foreign-content
+(1,22): unexpected-start-tag
+(1,22): eof-in-frameset
+#new-errors
+(1:6) unexpected-null-character
+#document
+| <html>
+|   <head>
+|   <frameset>
+
+#data
+<svg>\x00 </svg><frameset>
+#errors
+(1,5): expected-doctype-but-got-start-tag
+(1,6): invalid-codepoint
+(1,6): invalid-codepoint-in-foreign-content
+(1,23): unexpected-start-tag
+(1,23): eof-in-frameset
+#new-errors
+(1:6) unexpected-null-character
+#document
+| <html>
+|   <head>
+|   <frameset>
+
+#data
+<svg>\x00a</svg><frameset>
+#errors
+(1,5): expected-doctype-but-got-start-tag
+(1,6): invalid-codepoint
+(1,6): invalid-codepoint-in-foreign-content
+(1,23): unexpected-start-tag
+#new-errors
+(1:6) unexpected-null-character
+#document
+| <html>
+|   <head>
+|   <body>
+|     <svg svg>
+|       "�a"
+
+#description
+U+0000 NULL in a CDATA section in foreign content does not set frameset-ok to "not ok"
+#data
+<svg><![CDATA[\x00]]></svg><frameset>
+#errors
+(1,5): expected-doctype-but-got-start-tag
+(1,18): invalid-codepoint
+(1,34): unexpected-start-tag
+(1,34): eof-in-frameset
+#document
+| <html>
+|   <head>
+|   <frameset>
+
+#description
+U+0000 NULL in a CDATA section at an HTML integration point does not set frameset-ok to "not ok"
+#data
+<svg><foreignObject><![CDATA[\x00]]></foreignObject></svg><frameset>
+#errors
+(1,5): expected-doctype-but-got-start-tag
+(1,33): invalid-codepoint
+(1,65): unexpected-start-tag
+(1,65): eof-in-frameset
+#document
+| <html>
+|   <head>
+|   <frameset>
+
+#description
+U+FFFD after U+0000 NULL in foreign content sets frameset-ok to "not ok"
+#data
+<svg>\x00&#xFFFD;</svg><frameset>
+#errors
+(1,5): expected-doctype-but-got-start-tag
+(1,6): invalid-codepoint
+(1,6): invalid-codepoint-in-foreign-content
+(1,30): unexpected-start-tag
+#new-errors
+(1:6) unexpected-null-character
+#document
+| <html>
+|   <head>
+|   <body>
+|     <svg svg>
+|       "��"
+
+#description
+U+0000 NULL after a less-than sign is ignored in body
+#data
+<!DOCTYPE html><body>a<\x00b
+#errors
+(1,23): expected-tag-name
+(1,24): invalid-codepoint
+(1,24): invalid-codepoint-in-body
+#new-errors
+(1:24) invalid-first-character-of-tag-name
+(1:24) unexpected-null-character
+#document
+| <!DOCTYPE html>
+| <html>
+|   <head>
+|   <body>
+|     "a<b"
+
+#description
+U+0000 NULL in a CDATA section at an HTML integration point is ignored
+#data
+<svg><foreignObject><![CDATA[a\x00b]]>
+#errors
+(1,5): expected-doctype-but-got-start-tag
+(1,35): invalid-codepoint
+(1,35): expected-closing-tag-but-got-eof
+#document
+| <html>
+|   <head>
+|   <body>
+|     <svg svg>
+|       <svg foreignObject>
+|         "ab"
+
+#data
+<svg><path></path></svg><frameset>
+#errors
+(1,5): expected-doctype-but-got-start-tag
+(1,34): unexpected-start-tag
+(1,34): eof-in-frameset
+#document
+| <html>
+|   <head>
+|   <frameset>
+
+#data
+<svg><p><frameset>
+#errors
+(1, 5) expected-doctype-but-got-start-tag
+(1, 8) unexpected-html-element-in-foreign-content
+(1, 18) unexpected-start-tag
+(1, 18) eof-in-frameset
+#document
+| <html>
+|   <head>
+|   <frameset>
+
+#data
+<!DOCTYPE html><pre>\x0D
+\x0D
+A</pre>
+#errors
+#document
+| <!DOCTYPE html>
+| <html>
+|   <head>
+|   <body>
+|     <pre>
+|       "
+A"
+
+#data
+<!DOCTYPE html><pre>\x0D\x0DA</pre>
+#errors
+#document
+| <!DOCTYPE html>
+| <html>
+|   <head>
+|   <body>
+|     <pre>
+|       "
+A"
+
+#data
+<!DOCTYPE html><pre>\x0DA</pre>
+#errors
+#document
+| <!DOCTYPE html>
+| <html>
+|   <head>
+|   <body>
+|     <pre>
+|       "A"
+
+#data
+<!DOCTYPE html><table><tr><td><math><mtext>\x00a
+#errors
+(1,44): invalid-codepoint
+(1,44): invalid-codepoint-in-body
+(1,45): expected-closing-tag-but-got-eof
+#new-errors
+(1:44) unexpected-null-character
+#document
+| <!DOCTYPE html>
+| <html>
+|   <head>
+|   <body>
+|     <table>
+|       <tbody>
+|         <tr>
+|           <td>
+|             <math math>
+|               <math mtext>
+|                 "a"
+
+#data
+<!DOCTYPE html><table><tr><td><svg><foreignObject>\x00a
+#errors
+(1,51): invalid-codepoint
+(1,51): invalid-codepoint-in-body
+(1,52): expected-closing-tag-but-got-eof
+#new-errors
+(1:51) unexpected-null-character
+#document
+| <!DOCTYPE html>
+| <html>
+|   <head>
+|   <body>
+|     <table>
+|       <tbody>
+|         <tr>
+|           <td>
+|             <svg svg>
+|               <svg foreignObject>
+|                 "a"
+
+#data
+<!DOCTYPE html><math><mi>a\x00b
+#errors
+(1,27): invalid-codepoint
+(1,27): invalid-codepoint-in-body
+(1,28): expected-closing-tag-but-got-eof
+#new-errors
+(1:27) unexpected-null-character
+#document
+| <!DOCTYPE html>
+| <html>
+|   <head>
+|   <body>
+|     <math math>
+|       <math mi>
+|         "ab"
+
+#data
+<!DOCTYPE html><math><mo>a\x00b
+#errors
+(1,27): invalid-codepoint
+(1,27): invalid-codepoint-in-body
+(1,28): expected-closing-tag-but-got-eof
+#new-errors
+(1:27) unexpected-null-character
+#document
+| <!DOCTYPE html>
+| <html>
+|   <head>
+|   <body>
+|     <math math>
+|       <math mo>
+|         "ab"
+
+#data
+<!DOCTYPE html><math><mn>a\x00b
+#errors
+(1,27): invalid-codepoint
+(1,27): invalid-codepoint-in-body
+(1,28): expected-closing-tag-but-got-eof
+#new-errors
+(1:27) unexpected-null-character
+#document
+| <!DOCTYPE html>
+| <html>
+|   <head>
+|   <body>
+|     <math math>
+|       <math mn>
+|         "ab"
+
+#data
+<!DOCTYPE html><math><ms>a\x00b
+#errors
+(1,27): invalid-codepoint
+(1,27): invalid-codepoint-in-body
+(1,28): expected-closing-tag-but-got-eof
+#new-errors
+(1:27) unexpected-null-character
+#document
+| <!DOCTYPE html>
+| <html>
+|   <head>
+|   <body>
+|     <math math>
+|       <math ms>
+|         "ab"
+
+#data
+<!DOCTYPE html><math><mtext>a\x00b
+#errors
+(1,30): invalid-codepoint
+(1,30): invalid-codepoint-in-body
+(1,31): expected-closing-tag-but-got-eof
+#new-errors
+(1:30) unexpected-null-character
+#document
+| <!DOCTYPE html>
+| <html>
+|   <head>
+|   <body>
+|     <math math>
+|       <math mtext>
+|         "ab"
+
+#data
+<math>\x00filler\x00text
+#errors
+(1,6): expected-doctype-but-got-start-tag
+(1,7): invalid-codepoint
+(1,7): invalid-codepoint-in-foreign-content
+(1,14): invalid-codepoint
+(1,14): invalid-codepoint-in-foreign-content
+(1,18): expected-closing-tag-but-got-eof
+#new-errors
+(1:7) unexpected-null-character
+(1:14) unexpected-null-character
+#document
+| <html>
+|   <head>
+|   <body>
+|     <math math>
+|       "�filler�text"
+
+#data
+<math><![CDATA[\x00filler\x00text\x00]]>
+#errors
+(1,6): expected-doctype-but-got-start-tag
+(1,31): invalid-codepoint
+(1,31): invalid-codepoint
+(1,31): invalid-codepoint
+(1,31): expected-closing-tag-but-got-eof
+#document
+| <html>
+|   <head>
+|   <body>
+|     <math math>
+|       "�filler�text�"
+
+#data
+<math><annotation-xml>\x00x
+#errors
+(1,6): expected-doctype-but-got-start-tag
+(1,23): invalid-codepoint
+(1,23): invalid-codepoint-in-foreign-content
+(1,24): expected-closing-tag-but-got-eof
+#new-errors
+(1:23) unexpected-null-character
+#document
+| <html>
+|   <head>
+|   <body>
+|     <math math>
+|       <math annotation-xml>
+|         "�x"
+
+#data
+<math><annotation-xml encoding="text/html">\x00x
+#errors
+(1,6): expected-doctype-but-got-start-tag
+(1,44): invalid-codepoint
+(1,44): invalid-codepoint-in-body
+(1,45): expected-closing-tag-but-got-eof
+#new-errors
+(1:44) unexpected-null-character
+#document
+| <html>
+|   <head>
+|   <body>
+|     <math math>
+|       <math annotation-xml>
+|         encoding="text/html"
+|         "x"
+
+#data
+\x00filler\x00text
+#errors
+#new-errors
+(1:1) unexpected-null-character
+(1:8) unexpected-null-character
+#document-fragment
+svg path
+#document
+| "�filler�text"
+
+#data
+\x00filler\x00text
+#errors
+#new-errors
+(1:1) unexpected-null-character
+(1:8) unexpected-null-character
+#document-fragment
+svg title
+#document
+| "fillertext"
+
+#data
+\x00filler\x00text
+#errors
+#new-errors
+(1:1) unexpected-null-character
+(1:8) unexpected-null-character
+#document-fragment
+math ms
+#document
+| "fillertext"
+
+#data
+\x00x
+#errors
+#new-errors
+(1:1) unexpected-null-character
+#document-fragment
+math annotation-xml
+#document
+| "�x"
+
+#data
+\x00filler\x00text
+#errors
+#new-errors
+(1:1) unexpected-null-character
+(1:8) unexpected-null-character
+#document-fragment
+textarea
+#document
+| "�filler�text"
+
+#data
+\x00filler\x00text
+#errors
+#new-errors
+(1:1) unexpected-null-character
+(1:8) unexpected-null-character
+#document-fragment
+title
+#document
+| "�filler�text"
+
+#data
+\x00filler\x00text
+#errors
+#new-errors
+(1:1) unexpected-null-character
+(1:8) unexpected-null-character
+#document-fragment
+style
+#document
+| "�filler�text"
+
+#data
+\x00filler\x00text
+#errors
+#new-errors
+(1:1) unexpected-null-character
+(1:8) unexpected-null-character
+#document-fragment
+xmp
+#document
+| "�filler�text"
+
+#data
+\x00filler\x00text
+#errors
+#new-errors
+(1:1) unexpected-null-character
+(1:8) unexpected-null-character
+#document-fragment
+script
+#document
+| "�filler�text"
+
+#data
+\x00filler\x00text
+#errors
+#new-errors
+(1:1) unexpected-null-character
+(1:8) unexpected-null-character
+#document-fragment
+plaintext
+#document
+| "�filler�text"
+
+#data
+\x00filler\x00text
+#errors
+#new-errors
+(1:1) unexpected-null-character
+(1:8) unexpected-null-character
+#document-fragment
+div
+#document
+| "fillertext"
