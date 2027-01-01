@@ -101,7 +101,7 @@ public class HTMLUnicodeEntitiesParser {
 
         // If the number is a surrogate, then this is
         // a surrogate-character-reference parse error. Set the character reference code to 0xFFFD
-        if (Character.isSurrogate((char) code_)) {
+        if (code_ >= Character.MIN_SURROGATE && code_ <= Character.MAX_SURROGATE) {
             match_ = "\uFFFD";
             matchLength_ = consumedCount_;
             return;
@@ -268,6 +268,10 @@ public class HTMLUnicodeEntitiesParser {
      */
     public boolean parseNumeric(final int current) {
         consumedCount_++;
+        if (code_ > Character.MAX_CODE_POINT) {
+            // already invalid; more digits must not overflow the int
+            code_ = Character.MAX_CODE_POINT + 1;
+        }
         switch (state_) {
             case STATE_START:
                 if ('X' == current || 'x' == current) {

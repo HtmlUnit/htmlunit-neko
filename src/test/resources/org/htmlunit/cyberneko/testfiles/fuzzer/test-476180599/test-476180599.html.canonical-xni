@@ -9,6 +9,7 @@ characters 'u
 B/'[(1,10,9) (2,7,17) false]
 startElement (localpart="u",rawname="u") [(2,7,17) (2,10,20) false]
 characters ''[(2,10,20) (2,11,21) false]
+comment '�B/<B'[(2,11,21) (2,21,31) false]
 characters 'u
 B/'[(2,21,31) (3,7,39) false]
 startElement (localpart="u",rawname="u") [(3,7,39) (3,10,42) false]

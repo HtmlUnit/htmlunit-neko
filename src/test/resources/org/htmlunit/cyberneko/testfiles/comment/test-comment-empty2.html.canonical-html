@@ -4,7 +4,7 @@
 <!-- good comment 2 -->
 <div>before3<!---->after3</div>
 <!-- good comment 3 -->
-<div>before4<!---->after4</div>
+<div>before4<!----->after4</div>
 <!-- good comment 4 -->
 <div>before5<!---->after5</div>
 <!-- good comment 5 -->

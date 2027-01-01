@@ -116,6 +116,30 @@ public class HTMLScannerEncodingTest {
         assertEquals("ä", parse(html, "utf-8", false));
     }
 
+    /** The charset attribute wins over http-equiv (HTML spec). */
+    @Test
+    public void metaCharsetWinsOverHttpEquiv() throws Exception {
+        final byte[] html = ("<meta http-equiv='content-type' content='text/html; charset=iso-8859-1' charset='utf-8'>"
+                                + "<p>" + TEXT + "</p>").getBytes(StandardCharsets.UTF_8);
+        assertEquals(TEXT, parse(html, null, false));
+    }
+
+    /** All notations of the charset inside the content attribute. */
+    @Test
+    public void metaHttpEquivContent() throws Exception {
+        for (final String content : new String[] {"text/html; charset=utf-8", "text/html;charset = utf-8;x=y",
+            "text/html; charset='utf-8'", "charset utf charset=utf-8 x", "text/html; CHARSET=UTF-8"}) {
+            final byte[] html = ("<meta http-equiv='content-type' content=\"" + content + "\"><p>" + TEXT + "</p>")
+                                    .getBytes(StandardCharsets.UTF_8);
+            assertEquals(TEXT, parse(html, null, false), content);
+        }
+
+        // a quote without its end
+        final byte[] html = ("<meta http-equiv='content-type' content=\"charset='utf-8\"><p>\u00e4</p>")
+                                .getBytes(StandardCharsets.ISO_8859_1);
+        assertEquals("\u00e4", parse(html, null, false));
+    }
+
     private static byte[] withUtf8Bom(final String html) {
         final byte[] content = html.getBytes(StandardCharsets.UTF_8);
         final byte[] bytes = new byte[UTF8_BOM.length + content.length];

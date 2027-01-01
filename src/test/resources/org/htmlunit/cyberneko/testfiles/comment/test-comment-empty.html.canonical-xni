@@ -26,7 +26,7 @@ characters '
 '[(3,30,92) (4,1,93) false]
 startElement (localpart="div",rawname="div") [(4,1,93) (4,6,98) false]
 characters 'before4'[(4,6,98) (4,13,105) false]
-comment ''[(4,13,105) (4,17,109) false]
+comment '-'[(4,13,105) (4,17,109) false]
 characters 'after4'[(4,17,109) (4,23,115) false]
 endElement (localpart="div",rawname="div") [(4,23,115) (4,29,121) false]
 characters '

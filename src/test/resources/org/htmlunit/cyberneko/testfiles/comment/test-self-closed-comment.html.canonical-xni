@@ -19,7 +19,7 @@ endElement (localpart="p",rawname="p") [(3,9,37) (3,13,41) false]
 characters '
 '[(3,13,41) (4,1,42) false]
 startElement (localpart="p",rawname="p") [(4,1,42) (4,4,45) false]
-comment ''[(4,4,45) (4,8,49) false]
+comment '-'[(4,4,45) (4,8,49) false]
 endElement (localpart="p",rawname="p") [(4,8,49) (4,12,53) false]
 characters '
 '[(4,12,53) (5,1,54) false]

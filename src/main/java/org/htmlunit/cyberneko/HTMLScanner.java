@@ -1562,7 +1562,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                 fCurrentEntity.skipSpaces();
                 int scanLiteral = scanLiteral();
                 if (SCAN_EOF == scanLiteral) {
-                    return SCAN_EOF;
+                    return sendDoctype(root, fScanLiteral.toString(), null, SCAN_EOF);
                 }
                 if (SCAN_OK == scanLiteral) {
                     pubid = fScanLiteral.toString();
@@ -1570,7 +1570,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                     fCurrentEntity.skipSpaces();
                     scanLiteral = scanLiteral();
                     if (SCAN_EOF == scanLiteral) {
-                        return SCAN_EOF;
+                        return sendDoctype(root, pubid, fScanLiteral.toString(), SCAN_EOF);
                     }
                     if (SCAN_OK == scanLiteral) {
                         sysid = fScanLiteral.toString();
@@ -1581,7 +1581,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                 fCurrentEntity.skipSpaces();
                 final int scanLiteral = scanLiteral();
                 if (SCAN_EOF == scanLiteral) {
-                    return SCAN_EOF;
+                    return sendDoctype(root, null, fScanLiteral.toString(), SCAN_EOF);
                 }
                 if (SCAN_OK == scanLiteral) {
                     sysid = fScanLiteral.toString();
@@ -1603,13 +1603,15 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
             }
         }
 
-        if (fOverrideDoctype_) {
-            pubid = fDoctypePubid;
-            sysid = fDoctypeSysid;
-        }
-        fDocumentHandler.doctypeDecl(root, pubid, sysid, locationAugs(fCurrentEntity));
+        return sendDoctype(root, pubid, sysid, c == -1 ? SCAN_EOF : SCAN_OK);
+    }
 
-        return c == -1 ? SCAN_EOF : SCAN_OK;
+    private int sendDoctype(final String root, final String pubid, final String sysid, final int result) {
+        fDocumentHandler.doctypeDecl(root,
+                fOverrideDoctype_ ? fDoctypePubid : pubid,
+                fOverrideDoctype_ ? fDoctypeSysid : sysid,
+                locationAugs(fCurrentEntity));
+        return result;
     }
 
     /**
@@ -1630,12 +1632,16 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                     break;
                 }
                 if (c == '\n' || c == '\r') {
-                    // NOTE: This collapses newlines to a single space.
-                    // [Q] Is this the right thing to do here? -Ac
-                    fCurrentEntity.skipNewlines(c);
-                    str.append(' ');
+                    final int newlines = fCurrentEntity.skipNewlines(c);
+                    for (int i = 0; i < newlines; i++) {
+                        str.append('\n');
+                    }
                 }
-                else if (c == '<') {
+                else if (c == 0) {
+                    str.appendReplacementChar();
+                }
+                else if (c == '>') {
+                    // the end quote is missing, the doctype ends here
                     fCurrentEntity.rewind();
                     break;
                 }
@@ -3027,17 +3033,11 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                                 // process some strange self closing comments first
                                 if (fCurrentEntity.skip("--->")
                                         || fCurrentEntity.skip("-->")
-                                        || fCurrentEntity.skip("->")
                                         || fCurrentEntity.skip(">")) {
                                     // using EMPTY here is slightly dangerous but a review showed
                                     // that all implementations of comment() only read the data
                                     // never do anything else with it, so safe for now
                                     fDocumentHandler.comment(XMLString.EMPTY, locationAugs(fCurrentEntity));
-                                }
-                                else if (fCurrentEntity.skip("-!>")) {
-                                    final XMLString str = new XMLString();
-                                    str.append("-!");
-                                    fDocumentHandler.comment(str, locationAugs(fCurrentEntity));
                                 }
                                 else if (fCurrentEntity.skip("--")) {
                                     if (SCAN_EOF == scanComment()) {
@@ -3061,7 +3061,10 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                                     if (fReportErrors_) {
                                         fErrorReporter.reportError("HTML1002", null);
                                     }
-                                    fCurrentEntity.skipMarkup(true);
+                                    if (SCAN_EOF == scanBogusComment()) {
+                                        eof();
+                                        continue;
+                                    }
                                 }
                             }
                             else if (c == '?') {
@@ -3391,6 +3394,43 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
             }
 
             return scanComment;
+        }
+
+        /**
+         * Scans invalid markup like {@code <!foo>} or {@code </ foo>} up to the next '&gt;'; this
+         * is a comment (HTML spec, "bogus comment state").
+         *
+         * @return SCAN_OK, or SCAN_EOF if the input ended inside the comment
+         * @throws IOException in case of io problems
+         */
+        private int scanBogusComment() throws IOException {
+            fScanComment.clear();
+            int c;
+            while (true) {
+                fCurrentEntity.readPlain(fScanComment, '>', '>');
+                c = fCurrentEntity.read();
+                if (c == -1 || c == '>') {
+                    break;
+                }
+                if (c == '\r' || c == '\n') {
+                    final int newlines = fCurrentEntity.skipNewlines(c);
+                    for (int i = 0; i < newlines; i++) {
+                        fScanComment.append('\n');
+                    }
+                }
+                else if (c == 0) {
+                    fScanComment.appendReplacementChar();
+                }
+                else if (!fScanComment.appendCodePoint(c)) {
+                    if (fReportErrors_) {
+                        fErrorReporter.reportError("HTML1005", new Object[] {"&#" + c + ';'});
+                    }
+                }
+            }
+            if (fElementCount >= fElementDepth) {
+                fDocumentHandler.comment(fScanComment, locationAugs(fCurrentEntity));
+            }
+            return c == -1 ? SCAN_EOF : SCAN_OK;
         }
 
         /**
@@ -3788,28 +3828,14 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                         if (DEBUG_CHARSET) {
                             System.out.println("+++ <META>");
                         }
-                        final String httpEquiv = getValue(attributes_, "http-equiv");
-                        if ("content-type".equalsIgnoreCase(httpEquiv)) {
-                            if (DEBUG_CHARSET) {
-                                System.out.println("+++ @content-type: \"" + httpEquiv + '"');
-                            }
-                            String content = getValue(attributes_, "content");
-                            if (content != null) {
-                                content = removeSpaces(content);
-                                final int index1 = content.toLowerCase(Locale.ROOT).indexOf("charset=");
-                                if (index1 != -1) {
-                                    final int index2 = content.indexOf(';', index1);
-                                    final String charset = index2 != -1 ? content.substring(index1 + 8, index2)
-                                            : content.substring(index1 + 8);
-                                    changeEncoding(charset, true);
-                                }
-                            }
+                        // the charset attribute wins over the http-equiv (HTML spec)
+                        String metaCharset = getValue(attributes_, "charset");
+                        if (metaCharset == null
+                                && "content-type".equalsIgnoreCase(getValue(attributes_, "http-equiv"))) {
+                            metaCharset = extractCharset(getValue(attributes_, "content"));
                         }
-                        else {
-                            final String metaCharset = getValue(attributes_, "charset");
-                            if (metaCharset != null) {
-                                changeEncoding(metaCharset, true);
-                            }
+                        if (metaCharset != null) {
+                            changeEncoding(metaCharset, true);
                         }
                     }
                     else if ("body".equals(enameLC)) {
@@ -3846,19 +3872,56 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
         }
 
         /**
-         * Removes all whitespaces from the string.
+         * Extracts the charset from the content of a {@code <meta http-equiv="content-type">}
+         * (HTML spec, "extracting a character encoding from a meta element").
+         *
+         * @param content the value of the content attribute or null
+         * @return the charset or null
          */
-        private String removeSpaces(final String content) {
-            StringBuilder sb = null;
-            for (int i = content.length() - 1; i >= 0; --i) {
-                if (isHtmlWhitespace(content.charAt(i))) {
-                    if (sb == null) {
-                        sb = new StringBuilder(content);
-                    }
-                    sb.deleteCharAt(i);
+        private static String extractCharset(final String content) {
+            if (content == null) {
+                return null;
+            }
+
+            final int length = content.length();
+            int pos = 0;
+            while (true) {
+                while (pos < length && !content.regionMatches(true, pos, "charset", 0, 7)) {
+                    pos++;
+                }
+                if (pos >= length) {
+                    return null;
+                }
+                pos = skipWhitespace(content, pos + 7);
+                if (pos < length && content.charAt(pos) == '=') {
+                    break;
                 }
             }
-            return (sb == null) ? content : sb.toString();
+
+            pos = skipWhitespace(content, pos + 1);
+            if (pos >= length) {
+                return null;
+            }
+
+            final char quote = content.charAt(pos);
+            if (quote == '"' || quote == '\'') {
+                final int end = content.indexOf(quote, pos + 1);
+                return end == -1 ? null : content.substring(pos + 1, end);
+            }
+
+            int end = pos;
+            while (end < length && content.charAt(end) != ';' && !isHtmlWhitespace(content.charAt(end))) {
+                end++;
+            }
+            return content.substring(pos, end);
+        }
+
+        private static int skipWhitespace(final String content, final int start) {
+            int pos = start;
+            while (pos < content.length() && isHtmlWhitespace(content.charAt(pos))) {
+                pos++;
+            }
+            return pos;
         }
 
         /**
@@ -4364,6 +4427,23 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
          * @throws IOException in case of io problems
          */
         protected void scanEndElement() throws IOException {
+            final int c = fCurrentEntity.read();
+            if (c == -1) {
+                if (fElementCount >= fElementDepth) {
+                    fStringBuffer.clear().append("</");
+                    fDocumentHandler.characters(fStringBuffer, null);
+                }
+                return;
+            }
+            fCurrentEntity.rewind();
+            if (c != '>' && !('a' <= c && c <= 'z' || 'A' <= c && c <= 'Z')) {
+                if (fReportErrors_) {
+                    fErrorReporter.reportError("HTML1012", null);
+                }
+                scanBogusComment();
+                return;
+            }
+
             final String ename = scanTagName();
             if (fReportErrors_ && ename == null) {
                 fErrorReporter.reportError("HTML1012", null);

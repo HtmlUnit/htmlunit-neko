@@ -13,6 +13,7 @@ characters '
 '[(2,16,31) (3,1,32) false]
 characters '<'[no augs]
 characters '*test>'[(3,2,33) (3,8,39) false]
+comment '*test'[(3,8,39) (3,16,47) false]
 characters '
 '[(3,16,47) (4,1,48) false]
 endElement (localpart="body",rawname="body",uri="http://www.w3.org/1999/xhtml") [(-1,-1,-1) (-1,-1,-1) true]

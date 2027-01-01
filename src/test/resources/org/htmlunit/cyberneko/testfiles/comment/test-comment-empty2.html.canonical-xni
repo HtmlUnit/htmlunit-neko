@@ -35,7 +35,7 @@ characters '
 '[(6,24,164) (7,1,165) false]
 startElement (localpart="div",rawname="div") [(7,1,165) (7,6,170) false]
 characters 'before4'[(7,6,170) (7,13,177) false]
-comment ''[(7,13,177) (7,17,181) false]
+comment '-'[(7,13,177) (7,17,181) false]
 characters 'after4'[(7,17,181) (7,23,187) false]
 endElement (localpart="div",rawname="div") [(7,23,187) (7,29,193) false]
 characters '
