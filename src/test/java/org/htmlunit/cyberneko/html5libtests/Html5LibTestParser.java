@@ -229,7 +229,7 @@ public final class Html5LibTestParser {
                             // that contains a newline spans multiple raw lines in the file.
                             // Re-assemble using LF (\n) to match what the SAX parser emits.
                             currentTest.appendLastTreeLine("\n" + line);
-                            if (line.endsWith("\"")) {
+                            if (line.endsWith("\"") || line.endsWith(" -->")) {
                                 inTextNode = false;
                             }
                         }
@@ -239,7 +239,9 @@ public final class Html5LibTestParser {
                             // does not end with '"', meaning the value continues on the
                             // next raw line(s).
                             final String nodeContent = line.substring(2).stripLeading();
-                            if (nodeContent.startsWith("\"") && !nodeContent.endsWith("\"")) {
+                            if (nodeContent.startsWith("\"")
+                                        && (nodeContent.length() == 1 || !nodeContent.endsWith("\""))
+                                    || nodeContent.startsWith("<!-- ") && !nodeContent.endsWith(" -->")) {
                                 inTextNode = true;
                             }
                         }
