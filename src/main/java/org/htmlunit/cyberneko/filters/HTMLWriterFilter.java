@@ -21,6 +21,7 @@ import java.io.PrintWriter;
 import java.io.UnsupportedEncodingException;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayDeque;
 import java.util.Locale;
 
 import org.htmlunit.cyberneko.HTMLElements;
@@ -76,6 +77,9 @@ public class HTMLWriterFilter extends DefaultFilter {
     /** Normalize character content. */
     private boolean normalize_;
 
+    /** For every open element: true if the elements inside of it are svg or MathML elements. */
+    private final ArrayDeque<Boolean> foreignContent_ = new ArrayDeque<>();
+
     private final HTMLElements htmlElements_;
 
     /** Constructs a writer filter that prints to standard out. */
@@ -127,6 +131,7 @@ public class HTMLWriterFilter extends DefaultFilter {
         seenRootElement_ = false;
         elementDepth_ = 0;
         normalize_ = true;
+        foreignContent_.clear();
         super.startDocument(locator, encoding, nscontext, augs);
     }
 
@@ -153,8 +158,18 @@ public class HTMLWriterFilter extends DefaultFilter {
         seenRootElement_ = true;
         elementDepth_++;
 
-        final int elementCode = htmlElements_.getElement(element.getRawname()).code;
-        normalize_ = HTMLElements.PLAINTEXT != elementCode
+        final String name = element.getRawname();
+        final int elementCode = htmlElements_.getElement(name).code;
+        // inside svg and math there is no raw text, the parser decodes the entities of a script or style
+        final boolean foreign = Boolean.TRUE.equals(foreignContent_.peek());
+        foreignContent_.push(HTMLElements.SVG == elementCode
+                        || "math".equalsIgnoreCase(name)
+                        || (foreign
+                                && HTMLElements.TITLE != elementCode
+                                && !"foreignObject".equalsIgnoreCase(name)
+                                && !"desc".equalsIgnoreCase(name)));
+        normalize_ = foreign
+                        || HTMLElements.PLAINTEXT != elementCode
                         && HTMLElements.SCRIPT != elementCode
                         && HTMLElements.STYLE != elementCode
                         && HTMLElements.XMP != elementCode;
@@ -185,6 +200,7 @@ public class HTMLWriterFilter extends DefaultFilter {
     public void endElement(final QName element, final Augmentations augs)
         throws XNIException {
         elementDepth_--;
+        foreignContent_.poll();
         normalize_ = true;
         printEndElement(element);
         super.endElement(element, augs);

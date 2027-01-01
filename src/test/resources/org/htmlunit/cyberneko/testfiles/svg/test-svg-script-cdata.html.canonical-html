@@ -2,7 +2,7 @@
 <title>t</title>
 </head>
 <body>
-<svg><script>if (a<b && b>c) x();</script><g></g></svg><p>x</p>
+<svg><script>if &lpar;a&lt;b &amp;&amp; b&gt;c&rpar; x&lpar;&rpar;&semi;</script><g></g></svg><p>x</p>
 
 
 </body></html>

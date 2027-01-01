@@ -2,7 +2,7 @@
 <title>t</title>
 </head>
 <body>
-<svg><style>a>b{}</style><g></g></svg><p>x</p>
+<svg><style>a&gt;b&lbrace;&rbrace;</style><g></g></svg><p>x</p>
 
 
 </body></html>
