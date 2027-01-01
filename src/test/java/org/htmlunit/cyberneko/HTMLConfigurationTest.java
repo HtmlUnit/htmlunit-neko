@@ -45,6 +45,72 @@ import org.junit.jupiter.api.Test;
  */
 public class HTMLConfigurationTest {
 
+    /** A filter with a feature and a property default. */
+    private static final class FilterWithDefaults extends DefaultFilter {
+        static final String REPORT_ERRORS = "http://cyberneko.org/html/features/report-errors";
+        static final String NAMES_ELEMS = "http://cyberneko.org/html/properties/names/elems";
+
+        @Override
+        public String[] getRecognizedFeatures() {
+            return new String[] {REPORT_ERRORS};
+        }
+
+        @Override
+        public Boolean getFeatureDefault(final String featureId) {
+            return REPORT_ERRORS.equals(featureId) ? Boolean.FALSE : null;
+        }
+
+        @Override
+        public String[] getRecognizedProperties() {
+            return new String[] {NAMES_ELEMS};
+        }
+
+        @Override
+        public Object getPropertyDefault(final String propertyId) {
+            return NAMES_ELEMS.equals(propertyId) ? "upper" : null;
+        }
+    }
+
+    /**
+     * Setting the filters replaces the components of the previous filters.
+     */
+    @Test
+    public void filtersReplacePreviousFilters() {
+        final HTMLConfiguration config = new HTMLConfiguration();
+        final int initial = config.getHtmlComponents().size();
+
+        final XMLDocumentFilter[] filters = {new FilterWithDefaults()};
+        config.setProperty(HTMLConfiguration.FILTERS, filters);
+        config.setProperty(HTMLConfiguration.FILTERS, filters);
+        config.setProperty(HTMLConfiguration.FILTERS, filters);
+        assertEquals(initial + 1, config.getHtmlComponents().size());
+
+        config.setProperty(HTMLConfiguration.FILTERS, new XMLDocumentFilter[] {new FilterWithDefaults(),
+            new FilterWithDefaults()});
+        assertEquals(initial + 2, config.getHtmlComponents().size());
+
+        config.setProperty(HTMLConfiguration.FILTERS, new XMLDocumentFilter[0]);
+        assertEquals(initial, config.getHtmlComponents().size());
+
+        config.setProperty(HTMLConfiguration.FILTERS, null);
+        assertEquals(initial, config.getHtmlComponents().size());
+    }
+
+    /**
+     * The defaults of a filter do not overwrite values set before.
+     */
+    @Test
+    public void filterDefaultsDoNotOverwriteSettings() {
+        final HTMLConfiguration config = new HTMLConfiguration();
+        config.setFeature(FilterWithDefaults.REPORT_ERRORS, true);
+        config.setProperty(FilterWithDefaults.NAMES_ELEMS, "lower");
+
+        config.setProperty(HTMLConfiguration.FILTERS, new XMLDocumentFilter[] {new FilterWithDefaults()});
+
+        assertTrue(config.getFeature(FilterWithDefaults.REPORT_ERRORS));
+        assertEquals("lower", config.getProperty(FilterWithDefaults.NAMES_ELEMS));
+    }
+
     /**
      * A RuntimeException thrown by a handler has to close the streams like an XNIException.
      * @throws Exception on error

@@ -709,6 +709,8 @@ New: `SystemIdResolver.toURL(String)` and `PlaybackInputStream.close()`.
 - System ids are opened with `java.net.URI` instead of the deprecated `URL` constructor; characters not allowed in a URI are
   percent-encoded.
 - `NamedNodeMap.item()` returns `null` for a negative index (DOM spec).
+- Setting the **`filters` property** replaces the filters set before; until now every call added them once more. The defaults of a
+  filter no longer overwrite features and properties that are already set.
 
 The following changes bring the result closer to the HTML spec and the browsers:
 

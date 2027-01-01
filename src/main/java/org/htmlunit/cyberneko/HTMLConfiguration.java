@@ -124,6 +124,9 @@ public class HTMLConfiguration implements XMLParserConfiguration {
     /** Components. */
     private final List<HTMLComponent> htmlComponents_ = new ArrayList<>(2);
 
+    /** The components added for the current {@link #FILTERS} property. */
+    private final List<HTMLComponent> filterComponents_ = new ArrayList<>(2);
+
     /** Document scanner. */
     final HTMLScanner documentScanner_ = createDocumentScanner();
 
@@ -313,11 +316,16 @@ public class HTMLConfiguration implements XMLParserConfiguration {
         fProperties_.put(propertyId, value);
 
         if (propertyId.equals(FILTERS)) {
+            // the new filters replace the components of the previous ones
+            htmlComponents_.removeAll(filterComponents_);
+            filterComponents_.clear();
             final XMLDocumentFilter[] filters = (XMLDocumentFilter[]) getProperty(FILTERS);
             if (filters != null) {
                 for (final XMLDocumentFilter filter : filters) {
-                    if (filter instanceof HTMLComponent component) {
+                    if (filter instanceof HTMLComponent component
+                            && !htmlComponents_.contains(component)) {
                         addComponent(component);
+                        filterComponents_.add(component);
                     }
                 }
             }
@@ -475,8 +483,9 @@ public class HTMLConfiguration implements XMLParserConfiguration {
     }
 
     /**
-     * Adds a component: registers its recognized features and properties with their
-     * defaults.
+     * Adds a component: registers its recognized features and properties. A feature or
+     * property that already has a value keeps it and the component gets that value;
+     * otherwise the component's default is set.
      *
      * @param component the component
      */
@@ -490,9 +499,15 @@ public class HTMLConfiguration implements XMLParserConfiguration {
         addRecognizedFeatures(features);
         if (features != null) {
             for (final String feature : features) {
-                final Boolean state = component.getFeatureDefault(feature);
-                if (state != null) {
-                    setFeature(feature, state.booleanValue());
+                final Boolean current = fFeatures_.get(feature);
+                if (current != null) {
+                    component.setFeature(feature, current.booleanValue());
+                }
+                else {
+                    final Boolean state = component.getFeatureDefault(feature);
+                    if (state != null) {
+                        setFeature(feature, state.booleanValue());
+                    }
                 }
             }
         }
@@ -502,9 +517,15 @@ public class HTMLConfiguration implements XMLParserConfiguration {
         addRecognizedProperties(properties);
         if (properties != null) {
             for (final String property : properties) {
-                final Object value = component.getPropertyDefault(property);
-                if (value != null) {
-                    setProperty(property, value);
+                final Object current = fProperties_.get(property);
+                if (current != null) {
+                    component.setProperty(property, current);
+                }
+                else {
+                    final Object value = component.getPropertyDefault(property);
+                    if (value != null) {
+                        setProperty(property, value);
+                    }
                 }
             }
         }
