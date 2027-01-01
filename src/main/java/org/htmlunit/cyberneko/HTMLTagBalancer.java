@@ -1202,9 +1202,7 @@ public class HTMLTagBalancer
                     callEndElement(createQName(fNamesElems == NAMES_UPPERCASE ? "FORM" : "form"),
                                         synthesizedAugs());
                 }
-                if (!inTemplate) {
-                    fOpenedForm = false;
-                }
+                // the form stays the current one until </form> (HTML spec, form element pointer)
                 return;
             }
         }
