@@ -1,0 +1,13 @@
+startDocument [(1,1,0) (1,1,0) false]
+startElement (localpart="html",rawname="html",uri="http://www.w3.org/1999/xhtml") [(-1,-1,-1) (-1,-1,-1) true]
+startElement (localpart="head",rawname="head",uri="http://www.w3.org/1999/xhtml") [(-1,-1,-1) (-1,-1,-1) true]
+endElement (localpart="head",rawname="head",uri="http://www.w3.org/1999/xhtml") [(-1,-1,-1) (-1,-1,-1) true]
+startElement (localpart="frameset",rawname="frameset") [(1,1,0) (1,11,10) false]
+emptyElement (localpart="frame",rawname="frame") [(1,11,10) (1,18,17) false]
+endElement (localpart="frameset",rawname="frameset") [(1,18,17) (1,29,28) false]
+comment '1'[(1,29,28) (1,37,36) false]
+characters '
+'[(1,52,51) (2,1,52) false]
+endElement (localpart="html",rawname="html",uri="http://www.w3.org/1999/xhtml") [(-1,-1,-1) (-1,-1,-1) true]
+comment '2'[(1,44,43) (1,52,51) false]
+endDocument [(2,1,52) (2,1,52) false]

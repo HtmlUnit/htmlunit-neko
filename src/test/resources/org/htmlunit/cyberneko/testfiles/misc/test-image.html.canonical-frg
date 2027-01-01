@@ -1,0 +1,31 @@
+"\n
+(html
+"\n
+(head
+"\n
+(title
+"t
+)title
+"\n\n
+)head
+(body
+"\n
+(p
+"a
+(img
+Asrc x
+)img
+"b
+(img
+Asrc y
+)img
+"c
+)p
+(svg
+(image
+Ahref z
+)image
+)svg
+"\n\n\n
+)body
+)html

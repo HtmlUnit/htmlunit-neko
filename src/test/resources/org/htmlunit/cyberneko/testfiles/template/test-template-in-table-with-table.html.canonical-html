@@ -1,0 +1,8 @@
+<html><head>
+<title>t</title>
+</head>
+<body>
+<table><tbody><tr><td>1</td></tr><template><table><tbody><tr><td>2</td></tr></tbody></table></template><tr><td>3</td></tr></tbody></table>
+
+
+</body></html>

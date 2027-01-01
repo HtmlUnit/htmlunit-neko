@@ -1,0 +1,29 @@
+startDocument [(1,1,0) (1,1,0) false]
+doctypeDecl [(1,1,0) (1,16,15) false]
+startElement (localpart="html",rawname="html") [(2,1,16) (2,7,22) false]
+startElement (localpart="head",rawname="head") [(3,1,23) (3,7,29) false]
+characters '
+'[(3,7,29) (4,1,30) false]
+startElement (localpart="title",rawname="title") [(4,1,30) (4,8,37) false]
+characters 't'[(4,8,37) (4,9,38) false]
+endElement (localpart="title",rawname="title") [(4,9,38) (4,17,46) false]
+characters '
+'[(4,17,46) (5,1,47) false]
+endElement (localpart="head",rawname="head") [(5,1,47) (5,8,54) false]
+characters '
+'[(5,8,54) (6,1,55) false]
+startElement (localpart="body",rawname="body") [(6,1,55) (6,7,61) false]
+characters '
+a'[(6,7,61) (7,2,63) false]
+startElement (localpart="p",rawname="p") [(7,17,78) (7,20,81) false]
+characters 'b'[(7,20,81) (7,21,82) false]
+comment '2'[(7,21,82) (7,29,90) false]
+endElement (localpart="p",rawname="p") [(7,29,90) (7,33,94) false]
+characters '
+'[(7,63,124) (8,1,125) false]
+endElement (localpart="body",rawname="body") [(7,2,63) (7,9,70) false]
+comment '1'[(7,9,70) (7,17,78) false]
+comment '3'[(7,40,101) (7,48,109) false]
+endElement (localpart="html",rawname="html") [(7,48,109) (7,55,116) false]
+comment '4'[(7,55,116) (7,63,124) false]
+endDocument [(8,1,125) (8,1,125) false]

@@ -1,0 +1,48 @@
+startDocument [(1,1,0) (1,1,0) false]
+doctypeDecl [(1,1,0) (1,16,15) false]
+startElement (localpart="html",rawname="html") [(2,1,16) (2,7,22) false]
+startElement (localpart="head",rawname="head") [(3,1,23) (3,7,29) false]
+characters '
+'[(3,7,29) (4,1,30) false]
+startElement (localpart="title",rawname="title") [(4,1,30) (4,8,37) false]
+characters 't'[(4,8,37) (4,9,38) false]
+endElement (localpart="title",rawname="title") [(4,9,38) (4,17,46) false]
+characters '
+'[(4,17,46) (5,1,47) false]
+endElement (localpart="head",rawname="head") [(5,1,47) (5,8,54) false]
+characters '
+'[(5,8,54) (6,1,55) false]
+startElement (localpart="body",rawname="body") [(6,1,55) (6,7,61) false]
+characters '
+'[(6,7,61) (7,1,62) false]
+startElement (localpart="table",rawname="table") [(7,1,62) (7,8,69) false]
+characters '
+'[(7,8,69) (8,1,70) false]
+startElement (localpart="tbody",rawname="tbody",uri="http://www.w3.org/1999/xhtml") [(-1,-1,-1) (-1,-1,-1) true]
+startElement (localpart="tr",rawname="tr") [(8,1,70) (8,5,74) false]
+startElement (localpart="td",rawname="td") [(8,5,74) (8,9,78) false]
+startElement (localpart="blockquote",rawname="blockquote") [(8,9,78) (8,21,90) false]
+characters 'a'[(8,21,90) (8,22,91) false]
+endElement (localpart="blockquote",rawname="blockquote") [(-1,-1,-1) (-1,-1,-1) true]
+endElement (localpart="td",rawname="td") [(-1,-1,-1) (-1,-1,-1) true]
+startElement (localpart="td",rawname="td") [(8,22,91) (8,26,95) false]
+characters 'b
+'[(8,26,95) (9,1,97) false]
+endElement (localpart="td",rawname="td") [(-1,-1,-1) (-1,-1,-1) true]
+endElement (localpart="tr",rawname="tr") [(-1,-1,-1) (-1,-1,-1) true]
+startElement (localpart="tr",rawname="tr") [(9,1,97) (9,5,101) false]
+startElement (localpart="td",rawname="td") [(9,5,101) (9,9,105) false]
+characters 'c'[(9,9,105) (9,10,106) false]
+endElement (localpart="td",rawname="td") [(-1,-1,-1) (-1,-1,-1) true]
+endElement (localpart="tr",rawname="tr") [(-1,-1,-1) (-1,-1,-1) true]
+endElement (localpart="tbody",rawname="tbody",uri="http://www.w3.org/1999/xhtml") [(-1,-1,-1) (-1,-1,-1) true]
+endElement (localpart="table",rawname="table") [(9,10,106) (9,18,114) false]
+characters '
+'[(9,18,114) (10,1,115) false]
+characters '
+'[(10,8,122) (11,1,123) false]
+characters '
+'[(11,8,130) (12,1,131) false]
+endElement (localpart="body",rawname="body") [(10,1,115) (10,8,122) false]
+endElement (localpart="html",rawname="html") [(11,1,123) (11,8,130) false]
+endDocument [(12,1,131) (12,1,131) false]

@@ -1,0 +1,8 @@
+<html><head>
+<title>t</title>
+</head>
+<body>
+<select><optgroup label="x"><option>a</option></optgroup><hr /><option>b</option></select>
+
+
+</body></html>

@@ -1,0 +1,8 @@
+<html><head>
+<title>t</title>
+</head>
+<body>
+<p>a<img src="x" />b<img src="y" />c</p><svg><image href="z"></image></svg>
+
+
+</body></html>

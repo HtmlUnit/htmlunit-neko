@@ -1,0 +1,20 @@
+!html
+(html
+(head
+"\n
+(title
+"t
+)title
+"\n
+)head
+"\n
+(body
+"\na
+#foo bar
+"b
+# x
+"c
+#-
+"d\n\n\n
+)body
+)html

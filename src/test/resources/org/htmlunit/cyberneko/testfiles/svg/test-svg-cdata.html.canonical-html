@@ -1,0 +1,8 @@
+<html><head>
+<title>t</title>
+</head>
+<body>
+<svg><text>a&lt;b&gt;c&rbrack;</text></svg><p>x</p>
+
+
+</body></html>

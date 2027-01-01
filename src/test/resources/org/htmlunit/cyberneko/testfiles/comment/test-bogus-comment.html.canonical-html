@@ -1,0 +1,8 @@
+<html><head>
+<title>t</title>
+</head>
+<body>
+a<!--foo bar-->b<!-- x-->c<!----->d
+
+
+</body></html>

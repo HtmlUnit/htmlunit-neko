@@ -1,0 +1,25 @@
+"\n
+(html
+"\n
+(head
+"\n
+(title
+"t
+)title
+"\n\n
+)head
+(body
+"\n
+(svg
+(script
+"if (a<b && b>c) x();
+)script
+(g
+)g
+)svg
+(p
+"x
+)p
+"\n\n\n
+)body
+)html
