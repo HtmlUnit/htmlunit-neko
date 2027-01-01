@@ -110,6 +110,23 @@ public class FragmentContextStackTest {
                 FEATURES);
     }
 
+    /** An input is ignored if the select is the context, the open option is not closed. */
+    @Test
+    public void fragmentInputInSelect() throws Exception {
+        GeneralTest.doTest("<input><option>1<input>2<option>3", new String[] {"html", "body", "select"},
+                "(option" + NL + "\"12" + NL + ")option" + NL + "(option" + NL + "\"3" + NL + ")option",
+                FEATURES);
+    }
+
+    /** An input closes a select inside of the fragment. */
+    @Test
+    public void fragmentInputClosesSelect() throws Exception {
+        GeneralTest.doTest("<select><option>1<input>2", new String[] {"html", "body"},
+                "(select" + NL + "(option" + NL + "\"1" + NL + ")option" + NL + ")select" + NL
+                        + "(input" + NL + ")input" + NL + "\"2",
+                FEATURES);
+    }
+
     @Test
     public void fragmentTitle() throws Exception {
         GeneralTest.doTest("</> HtmlUnit", new String[] {"html", "head", "title"},

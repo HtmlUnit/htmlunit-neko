@@ -480,6 +480,9 @@ public class HTMLTagBalancer
     // false if the scanner sends the content of noscript as text
     private boolean fParseNoscriptContent_;
 
+    // true if the context of the fragment is a select
+    private boolean fSelectContext_;
+
     // true if svg and MathML elements are reported with their namespace
     private boolean fForeignNamespaces_;
 
@@ -621,6 +624,8 @@ public class HTMLTagBalancer
         endElementsBuffer_.clear();
         headEndEntry_ = null;
         afterHeadContent_.clear();
+        fSelectContext_ = fragmentContextStack_ != null && fragmentContextStack_.length > 0
+                && "select".equalsIgnoreCase(fragmentContextStack_[fragmentContextStack_.length - 1].getLocalpart());
         fForeignNamespaces_ = fNamespaces && xmlParserConfiguration.getFeature(FOREIGN_NAMESPACES);
         fQuirksMode_ = !fDocumentFragment || xmlParserConfiguration.getFeature(FRAGMENT_QUIRKS_MODE);
         fAfterEndTag_ = -1;
@@ -1117,6 +1122,11 @@ public class HTMLTagBalancer
             while (fElementStack.length > fragmentContextStackSize_ && isInForeignContent()) {
                 popAndEnd();
             }
+        }
+        if (fSelectContext_ && elementCode == HTMLElements.INPUT) {
+            // ignored, it does not close the select around the fragment (HTML spec)
+            notifyDiscardedStartElement(elem, attrs, augs);
+            return;
         }
         if (fForeignNamespaces_) {
             setNamespace(element, elem);
