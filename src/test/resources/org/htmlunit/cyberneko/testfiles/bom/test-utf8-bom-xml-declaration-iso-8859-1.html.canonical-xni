@@ -4,7 +4,6 @@ startElement (localpart="html",rawname="html",uri="http://www.w3.org/1999/xhtml"
 startElement (localpart="head",rawname="head",uri="http://www.w3.org/1999/xhtml") [(-1,-1,-1) (-1,-1,-1) true]
 endElement (localpart="head",rawname="head",uri="http://www.w3.org/1999/xhtml") [(-1,-1,-1) (-1,-1,-1) true]
 startElement (localpart="body",rawname="body",uri="http://www.w3.org/1999/xhtml") [(-1,-1,-1) (-1,-1,-1) true]
-characters '﻿'[(1,1,0) (1,2,1) false]
 startElement (localpart="p",rawname="p") [(1,45,44) (1,48,47) false]
 characters 'ä€'[(1,48,47) (1,50,49) false]
 endElement (localpart="p",rawname="p") [(1,50,49) (1,54,53) false]

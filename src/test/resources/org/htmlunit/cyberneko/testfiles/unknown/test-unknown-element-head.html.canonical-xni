@@ -10,6 +10,8 @@ endElement (localpart="title",rawname="title") [(1,33,32) (1,41,40) false]
 startElement (localpart="unknown2",rawname="unknown2") [(1,41,40) (1,51,50) false]
 startElement (localpart="unknown3",rawname="unknown3") [(1,51,50) (1,62,61) false]
 endElement (localpart="unknown3",rawname="unknown3") [(1,51,50) (1,62,61) false]
+characters '
+'[(1,69,68) (2,1,69) false]
 endElement (localpart="unknown2",rawname="unknown2") [(-1,-1,-1) (-1,-1,-1) true]
 endElement (localpart="unknown1",rawname="unknown1") [(-1,-1,-1) (-1,-1,-1) true]
 endElement (localpart="body",rawname="body",uri="http://www.w3.org/1999/xhtml") [(-1,-1,-1) (-1,-1,-1) true]

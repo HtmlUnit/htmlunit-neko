@@ -8,6 +8,8 @@ startElement (localpart="body",rawname="body",uri="http://www.w3.org/1999/xhtml"
 startElement (localpart="span",rawname="span") [(2,1,13) (2,55,67) false]
 endElement (localpart="span",rawname="span") [(2,55,67) (2,62,74) false]
 characters '
+'[(2,69,81) (3,1,82) false]
+characters '
 '[(3,7,88) (4,1,89) false]
 endElement (localpart="body",rawname="body",uri="http://www.w3.org/1999/xhtml") [(-1,-1,-1) (-1,-1,-1) true]
 endElement (localpart="html",rawname="html") [(-1,-1,-1) (-1,-1,-1) true]

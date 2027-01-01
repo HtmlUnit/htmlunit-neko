@@ -46,11 +46,26 @@ class LostText {
 
     /**
      * Adds some text that need to be re-feed later. The information gets copied.
+     * A leading byte order mark and leading whitespace are ignored.
      */
     public void add(final XMLString text, final Augmentations augs) {
-        if (!entries_.isEmpty() || !HTMLScanner.isHtmlWhitespace(text)) {
-            entries_.add(new Entry(text, augs));
+        if (entries_.isEmpty()) {
+            // the whitespace in front of the text is ignored (HTML spec, "before html" insertion mode)
+            // and a byte order mark too, a Reader without support for it sends it as text
+            final int length = text.length();
+            int leading = length > 0 && text.charAt(0) == '\uFEFF' ? 1 : 0;
+            while (leading < length && HTMLScanner.isHtmlWhitespace(text.charAt(leading))) {
+                leading++;
+            }
+            if (leading == length) {
+                return;
+            }
+            if (leading > 0) {
+                entries_.add(new Entry(new XMLString(text.toString().substring(leading)), augs));
+                return;
+            }
         }
+        entries_.add(new Entry(text, augs));
     }
 
     /**

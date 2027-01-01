@@ -3,7 +3,7 @@ startElement (localpart="html",rawname="html",uri="http://www.w3.org/1999/xhtml"
 startElement (localpart="head",rawname="head",uri="http://www.w3.org/1999/xhtml") [(-1,-1,-1) (-1,-1,-1) true]
 endElement (localpart="head",rawname="head",uri="http://www.w3.org/1999/xhtml") [(-1,-1,-1) (-1,-1,-1) true]
 startElement (localpart="body",rawname="body",uri="http://www.w3.org/1999/xhtml") [(-1,-1,-1) (-1,-1,-1) true]
-characters '﻿Actual Character: 𠀀, Decimal Entity: '[(1,1,0) (1,40,39) false]
+characters 'Actual Character: 𠀀, Decimal Entity: '[(1,1,0) (1,40,39) false]
 characters '𠀀'[(1,40,39) (1,49,48) false]
 characters ', Hex Entity: '[(1,49,48) (1,63,62) false]
 characters '𠀀'[(1,63,62) (1,72,71) false]

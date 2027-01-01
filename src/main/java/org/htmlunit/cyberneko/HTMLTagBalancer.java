@@ -805,6 +805,7 @@ public class HTMLTagBalancer
             forcedEndElement_ = true;
             endElement(entry0.name_, entry0.augs_);
             sendAfterHeadContent(entry0);
+            forcedEndElement_ = true;
             endElement(entry1.name_, entry1.augs_);
             sendAfterHeadContent(entry1);
             endElementsBuffer_.clear();
@@ -955,6 +956,16 @@ public class HTMLTagBalancer
         // get element information
         final HTMLElements.Element element = getElement(elem);
         final short elementCode = element.code;
+
+        // text before the first tag starts the body; only the tags of the document structure
+        // are still accepted after it (their attributes are used)
+        if (!lostText_.isEmpty()
+                && elementCode != HTMLElements.HTML
+                && elementCode != HTMLElements.HEAD
+                && elementCode != HTMLElements.BODY
+                && elementCode != HTMLElements.FRAMESET) {
+            consumeEarlyTextIfNeeded();
+        }
 
         // HTML5: a new <a> or <nobr> closes an open one of the same type, even across
         // intervening elements (see closeAndReopenThroughElement). Other formatting
@@ -1400,7 +1411,10 @@ public class HTMLTagBalancer
             // therefore we like to call it at late as possible - this leads to a bit
             // strange code but it is worth the price
             int whitespace = -1;
-            if (fElementStack.length < 2 || endElementsBuffer_.size() == 1) {
+            // a late </head> (the body is already open) is buffered too, but the whitespace after it
+            // belongs to the body
+            if (fElementStack.length < 2
+                    || (endElementsBuffer_.size() == 1 && !(fSeenBodyElement && headEndEntry_ != null))) {
                 whitespace = HTMLScanner.isHtmlWhitespace(text) ? 1 : 0;
                 if (whitespace == 1) {
                     // ignore spaces directly within <html>
@@ -1549,6 +1563,12 @@ public class HTMLTagBalancer
         // get element information
         final HTMLElements.Element elem = getElement(element);
         final short elementCode = elem.code;
+
+        // text before the first tag starts the body; not for the buffered end tags and the </head>
+        // that are sent when this body gets created
+        if (!isForcedEndElement && elementCode != HTMLElements.HEAD) {
+            consumeEarlyTextIfNeeded();
+        }
 
         if (reopenFormattingElements(elem)) {
             return;

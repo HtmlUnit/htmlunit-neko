@@ -8,7 +8,6 @@ characters '<!--/** that's a comment containing a single quote */var head="displ
 endElement (localpart="script",rawname="script") [(2,88,101) (2,97,110) false]
 endElement (localpart="HEAD",rawname="HEAD") [(2,97,110) (2,104,117) false]
 startElement (localpart="BODY",rawname="BODY") [(2,104,117) (2,110,123) false]
-characters '﻿'[(1,1,0) (1,2,1) false]
 characters '
 '[(2,124,137) (3,1,138) false]
 endElement (localpart="BODY",rawname="BODY") [(2,110,123) (2,117,130) false]
