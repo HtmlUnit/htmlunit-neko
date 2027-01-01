@@ -414,6 +414,9 @@ public class HTMLTagBalancer
      */
     private boolean fIgnoreNextLinefeed_;
 
+    // true if the last start tag created an element inside svg or math
+    private boolean fForeignElement_;
+
     private final List<ElementEntry> endElementsBuffer_ = new ArrayList<>(4);
 
     /** The buffered {@code </head>} (see {@link #endElement}), as long as it is in the buffer. */
@@ -503,6 +506,7 @@ public class HTMLTagBalancer
                 DEFAULT_MAX_ELEMENT_DEPTH);
 
         fIgnoreNextLinefeed_ = false;
+        fForeignElement_ = false;
         fSeenAnything = false;
         fSeenDoctype = false;
         fSeenRootElement = false;
@@ -670,7 +674,16 @@ public class HTMLTagBalancer
             for (int i = 0; i < fragmentContextStackSize_; i++) {
                 final QName name = fragmentContextStack_[i];
                 final Element elt = htmlConfiguration_.getHtmlElements().getElement(name.getLocalpart());
-                fElementStack.push(new Info(elt, name));
+                final Info info = new Info(elt, name);
+                if (isInForeignContent()) {
+                    // the attributes of the context are not known, so annotation-xml is no integration point
+                    info.foreign_ = true;
+                    info.integrationPoint_ = isIntegrationPoint(elt, null);
+                }
+                else {
+                    info.foreign_ = isForeignRoot(elt);
+                }
+                fElementStack.push(info);
             }
 
         }
@@ -967,6 +980,18 @@ public class HTMLTagBalancer
             consumeEarlyTextIfNeeded();
         }
 
+        fForeignElement_ = false;
+        if (isInForeignContent()) {
+            if (!isForeignBreakout(element, attrs)) {
+                startForeignElement(element, elem, attrs, augs);
+                return;
+            }
+            // this html element ends the svg or math element
+            while (fElementStack.length > fragmentContextStackSize_ && isInForeignContent()) {
+                popAndEnd();
+            }
+        }
+
         // HTML5: a new <a> or <nobr> closes an open one of the same type, even across
         // intervening elements (see closeAndReopenThroughElement). Other formatting
         // elements (<b>, <i>, <u>, ...) have no such rule and nest normally.
@@ -986,10 +1011,9 @@ public class HTMLTagBalancer
         }
 
         // ignore multiple html, head, body elements
-        final boolean inSvg = fElementStack.isOpen(HTMLElements.SVG);
         final boolean inTemplate = fElementStack.isOpen(HTMLElements.TEMPLATE);
 
-        if (fSeenRootElement && elementCode == HTMLElements.HTML && !inSvg) {
+        if (fSeenRootElement && elementCode == HTMLElements.HTML) {
             notifyDiscardedStartElement(elem, attrs, augs);
             return;
         }
@@ -1022,7 +1046,7 @@ public class HTMLTagBalancer
             }
             fSeenHeadElement = true;
         }
-        else if (!inSvg && elementCode == HTMLElements.FRAMESET) {
+        else if (elementCode == HTMLElements.FRAMESET) {
             if (fSeenBodyElement && fSeenCharacters) {
                 notifyDiscardedStartElement(elem, attrs, augs);
                 return;
@@ -1093,7 +1117,6 @@ public class HTMLTagBalancer
         }
         else if (fSeenHeadElement
                     && !fSeenFramesetElement
-                    && !inSvg
                     && elementCode == HTMLElements.FRAME) {
             notifyDiscardedStartElement(elem, attrs, augs);
             return;
@@ -1112,7 +1135,7 @@ public class HTMLTagBalancer
         }
 
         // check proper parent
-        if (element.parent != null && !inSvg) {
+        if (element.parent != null) {
             final HTMLElements.Element preferedParent = element.parent[0];
             if (fDocumentFragment
                     && !fSeenRealHtmlElement
@@ -1200,9 +1223,8 @@ public class HTMLTagBalancer
             for (int i = length - 1; i >= stop; i--) {
                 Info info = fElementStack.data[i];
 
-                // html elements do not close the title element
-                // see https://svgwg.org/svg2-draft/struct.html#DescriptionAndTitleElements
-                if (inSvg && info.element.code == HTMLElements.TITLE) {
+                // html inside a foreignObject and the like never closes the elements around it
+                if (info.foreign_) {
                     break;
                 }
 
@@ -1258,7 +1280,9 @@ public class HTMLTagBalancer
             final boolean keepAttrs = element.isFormatting()
                     || fElementStack.isOpen(HTMLElements.A)
                     || fElementStack.isOpen(HTMLElements.NOBR);
-            fElementStack.push(new Info(element, elem, keepAttrs ? attrs : null));
+            final Info info = new Info(element, elem, keepAttrs ? attrs : null);
+            info.foreign_ = isForeignRoot(element);
+            fElementStack.push(info);
 
             if (attrs == null) {
                 attrs = fEmptyXMLAttributes;
@@ -1277,6 +1301,82 @@ public class HTMLTagBalancer
         if (elementCode == HTMLElements.BODY) {
             lostText_.refeed(this);
         }
+    }
+
+    /**
+     * Starts an element inside svg or math; there are no void, formatting or raw text
+     * elements, no required parents and no implied end tags (HTML spec, "The rules for
+     * parsing tokens in foreign content").
+     */
+    private void startForeignElement(final HTMLElements.Element element, final QName elem,
+                    final XMLAttributes attrs, final Augmentations augs) {
+        final XMLAttributes attributes = attrs == null ? fEmptyXMLAttributes : attrs;
+        fForeignElement_ = true;
+
+        if (fElementStack.length >= fMaxElementDepth_) {
+            if (documentHandler_ != null) {
+                documentHandler_.emptyElement(elem, attributes, augs);
+            }
+            return;
+        }
+
+        // the attributes are needed if an open <a> or <nobr> around the svg gets re-opened
+        final boolean keepAttrs = fElementStack.isOpen(HTMLElements.A) || fElementStack.isOpen(HTMLElements.NOBR);
+        final Info info = new Info(element, elem, keepAttrs ? attributes : null);
+        info.foreign_ = true;
+        info.integrationPoint_ = isIntegrationPoint(element, attributes);
+        fElementStack.push(info);
+        if (documentHandler_ != null) {
+            callStartElement(elem, attributes, augs);
+        }
+    }
+
+    /**
+     * Checks whether a start tag creates a svg or MathML element now.
+     *
+     * @return true if the current element is a svg or MathML element, but no integration
+     *         point (e.g. {@code foreignObject}); the content of these is html again
+     */
+    private boolean isInForeignContent() {
+        if (fElementStack.length == 0) {
+            return false;
+        }
+        final Info info = fElementStack.peek();
+        return info.foreign_ && !info.integrationPoint_;
+    }
+
+    /** Checks for the elements that start svg or math; there is no element code for math. */
+    private static boolean isForeignRoot(final HTMLElements.Element element) {
+        return element.code == HTMLElements.SVG
+                || (element.code == HTMLElements.UNKNOWN && "MATH".equals(element.name));
+    }
+
+    /** Checks for the svg and MathML elements with html content. */
+    private static boolean isIntegrationPoint(final HTMLElements.Element element, final XMLAttributes attrs) {
+        switch (element.name) {
+            case "FOREIGNOBJECT", "DESC", "TITLE", "MI", "MO", "MN", "MS", "MTEXT":
+                return true;
+            case "ANNOTATION-XML":
+                final String encoding = attrs == null ? null : attrs.getValue("encoding");
+                return "text/html".equalsIgnoreCase(encoding) || "application/xhtml+xml".equalsIgnoreCase(encoding);
+            default:
+                return false;
+        }
+    }
+
+    /**
+     * Checks for the html elements that are not possible inside svg or math and end it; these
+     * are the elements with svg in the list of the elements to close, head, and font if it has
+     * one of the html attributes.
+     */
+    private static boolean isForeignBreakout(final HTMLElements.Element element, final XMLAttributes attrs) {
+        if (element.code == HTMLElements.FONT) {
+            return attrs != null
+                    && (attrs.getValue("color") != null
+                            || attrs.getValue("face") != null
+                            || attrs.getValue("size") != null);
+        }
+        return element.code == HTMLElements.HEAD || element.closes(HTMLElements.SVG);
     }
 
     /**
@@ -1311,14 +1411,26 @@ public class HTMLTagBalancer
     @Override
     public void emptyElement(final QName element, final XMLAttributes attrs,
                     final Augmentations augs) throws XNIException {
+        final int length = fElementStack.length;
         startElement(element, attrs, augs);
+        if (fForeignElement_) {
+            // elements inside svg or math can always be self-closed; too deeply nested ones are already
+            if (fElementStack.length > length) {
+                fElementStack.pop();
+                if (documentHandler_ != null) {
+                    callEndElement(element, augs);
+                }
+            }
+            return;
+        }
         // browser ignore the closing indication for non empty tags like <form .../> but not for unknown element
         final HTMLElements.Element elem = getElement(element);
         if (elem.isEmpty()
                 || (fAllowSelfclosingTags && elem.code != HTMLElements.IFRAME && elem.code != HTMLElements.SCRIPT)
                 || (elem.code == HTMLElements.IFRAME && fAllowSelfclosingIframe)
                 || (elem.code == HTMLElements.SCRIPT && fAllowSelfclosingScript)
-                || elem.code == HTMLElements.UNKNOWN) {
+                || elem.code == HTMLElements.UNKNOWN
+                || elem.code == HTMLElements.SVG) {
             endElement(element, augs);
         }
     }
@@ -1541,12 +1653,23 @@ public class HTMLTagBalancer
     }
 
     /**
-     * Returns true if a svg element is open (e.g. a {@code <title>} inside is not raw text).
+     * Returns true if the last start tag created an element inside svg or math. The content of
+     * these is never raw text, also not for {@code title}, {@code style} or {@code script}.
      *
-     * @return true if a svg element is open (e.g. a {@code <title>} inside is not raw text)
+     * @return true if the last start tag created an element inside svg or math
      */
-    boolean isSvgOpen() {
-        return fElementStack.isOpen(HTMLElements.SVG);
+    boolean isForeignElement() {
+        return fForeignElement_;
+    }
+
+    /**
+     * Returns true if the current element is a svg or MathML element (including the ones with html
+     * content), the only place where html has CDATA sections.
+     *
+     * @return true if the current element is a svg or MathML element
+     */
+    boolean isCDATAAllowed() {
+        return fElementStack.length > 0 && fElementStack.peek().foreign_;
     }
 
     /** End element. */
@@ -2099,14 +2222,30 @@ public class HTMLTagBalancer
             lowest = Math.max(lowest, fElementStack.length - fMaxContextSearchDepth_);
         }
 
+        final boolean bodyOrHtml = elementCode == HTMLElements.BODY || elementCode == HTMLElements.HTML;
+        // true as long as only svg or MathML elements were visited
+        boolean foreign = true;
+        boolean integrationPoint = false;
+
         int depth = -1;
         for (int i = fElementStack.length - 1; i >= lowest; i--) {
             final Info info = fElementStack.data[i];
+            if (foreign && !info.foreign_) {
+                foreign = false;
+            }
+            // the end tag of an html element does not close a foreignObject and the like
+            if (!foreign && !bodyOrHtml && (integrationPoint || info.integrationPoint_)) {
+                return -1;
+            }
             if (info.element.code == elementCode
                     && (elementCode != HTMLElements.UNKNOWN
                             || element.name.equals(info.element.name))) {
                 depth = fElementStack.length - i;
                 break;
+            }
+            if (info.foreign_) {
+                integrationPoint |= info.integrationPoint_;
+                continue;
             }
             if (!container && info.element.isBlock()) {
                 break;
@@ -2268,6 +2407,12 @@ public class HTMLTagBalancer
 
         /** The element attributes. */
         public XMLAttributes attributes;
+
+        /** True for svg and math and the elements inside of them. */
+        boolean foreign_;
+
+        /** True for svg and MathML elements with html content (e.g. foreignObject). */
+        boolean integrationPoint_;
 
         /**
          * Creates an element information object.

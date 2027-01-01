@@ -15,11 +15,12 @@ startElement (localpart="body",rawname="body") [(4,1,38) (4,7,44) false]
 characters '
 '[(4,7,44) (5,1,45) false]
 startElement (localpart="svg",rawname="svg") [(5,1,45) (5,17,61) false]
-emptyElement (localpart="frame",rawname="frame") [(5,17,61) (5,24,68) false]
+startElement (localpart="frame",rawname="frame") [(5,17,61) (5,24,68) false]
 characters '
 '[(5,24,68) (6,1,69) false]
 characters '
 '[(7,8,84) (8,1,85) false]
+endElement (localpart="frame",rawname="frame") [(-1,-1,-1) (-1,-1,-1) true]
 endElement (localpart="svg",rawname="svg") [(-1,-1,-1) (-1,-1,-1) true]
 endElement (localpart="body",rawname="body") [(6,1,69) (6,8,76) false]
 endElement (localpart="html",rawname="html") [(7,1,77) (7,8,84) false]

@@ -3109,7 +3109,11 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                             // the balancer closes the element, so the content must not be scanned as raw text
                             final boolean selfClosed = fSingleBoolean[0] && fAllowSelfclosingTags_;
 
-                            if ("script".equals(enameLC)) {
+                            if (ename != null && htmlConfiguration_.getTagBalancer().isForeignElement()) {
+                                // inside svg or math title, style, script... are ordinary elements
+                                setScannerState(STATE_CONTENT);
+                            }
+                            else if ("script".equals(enameLC)) {
                                 if (!fAllowSelfclosingScript_) {
                                     setScanner(fScriptScanner);
                                     setScannerState(STATE_CONTENT);
@@ -3127,11 +3131,6 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                             }
                             else if (!selfClosed && "noembed".equals(enameLC)) {
                                 scanUntilEndTag("/noembed");
-                            }
-                            // title inside svg
-                            else if ("title".equals(enameLC)
-                                    && htmlConfiguration_.getTagBalancer().isSvgOpen()) {
-                                setScannerState(STATE_CONTENT);
                             }
                             else if (!selfClosed && "plaintext".equals(enameLC)) {
                                 setScanner(fPlainTextScanner);
@@ -3321,6 +3320,15 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                 fCurrentEntity.debugBufferIfNeeded("(scanCDATA: ");
             }
             fStringBuffer.clear();
+            if (!fCDATASections_ && htmlConfiguration_.getTagBalancer().isCDATAAllowed()) {
+                // a CDATA section inside svg or math is text
+                final int scanCData = scanCDataContent(fStringBuffer, false, true);
+                if (fStringBuffer.length() > 0 && fElementCount >= fElementDepth) {
+                    fDocumentHandler.characters(fStringBuffer, locationAugs(fCurrentEntity));
+                }
+                return scanCData;
+            }
+
             if (fCDATASections_) {
                 if (fElementCount >= fElementDepth) {
                     if (DEBUG_CALLBACKS) {
@@ -3493,9 +3501,14 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
          * @throws IOException in case of io problems
          */
         protected int scanCDataContent(final XMLString xmlString) throws IOException {
+            return scanCDataContent(xmlString, fCDATAEarlyClosing_, fCDATASections_);
+        }
+
+        private int scanCDataContent(final XMLString xmlString, final boolean earlyClosing,
+                                        final boolean section) throws IOException {
             int c;
             while (true) {
-                fCurrentEntity.readPlain(xmlString, ']', fCDATAEarlyClosing_ ? '>' : ']');
+                fCurrentEntity.readPlain(xmlString, ']', earlyClosing ? '>' : ']');
                 c = fCurrentEntity.read();
                 if (c == -1) {
                     if (fReportErrors_) {
@@ -3537,13 +3550,13 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                         continue;
                     }
                     // "]]>" ends the section; as a comment the "]]" is part of the text
-                    final int brackets = fCDATASections_ ? count - 2 : count;
+                    final int brackets = section ? count - 2 : count;
                     for (int i = 0; i < brackets; i++) {
                         xmlString.append(']');
                     }
                     break;
                 }
-                else if (fCDATAEarlyClosing_ && c == '>') {
+                else if (earlyClosing && c == '>') {
                     // don't add the ]] to the buffer
                     return SCAN_OK;
                 }

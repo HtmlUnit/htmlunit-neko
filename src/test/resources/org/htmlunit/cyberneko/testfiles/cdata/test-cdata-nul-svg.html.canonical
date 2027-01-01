@@ -3,7 +3,7 @@
 )head
 (body
 (svg
-#[CDATA[a�b]]
+"a�b
 )svg
 )body
 )html
