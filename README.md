@@ -28,6 +28,7 @@ The **Htmlunit-NekoHtml** Parser is used by [HtmlUnit](https://htmlunit.sourcefo
 - [Get it!](#get-it)
 - [HowTo use](#howto-use) (DOMParser, SAXParser)
 - [Features](#features)
+  - [Differences to the tree of a browser](#differences-to-the-tree-of-a-browser)
   - [Limits of the tag balancer](#limits-of-the-tag-balancer)
   - [Choosing the self-closing flags](#choosing-the-self-closing-flags)
   - [Security considerations](#security-considerations)
@@ -235,6 +236,31 @@ parser.setFeature(HTMLScanner.ALLOW_SELFCLOSING_SCRIPT, true);
 parser.setFeature(HTMLScanner.NORMALIZE_ATTRIBUTES, true);
 parser.setFeature(HTMLScanner.PLAIN_ATTRIBUTE_VALUES, true);
 ```
+
+#### Differences to the tree of a browser
+
+Neko follows the parsing rules of the HTML spec, but it is a **streaming parser**: every start tag, text and end tag is sent as an
+event as soon as it is known, and an event can't be taken back. A browser works on the finished tree instead. For some
+invalid documents the HTML spec requires to change nodes that are already part of the tree: to move them, to wrap them or to
+remove them. At this point Neko has already sent the events (and the application has already used them), so the result is different.
+
+This is also true for the `DOMParser` and the `DOMFragmentParser`, they build the tree from the same events.
+
+| Input | Browser | Neko |
+|-------|---------|------|
+| `<b>1<p>2</b>3</p>`<br/>wrongly nested formatting elements | `<b>1</b><p><b>2</b>3</p>`<br/>the `p` is moved out of the `b` | `<b>1<p>2</p></b>3<p></p>`<br/>the `p` ends together with the `b` |
+| `<a href="1">1<div>2<a href="2">3</a></div>`<br/>a link inside a link | the `div` is moved out of the first link | the `div` is closed and opened again, so there are two of them |
+| `<table><tr><td>1</td></tr><div>2</div></table>`<br/>content between the parts of a table | the `div` is moved in front of the `table` | the `div` stays inside the `table` |
+| `<p></p><frameset>...</frameset>`<br/>a frameset after the start of the body | the `body` is removed again | the `frameset` is ignored |
+| `<body>1<body class="x">2`<br/>a second `html` or `body` tag | the attributes are added to the first one | the tag is ignored |
+
+Well-formed documents are not affected, and a missing end tag alone is usually no problem either. One exception: browsers continue an
+unclosed formatting element in the next block (in `<p><b>1</p><p>2</p>` the `2` is bold too), Neko does not. An application that builds its own
+tree can correct some of these cases: HtmlUnit, for example, moves the misplaced content in front of the table, and adds the
+attributes of the second `body` tag with the help of a `HTMLTagBalancingListener`.
+
+If only the position of a node is not yet clear, Neko waits with the event. The comments after `</body>` are sent when the
+`body` is really closed, because more content may follow.
 
 #### Limits of the tag balancer
 
