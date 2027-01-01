@@ -25,6 +25,7 @@ import java.util.MissingResourceException;
 import java.util.ResourceBundle;
 
 import org.htmlunit.cyberneko.filters.NamespaceBinder;
+import org.htmlunit.cyberneko.xerces.parsers.Constants;
 import org.htmlunit.cyberneko.xerces.xni.XMLDocumentHandler;
 import org.htmlunit.cyberneko.xerces.xni.XNIException;
 import org.htmlunit.cyberneko.xerces.xni.parser.XMLConfigurationException;
@@ -91,6 +92,9 @@ public class HTMLConfiguration implements XMLParserConfiguration {
 
     /** Modify HTML attribute names: { "upper", "lower", "default" }. */
     protected static final String NAMES_ATTRS = "http://cyberneko.org/html/properties/names/attrs";
+
+    /** Error handler property. */
+    private static final String ERROR_HANDLER = Constants.XERCES_PROPERTY_PREFIX + Constants.ERROR_HANDLER_PROPERTY;
 
     /** Pipeline filters. */
     public static final String FILTERS = "http://cyberneko.org/html/properties/filters";
@@ -315,7 +319,11 @@ public class HTMLConfiguration implements XMLParserConfiguration {
         checkProperty(propertyId);
         fProperties_.put(propertyId, value);
 
-        if (propertyId.equals(FILTERS)) {
+        if (propertyId.equals(ERROR_HANDLER)) {
+            // the same as setErrorHandler(), SAXParser and DOMParser use the property
+            errorHandler_ = (XMLErrorHandler) value;
+        }
+        else if (propertyId.equals(FILTERS)) {
             // the new filters replace the components of the previous ones
             htmlComponents_.removeAll(filterComponents_);
             filterComponents_.clear();
@@ -357,6 +365,7 @@ public class HTMLConfiguration implements XMLParserConfiguration {
     @Override
     public void setErrorHandler(final XMLErrorHandler handler) {
         errorHandler_ = handler;
+        fProperties_.put(ERROR_HANDLER, handler);
     }
 
     /**

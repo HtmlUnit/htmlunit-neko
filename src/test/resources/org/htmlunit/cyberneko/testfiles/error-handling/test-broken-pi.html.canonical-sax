@@ -1,4 +1,9 @@
+# warning
+# error
 #?><?a/
+# error
+# warning
+# warning
 (html
 (head
 )head

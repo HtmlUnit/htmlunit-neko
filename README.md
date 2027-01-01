@@ -709,6 +709,8 @@ New: `SystemIdResolver.toURL(String)` and `PlaybackInputStream.close()`.
 - System ids are opened with `java.net.URI` instead of the deprecated `URL` constructor; characters not allowed in a URI are
   percent-encoded.
 - `NamedNodeMap.item()` returns `null` for a negative index (DOM spec).
+- The **error handler** set with `setErrorHandler()` of `SAXParser` and `DOMParser` is called if `REPORT_ERRORS` is enabled; before, it was
+  ignored. `DOMFragmentParser.getErrorHandler()` returns the handler.
 - Setting the **`filters` property** replaces the filters set before; until now every call added them once more. The defaults of a
   filter no longer overwrite features and properties that are already set.
 
