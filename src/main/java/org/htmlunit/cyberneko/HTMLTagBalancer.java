@@ -414,6 +414,9 @@ public class HTMLTagBalancer
      */
     private boolean fIgnoreNextLinefeed_;
 
+    // false if the scanner sends the content of noscript as text
+    private boolean fParseNoscriptContent_;
+
     // true if the last start tag created an element inside svg or math
     private boolean fForeignElement_;
 
@@ -489,6 +492,7 @@ public class HTMLTagBalancer
         fAllowSelfclosingIframe = xmlParserConfiguration.getFeature(HTMLScanner.ALLOW_SELFCLOSING_IFRAME);
         fAllowSelfclosingScript = xmlParserConfiguration.getFeature(HTMLScanner.ALLOW_SELFCLOSING_SCRIPT);
         fAllowSelfclosingTags = xmlParserConfiguration.getFeature(HTMLScanner.ALLOW_SELFCLOSING_TAGS);
+        fParseNoscriptContent_ = xmlParserConfiguration.getFeature(HTMLScanner.PARSE_NOSCRIPT_CONTENT);
 
         // get properties
         fNamesElems = getNamesValue(String.valueOf(xmlParserConfiguration.getProperty(NAMES_ELEMS)));
@@ -1202,15 +1206,32 @@ public class HTMLTagBalancer
                 && (fElementStack.peek().element.code == HTMLElements.SCRIPT))
                 || elementsLength > 2
                 && fElementStack.data[elementsLength - 2].element.code == HTMLElements.HEAD
-                && fElementStack.peek().element.code != HTMLElements.TEMPLATE) {
+                && fElementStack.peek().element.code != HTMLElements.TEMPLATE
+                && !(fElementStack.peek().element.code == HTMLElements.NOSCRIPT
+                        && isPossibleInHeadNoscript(elementCode))) {
             final Info info = fElementStack.pop();
             if (documentHandler_ != null) {
                 callEndElement(info.qname, synthesizedAugs());
             }
         }
 
-        if (elementCode == HTMLElements.OPTION || elementCode == HTMLElements.OPTGROUP) {
-            closeForOptionOrOptgroup(elementCode);
+        switch (elementCode) {
+            case HTMLElements.OPTION, HTMLElements.OPTGROUP:
+                closeForOptionOrOptgroup(elementCode);
+                break;
+            case HTMLElements.RB, HTMLElements.RP, HTMLElements.RT, HTMLElements.RTC:
+                if (fElementStack.isOpen(HTMLElements.RUBY)) {
+                    // rp and rt are possible inside a rtc
+                    closeImpliedEndTags(elementCode == HTMLElements.RP || elementCode == HTMLElements.RT
+                                            ? HTMLElements.RTC : HTMLElements.UNKNOWN);
+                }
+                break;
+            case HTMLElements.HR:
+                if (isSelectInScope()) {
+                    closeImpliedEndTags(HTMLElements.UNKNOWN);
+                }
+                break;
+            default:
         }
 
         if (isTablePart(elementCode) && closeToTableContext(element)) {
@@ -1537,13 +1558,16 @@ public class HTMLTagBalancer
                 }
             }
 
-            // handle character content in head
+            // handle character content in head (or in a noscript inside the head)
             // NOTE: This frequently happens when the document looks like:
             //       <title>Title</title>
             //       And here's some text.
             if (text.length() > 0) {
                 final Info info = fElementStack.peek();
-                if (info.element.code == HTMLElements.HEAD || info.element.code == HTMLElements.HTML) {
+                if (info.element.code == HTMLElements.HEAD || info.element.code == HTMLElements.HTML
+                        || (fParseNoscriptContent_
+                                && info.element.code == HTMLElements.NOSCRIPT && !fSeenBodyElement
+                                && !fElementStack.isOpen(HTMLElements.TEMPLATE))) {
                     if (whitespace == 0) {
                         if (fReportErrors) {
                             final String hname = NAMES_UPPERCASE == fNamesElems ? "HEAD" : "head";
@@ -1582,16 +1606,25 @@ public class HTMLTagBalancer
      */
     private void closeForOptionOrOptgroup(final short elementCode) {
         if (isSelectInScope()) {
-            while (fElementStack.length > 0) {
-                final short code = fElementStack.peek().element.code;
-                if (!hasImpliedEndTag(code)
-                        || (elementCode == HTMLElements.OPTION && code == HTMLElements.OPTGROUP)) {
-                    break;
-                }
-                popAndEnd();
-            }
+            closeImpliedEndTags(elementCode == HTMLElements.OPTION
+                                    ? HTMLElements.OPTGROUP : HTMLElements.UNKNOWN);
         }
         else if (fElementStack.length > 0 && fElementStack.peek().element.code == HTMLElements.OPTION) {
+            popAndEnd();
+        }
+    }
+
+    /**
+     * Closes the current elements as long as their end tag is implied (HTML spec, "generate implied end tags").
+     *
+     * @param except the code of the element that stays open, {@link HTMLElements#UNKNOWN} for none
+     */
+    private void closeImpliedEndTags(final short except) {
+        while (fElementStack.length > 0) {
+            final short code = fElementStack.peek().element.code;
+            if (code == except || !hasImpliedEndTag(code)) {
+                break;
+            }
             popAndEnd();
         }
     }
@@ -1890,6 +1923,17 @@ public class HTMLTagBalancer
             }
         }
         return false;
+    }
+
+    // HTML spec, "in head noscript" insertion mode; everything else closes the noscript
+    private static boolean isPossibleInHeadNoscript(final short code) {
+        switch (code) {
+            case HTMLElements.BASEFONT, HTMLElements.BGSOUND, HTMLElements.LINK, HTMLElements.META,
+                 HTMLElements.NOFRAMES, HTMLElements.STYLE:
+                return true;
+            default:
+                return false;
+        }
     }
 
     private static boolean isHeading(final short code) {
