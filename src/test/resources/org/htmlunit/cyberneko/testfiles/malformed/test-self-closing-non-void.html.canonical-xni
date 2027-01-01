@@ -20,6 +20,8 @@ startElement (localpart="section",rawname="section") [(6,1,68) (6,12,79) false]
 characters '
 '[(6,12,79) (7,1,80) false]
 characters '
+'[(7,8,87) (8,1,88) false]
+characters '
 '[(8,8,95) (9,1,96) false]
 endElement (localpart="section",rawname="section") [(-1,-1,-1) (-1,-1,-1) true]
 endElement (localpart="div",rawname="div") [(-1,-1,-1) (-1,-1,-1) true]

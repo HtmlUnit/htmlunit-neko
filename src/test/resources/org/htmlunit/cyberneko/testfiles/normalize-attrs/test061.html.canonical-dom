@@ -17,6 +17,6 @@ Ahttp-equiv Content-Type
 )head
 "\n
 (body
-"\n
+"\n\n
 )body
 )html

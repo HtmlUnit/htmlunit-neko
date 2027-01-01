@@ -39,6 +39,8 @@ startElement (localpart="p",rawname="p") [(13,1,74) (13,4,77) false]
 characters 'Deep nesting without closing tags
 '[(13,4,77) (14,1,111) false]
 characters '
+'[(14,8,118) (15,1,119) false]
+characters '
 '[(15,8,126) (16,1,127) false]
 endElement (localpart="p",rawname="p") [(-1,-1,-1) (-1,-1,-1) true]
 endElement (localpart="div",rawname="div") [(-1,-1,-1) (-1,-1,-1) true]

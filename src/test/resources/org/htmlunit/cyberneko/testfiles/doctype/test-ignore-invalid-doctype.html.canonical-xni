@@ -5,6 +5,8 @@ startElement (localpart="head",rawname="head") [(1,23,22) (1,29,28) false]
 endElement (localpart="head",rawname="head") [(1,29,28) (1,36,35) false]
 startElement (localpart="body",rawname="body") [(1,36,35) (1,42,41) false]
 characters 'stupid'[(1,42,41) (1,48,47) false]
+characters '
+'[(1,62,61) (2,1,62) false]
 endElement (localpart="body",rawname="body") [(1,48,47) (1,55,54) false]
 endElement (localpart="html",rawname="html") [(-1,-1,-1) (-1,-1,-1) true]
 endDocument [(2,1,62) (2,1,62) false]

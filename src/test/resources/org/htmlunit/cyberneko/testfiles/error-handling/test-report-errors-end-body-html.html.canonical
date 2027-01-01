@@ -7,7 +7,7 @@
 "\n
 (div
 [Warn] HTML2007 End element <body> automatically closes element <div>.
-"not closed div\n
+"not closed div\n\n
 )div
 )body
 )html

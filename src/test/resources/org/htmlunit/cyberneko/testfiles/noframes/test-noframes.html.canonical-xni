@@ -16,6 +16,8 @@ startElement (localpart="p",rawname="p") [(6,1,46) (6,4,49) false]
 characters 'hello again
 '[(6,4,49) (7,1,61) false]
 characters '
+'[(7,8,68) (8,1,69) false]
+characters '
 '[(8,8,76) (9,1,77) false]
 endElement (localpart="p",rawname="p") [(-1,-1,-1) (-1,-1,-1) true]
 endElement (localpart="body",rawname="body") [(7,1,61) (7,8,68) false]

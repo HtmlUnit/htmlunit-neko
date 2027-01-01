@@ -3,6 +3,6 @@
 )head
 (body
 #[CDATA[a�b]]
-" after
+" after\n
 )body
 )html

@@ -5,6 +5,8 @@ endElement (localpart="head",rawname="head",uri="http://www.w3.org/1999/xhtml") 
 startElement (localpart="body",rawname="body") [(1,1,0) (1,7,6) false]
 startElement (localpart="noscript",rawname="noscript") [(1,7,6) (1,18,17) false]
 comment '</noscript><img src=x onerror=aler()>'[(1,18,17) (1,62,61) false]
+characters '
+'[(1,69,68) (2,1,69) false]
 endElement (localpart="noscript",rawname="noscript") [(-1,-1,-1) (-1,-1,-1) true]
 endElement (localpart="body",rawname="body") [(1,62,61) (1,69,68) false]
 endElement (localpart="html",rawname="html",uri="http://www.w3.org/1999/xhtml") [(-1,-1,-1) (-1,-1,-1) true]

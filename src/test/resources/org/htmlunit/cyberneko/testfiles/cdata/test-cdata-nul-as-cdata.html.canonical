@@ -5,6 +5,6 @@
 ((CDATA
 "a�b
 ))CDATA
-" after
+" after\n
 )body
 )html

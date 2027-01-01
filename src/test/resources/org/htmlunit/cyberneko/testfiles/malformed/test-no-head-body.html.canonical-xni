@@ -18,6 +18,8 @@ characters 'Div directly in html'[(4,6,82) (4,26,102) false]
 endElement (localpart="div",rawname="div") [(4,26,102) (4,32,108) false]
 characters '
 '[(4,32,108) (5,1,109) false]
+characters '
+'[(5,8,116) (6,1,117) false]
 endElement (localpart="body",rawname="body",uri="http://www.w3.org/1999/xhtml") [(-1,-1,-1) (-1,-1,-1) true]
 endElement (localpart="html",rawname="html") [(5,1,109) (5,8,116) false]
 endDocument [(6,1,117) (6,1,117) false]

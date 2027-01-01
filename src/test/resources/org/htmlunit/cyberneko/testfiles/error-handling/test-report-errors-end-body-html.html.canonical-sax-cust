@@ -5,7 +5,7 @@
 (body
 "\n
 (div
-"not closed div\n
+"not closed div\n\n
 )div
 )body
 )html

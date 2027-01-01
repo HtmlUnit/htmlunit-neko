@@ -11,6 +11,8 @@ startElement (localpart="div",rawname="div") [(4,1,28) (4,6,33) false]
 characters 'not closed div
 '[(4,6,33) (5,1,48) false]
 characters '
+'[(5,8,55) (6,1,56) false]
+characters '
 '[(6,8,63) (7,1,64) false]
 endElement (localpart="div",rawname="div") [(-1,-1,-1) (-1,-1,-1) true]
 endElement (localpart="body",rawname="body") [(5,1,48) (5,8,55) false]

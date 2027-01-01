@@ -23,6 +23,8 @@ characters 'Content after hr'[(6,5,120) (6,21,136) false]
 characters '
 '[(6,26,141) (7,1,142) false]
 characters '
+'[(7,8,149) (8,1,150) false]
+characters '
 '[(8,8,157) (9,1,158) false]
 endElement (localpart="body",rawname="body") [(7,1,142) (7,8,149) false]
 endElement (localpart="html",rawname="html") [(8,1,150) (8,8,157) false]

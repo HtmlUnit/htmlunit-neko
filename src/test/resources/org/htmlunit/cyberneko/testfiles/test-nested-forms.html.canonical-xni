@@ -24,6 +24,8 @@ characters '
 '[(7,26,121) (8,1,122) false]
 characters '
 '[(8,8,129) (9,1,130) false]
+characters '
+'[(9,8,137) (10,1,138) false]
 endElement (localpart="body",rawname="body") [(9,1,130) (9,8,137) false]
 endElement (localpart="html",rawname="html",uri="http://www.w3.org/1999/xhtml") [(-1,-1,-1) (-1,-1,-1) true]
 endDocument [(10,1,138) (10,1,138) false]

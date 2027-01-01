@@ -2,5 +2,6 @@
 <html><head></head>
 <body>
 <div>not closed div
+
 [Warn] HTML2007 End element <body> automatically closes element <div>.
 </div></body></html>

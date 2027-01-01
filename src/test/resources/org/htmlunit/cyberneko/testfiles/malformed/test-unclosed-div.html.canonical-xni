@@ -20,6 +20,8 @@ startElement (localpart="span",rawname="span") [(6,1,81) (6,7,87) false]
 characters 'Another unclosed span
 '[(6,7,87) (7,1,109) false]
 characters '
+'[(7,8,116) (8,1,117) false]
+characters '
 '[(8,8,124) (9,1,125) false]
 endElement (localpart="span",rawname="span") [(-1,-1,-1) (-1,-1,-1) true]
 endElement (localpart="p",rawname="p") [(-1,-1,-1) (-1,-1,-1) true]

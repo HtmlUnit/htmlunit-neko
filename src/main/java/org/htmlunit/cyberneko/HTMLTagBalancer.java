@@ -1559,10 +1559,9 @@ public class HTMLTagBalancer
             // therefore we like to call it at late as possible - this leads to a bit
             // strange code but it is worth the price
             int whitespace = -1;
-            // a late </head> (the body is already open) is buffered too, but the whitespace after it
-            // belongs to the body
-            if (fElementStack.length < 2
-                    || (endElementsBuffer_.size() == 1 && !(fSeenBodyElement && headEndEntry_ != null))) {
+            // </body>, </html> and a late </head> are buffered while the body is still open, the
+            // whitespace after them belongs to the body
+            if (fElementStack.length < 2 || (endElementsBuffer_.size() == 1 && !fSeenBodyElement)) {
                 whitespace = HTMLScanner.isHtmlWhitespace(text) ? 1 : 0;
                 if (whitespace == 1) {
                     // ignore spaces directly within <html>

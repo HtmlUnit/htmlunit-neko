@@ -17,6 +17,8 @@ world
 '[(5,14,54) (7,1,61) false]
 characters '
 '[(7,8,68) (8,1,69) false]
+characters '
+'[(8,8,76) (9,1,77) false]
 endElement (localpart="body",rawname="body",uri="http://www.w3.org/1999/xhtml") [(-1,-1,-1) (-1,-1,-1) true]
 endElement (localpart="html",rawname="html") [(8,1,69) (8,8,76) false]
 endDocument [(9,1,77) (9,1,77) false]

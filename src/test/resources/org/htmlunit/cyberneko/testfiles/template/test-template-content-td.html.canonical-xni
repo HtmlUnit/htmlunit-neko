@@ -7,6 +7,8 @@ startElement (localpart="template",rawname="template") [(1,7,6) (1,17,16) false]
 startElement (localpart="td",rawname="td") [(1,17,16) (1,21,20) false]
 endElement (localpart="td",rawname="td") [(1,21,20) (1,26,25) false]
 endElement (localpart="template",rawname="template") [(1,26,25) (1,37,36) false]
+characters '
+'[(1,44,43) (2,1,44) false]
 endElement (localpart="body",rawname="body") [(1,37,36) (1,44,43) false]
 endElement (localpart="html",rawname="html",uri="http://www.w3.org/1999/xhtml") [(-1,-1,-1) (-1,-1,-1) true]
 endDocument [(2,1,44) (2,1,44) false]

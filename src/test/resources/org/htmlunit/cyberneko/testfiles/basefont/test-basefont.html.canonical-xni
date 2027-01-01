@@ -19,6 +19,8 @@ endElement (localpart="h1",rawname="h1") [(5,12,79) (5,17,84) false]
 characters '
 '[(5,17,84) (6,1,85) false]
 characters '
+'[(6,8,92) (7,1,93) false]
+characters '
 '[(7,8,100) (8,1,101) false]
 endElement (localpart="body",rawname="body") [(6,1,85) (6,8,92) false]
 endElement (localpart="html",rawname="html") [(7,1,93) (7,8,100) false]

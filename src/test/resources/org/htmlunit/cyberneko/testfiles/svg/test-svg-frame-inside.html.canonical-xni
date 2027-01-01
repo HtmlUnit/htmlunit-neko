@@ -19,6 +19,8 @@ startElement (localpart="frame",rawname="frame") [(5,17,61) (5,24,68) false]
 characters '
 '[(5,24,68) (6,1,69) false]
 characters '
+'[(6,8,76) (7,1,77) false]
+characters '
 '[(7,8,84) (8,1,85) false]
 endElement (localpart="frame",rawname="frame") [(-1,-1,-1) (-1,-1,-1) true]
 endElement (localpart="svg",rawname="svg") [(-1,-1,-1) (-1,-1,-1) true]

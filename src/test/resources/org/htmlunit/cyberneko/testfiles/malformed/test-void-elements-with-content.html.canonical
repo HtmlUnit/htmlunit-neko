@@ -19,6 +19,6 @@ Atype text
 "Input content\n
 (hr
 )hr
-"Content after hr\n\n
+"Content after hr\n\n\n
 )body
 )html

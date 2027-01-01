@@ -18,6 +18,8 @@ startElement (localpart="body",rawname="body") [(4,1,68) (4,7,74) false]
 characters '
 Body
 '[(4,7,74) (6,1,80) false]
+characters '
+'[(6,8,87) (7,1,88) false]
 endElement (localpart="body",rawname="body") [(6,1,80) (6,8,87) false]
 endElement (localpart="html",rawname="html",uri="http://www.w3.org/1999/xhtml") [(-1,-1,-1) (-1,-1,-1) true]
 endDocument [(7,1,88) (7,1,88) false]

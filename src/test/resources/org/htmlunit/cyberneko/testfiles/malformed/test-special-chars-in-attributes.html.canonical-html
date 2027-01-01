@@ -3,4 +3,5 @@
 <div title="It's a test">Title with apostrophe</div>
 <span data-value="<>&amp;\" "="">Special chars</span>
 
+
 </body></html>
