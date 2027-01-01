@@ -263,6 +263,32 @@ public class HTMLTagBalancer
         DEFAULT_MAX_ELEMENT_DEPTH,
     };
 
+    /** The start of the public ids that switch to quirks mode. */
+    private static final String[] QUIRKS_PUBLIC_IDS = {
+        "+//Silmaril//dtd html Pro ",
+        "-//AS//DTD HTML 3.0 ",
+        "-//AdvaSoft Ltd//DTD HTML 3.0 ",
+        "-//IETF//DTD HTML ",
+        "-//IETF//DTD HTML//",
+        "-//Metrius//DTD Metrius Presentational//",
+        "-//Microsoft//DTD Internet Explorer ",
+        "-//Netscape Comm. Corp.//DTD ",
+        "-//O'Reilly and Associates//DTD HTML ",
+        "-//SQ//DTD HTML 2.0 ",
+        "-//SoftQuad Software//DTD HoTMetaL PRO ",
+        "-//SoftQuad//DTD HoTMetaL PRO ",
+        "-//Spyglass//DTD HTML 2.0 ",
+        "-//Sun Microsystems Corp.//DTD HotJava ",
+        "-//W3C//DTD HTML 3 1995-03-24//",
+        "-//W3C//DTD HTML 3.2",
+        "-//W3C//DTD HTML 4.0 Frameset//",
+        "-//W3C//DTD HTML 4.0 Transitional//",
+        "-//W3C//DTD HTML Experimental ",
+        "-//W3C//DTD W3 HTML//",
+        "-//W3O//DTD W3 HTML ",
+        "-//WebTechs//DTD Mozilla HTML",
+    };
+
     /** Stacks that grew beyond this capacity are shrunk back when they are cleared. */
     private static final int MAX_RETAINED_STACK_CAPACITY = 1 << 12;
 
@@ -414,6 +440,9 @@ public class HTMLTagBalancer
      */
     private boolean fIgnoreNextLinefeed_;
 
+    // false if the doctype switches the quirks mode off
+    private boolean fQuirksMode_;
+
     // BODY or HTML if the last thing (besides whitespace and comments) was their end tag, otherwise -1
     private short fAfterEndTag_;
 
@@ -563,6 +592,7 @@ public class HTMLTagBalancer
         endElementsBuffer_.clear();
         headEndEntry_ = null;
         afterHeadContent_.clear();
+        fQuirksMode_ = true;
         fAfterEndTag_ = -1;
         afterBodyContent_.clear();
         afterHtmlContent_.clear();
@@ -739,6 +769,7 @@ public class HTMLTagBalancer
         }
         if (!fSeenRootElement && !fSeenDoctype) {
             fSeenDoctype = true;
+            fQuirksMode_ = isQuirksDoctype(rootElementName, publicId, systemId);
             if (documentHandler_ != null) {
                 documentHandler_.doctypeDecl(rootElementName, publicId, systemId, augs);
             }
@@ -1193,6 +1224,12 @@ public class HTMLTagBalancer
             if (isInTableStructureOutsideCell()) {
                 final QName table = createQName(fNamesElems == NAMES_UPPERCASE ? "TABLE" : "table");
                 endElement(table, synthesizedAugs());
+            }
+            // only in quirks mode a table is possible inside a p
+            if (!fQuirksMode_ && fElementStack.isOpen(HTMLElements.P)) {
+                for (int i = getElementDepth(htmlConfiguration_.getHtmlElements().getElement("p")); i > 0; i--) {
+                    popAndEnd();
+                }
             }
         }
 
@@ -1986,6 +2023,31 @@ public class HTMLTagBalancer
             }
         }
         return false;
+    }
+
+    /**
+     * Checks whether a doctype switches to quirks mode (HTML spec, "The initial insertion mode").
+     * The list of the public ids is shortened: all ids of the ancient vendors are in it.
+     */
+    private static boolean isQuirksDoctype(final String name, final String publicId, final String systemId) {
+        if (!"html".equalsIgnoreCase(name)
+                || "http://www.ibm.com/data/dtd/v11/ibmxhtml1-transitional.dtd".equalsIgnoreCase(systemId)) {
+            return true;
+        }
+        if (publicId == null) {
+            return false;
+        }
+        if ("html".equalsIgnoreCase(publicId) || "-/W3C/DTD HTML 4.0 Transitional/EN".equalsIgnoreCase(publicId)) {
+            return true;
+        }
+        for (final String prefix : QUIRKS_PUBLIC_IDS) {
+            if (publicId.regionMatches(true, 0, prefix, 0, prefix.length())) {
+                return true;
+            }
+        }
+        return systemId == null
+                && (publicId.regionMatches(true, 0, "-//W3C//DTD HTML 4.01 Frameset//", 0, 32)
+                        || publicId.regionMatches(true, 0, "-//W3C//DTD HTML 4.01 Transitional//", 0, 36));
     }
 
     private static boolean isTablePart(final short code) {
