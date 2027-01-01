@@ -1190,7 +1190,10 @@ public class HTMLTagBalancer
             closeForOptionOrOptgroup(elementCode);
         }
 
-        if (element.closes != null) {
+        if (isTablePart(elementCode) && closeToTableContext(element)) {
+            // everything up to the parent is closed
+        }
+        else if (element.closes != null) {
             int length = fElementStack.length;
             // never look further down than MAX_CLOSE_SEARCH_DEPTH entries (DoS protection)
             final int stop = Math.max(0, length - fMaxCloseSearchDepth_);
@@ -1694,7 +1697,7 @@ public class HTMLTagBalancer
     /**
      * Checks whether the top of the element stack is inside table structure ({@code tr}, {@code thead},
      * {@code tbody}, {@code tfoot} or {@code table}) <em>without</em> a table cell ({@code td},
-     * {@code th}, {@code caption}) in between. A {@code <table>} or {@code <form>} start tag is only
+     * {@code th}, {@code caption}) or a {@code template} in between. A {@code <table>} or {@code <form>} start tag is only
      * valid inside a cell, so in this case the caller closes the surrounding table or the form.
      * <p>
      * Answered by the O(1) open counters when none of the structure elements is open; otherwise the
@@ -1716,7 +1719,8 @@ public class HTMLTagBalancer
         final int stop = Math.max(0, top - fMaxContextSearchDepth_ + 1);
         for (int i = top; i >= stop; i--) {
             final short code = data[i].element.code;
-            if (code == HTMLElements.TD || code == HTMLElements.TH || code == HTMLElements.CAPTION) {
+            if (code == HTMLElements.TD || code == HTMLElements.TH || code == HTMLElements.CAPTION
+                    || code == HTMLElements.TEMPLATE) {
                 return false;
             }
             if (code == HTMLElements.TR
@@ -1725,6 +1729,41 @@ public class HTMLTagBalancer
                     || code == HTMLElements.TFOOT
                     || code == HTMLElements.TABLE) {
                 return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isTablePart(final short code) {
+        switch (code) {
+            case HTMLElements.CAPTION, HTMLElements.COLGROUP, HTMLElements.TBODY, HTMLElements.TD,
+                 HTMLElements.TFOOT, HTMLElements.TH, HTMLElements.THEAD, HTMLElements.TR:
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    /**
+     * Closes everything above the parent of a table part: an open cell or caption with all
+     * its content, but also misplaced content (HTML spec, "clear the stack back to a table
+     * context / table body context / table row context").
+     *
+     * @param element the table part
+     * @return {@code false} if there is no parent, nothing was closed in this case
+     */
+    private boolean closeToTableContext(final HTMLElements.Element element) {
+        final int stop = Math.max(0, fElementStack.length - fMaxCloseSearchDepth_);
+        for (int i = fElementStack.length - 1; i >= stop; i--) {
+            final HTMLElements.Element open = fElementStack.data[i].element;
+            if (element.isParent(open)) {
+                while (fElementStack.length > i + 1) {
+                    popAndEnd();
+                }
+                return true;
+            }
+            if (open.code == HTMLElements.TABLE || open.code == HTMLElements.TEMPLATE) {
+                return false;
             }
         }
         return false;
