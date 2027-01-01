@@ -1233,8 +1233,8 @@ public class HTMLTagBalancer
         }
 
         // check proper parent
-        if (element.parent != null && !(fSeenFramesetElement && elementCode == HTMLElements.NOFRAMES)) {
-            final HTMLElements.Element preferedParent = element.parent[0];
+        if (element.parents_ != null && !(fSeenFramesetElement && elementCode == HTMLElements.NOFRAMES)) {
+            final HTMLElements.Element preferedParent = element.parents_[0];
             if (fDocumentFragment
                     && !fSeenRealHtmlElement
                     && (preferedParent.code == HTMLElements.HEAD || preferedParent.code == HTMLElements.BODY)) {
@@ -1331,7 +1331,7 @@ public class HTMLTagBalancer
         if (isTablePart(elementCode) && closeToTableContext(element)) {
             // everything up to the parent is closed
         }
-        else if (element.closes != null && isAnyOpen(element.closes)) {
+        else if (element.closes_ != null && isAnyOpen(element.closes_)) {
             int length = fElementStack.length;
             // never look further down than MAX_CLOSE_SEARCH_DEPTH entries (DoS protection)
             final int stop = Math.max(0, length - fMaxCloseSearchDepth_);
@@ -2531,7 +2531,7 @@ public class HTMLTagBalancer
      *         element has no required parents or none was found
      */
     protected boolean hasOpenParent(final HTMLElements.Element element) {
-        final HTMLElements.Element[] parents = element.parent;
+        final HTMLElements.Element[] parents = element.parents_;
         if (parents == null || parents.length == 0) {
             return false;
         }

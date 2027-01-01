@@ -3845,9 +3845,9 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                         final HTMLElements.Element element =
                                 htmlConfiguration_.getHtmlElements().getElementLC(enameLC, null);
                         if (element == null // unknown has body as parent
-                                || (element.parent != null
-                                    && element.parent.length > 0
-                                    && element.parent[0].code == HTMLElements.BODY)) {
+                                || (element.parents_ != null
+                                    && element.parents_.length > 0
+                                    && element.parents_[0].code == HTMLElements.BODY)) {
                             endOfHead();
                         }
                     }

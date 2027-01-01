@@ -175,10 +175,9 @@ public class ArchitectureTest {
 
     /**
      * The public fields that are not final; they are written in hot paths of the scanner and
-     * the balancer or by HTMLElements itself. No new ones.
+     * the balancer. No new ones.
      */
     private static final Set<String> PUBLIC_MUTABLE_FIELDS = Set.of(
-            NEKO + ".HTMLElements$Element.parent",
             NEKO + ".HTMLNamedEntitiesParser$State.endNode_",
             NEKO + ".HTMLNamedEntitiesParser$State.isMatch_",
             NEKO + ".HTMLNamedEntitiesParser$State.resolvedValue_",

@@ -683,12 +683,13 @@ dependencies {
   `HTMLElements.SEARCH` moved all codes from `SECTION` to `UNKNOWN` up by one, and the Java compiler copies such constants into
   the class files that use them.
 - **`HTMLElements.Element` objects are shared.** All `HTMLElements` instances use the same default elements. Replace an element with
-  `HTMLElements.setElement(Element)`, this only changes the one instance; do not write to the field `Element.parent`.
+  `HTMLElements.setElement(Element)`, this only changes the one instance.
 - **Do not keep `XMLAttributesImpl.Attribute` objects** after `startElement()`; the scanner uses them again for the next tag.
 - Internal errors are reported as `IllegalStateException` or `UncheckedIOException` instead of a plain `RuntimeException`.
 
 | Removed | Replacement |
 |---------|-------------|
+| `HTMLElements.Element.parent` and `closes` | `isParent(Element)` and `closes(short)`; the values are set with the constructor |
 | `AttrImpl.type`, `AttrImpl.setType(String)`, `AttrImpl.DTD_URI` | none, the type was always `null` (there is no DTD support) |
 | `NamedNodeMapImpl.nodes` (protected) | `getLength()` and `item(int)` |
 | `NamedNodeMapImpl.flags`, `READONLY`, `CHANGED`, `HASDEFAULTS` (protected) | none, they were not used |

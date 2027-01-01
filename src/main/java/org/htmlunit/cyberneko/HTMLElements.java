@@ -751,9 +751,9 @@ public class HTMLElements implements HTMLElementsProvider {
 
     private static void defineParents(final Element element, final Element[] elementsByCode) {
         if (element.parentCodes_ != null) {
-            element.parent = new Element[element.parentCodes_.length];
+            element.parents_ = new Element[element.parentCodes_.length];
             for (int j = 0; j < element.parentCodes_.length; j++) {
-                element.parent[j] = elementsByCode[element.parentCodes_[j]];
+                element.parents_[j] = elementsByCode[element.parentCodes_[j]];
             }
             element.parentCodes_ = null;
         }
@@ -771,8 +771,8 @@ public class HTMLElements implements HTMLElementsProvider {
                                     NO_SUCH_ELEMENT.flags,
                                     NO_SUCH_ELEMENT.parentCodes_,
                                     NO_SUCH_ELEMENT.bounds,
-                                    NO_SUCH_ELEMENT.closes);
-            element.parent = NO_SUCH_ELEMENT.parent;
+                                    NO_SUCH_ELEMENT.closes_);
+            element.parents_ = NO_SUCH_ELEMENT.parents_;
         }
         return element;
     }
@@ -848,8 +848,8 @@ public class HTMLElements implements HTMLElementsProvider {
                                         htmlElements_.NO_SUCH_ELEMENT.flags,
                                         htmlElements_.NO_SUCH_ELEMENT.parentCodes_,
                                         htmlElements_.NO_SUCH_ELEMENT.bounds,
-                                        htmlElements_.NO_SUCH_ELEMENT.closes);
-                element.parent = htmlElements_.NO_SUCH_ELEMENT.parent;
+                                        htmlElements_.NO_SUCH_ELEMENT.closes_);
+                element.parents_ = htmlElements_.NO_SUCH_ELEMENT.parents_;
             }
             return element;
         }
@@ -943,17 +943,23 @@ public class HTMLElements implements HTMLElementsProvider {
         /** Informational flags. */
         public final int flags;
 
-        /** Parent elements. */
-        public Element[] parent;
-
         /** The bounding element code. */
         public final short bounds;
 
-        /** List of elements this element can close. */
-        public final short[] closes;
+        /**
+         * List of elements this element can close. Not public: the element objects are shared
+         * by all parsers, use {@link #closes(short)}.
+         */
+        final short[] closes_;
 
-        /** Parent elements. */
+        /** The codes of the parent elements, only until {@link #parents_} is set. */
         short[] parentCodes_;
+
+        /**
+         * The parent elements. Not public: set only once by {@link HTMLElements}, and the element
+         * objects are shared by all parsers.
+         */
+        Element[] parents_;
 
         /**
          * Constructs an element object.
@@ -1015,9 +1021,8 @@ public class HTMLElements implements HTMLElementsProvider {
             this.lowercaseName = name.toLowerCase(Locale.ROOT);
             this.flags = flags;
             this.parentCodes_ = parents;
-            this.parent = null;
             this.bounds = bounds;
-            this.closes = closes;
+            closes_ = closes;
         }
 
         /**
@@ -1101,8 +1106,8 @@ public class HTMLElements implements HTMLElementsProvider {
          * @param tag The element.
          */
         public boolean closes(final short tag) {
-            if (closes != null) {
-                for (final short close : closes) {
+            if (closes_ != null) {
+                for (final short close : closes_) {
                     if (close == tag) {
                         return true;
                     }
@@ -1147,13 +1152,13 @@ public class HTMLElements implements HTMLElementsProvider {
         /**
          * Indicates if the provided element is an accepted parent of current element.
          * @param element the element to test for "paternity"
-         * @return <code>true</code> if <code>element</code> belongs to the {@link #parent}
+         * @return <code>true</code> if <code>element</code> is one of the parents
          */
         public boolean isParent(final Element element) {
-            if (parent == null) {
+            if (parents_ == null) {
                 return false;
             }
-            for (final Element element2 : parent) {
+            for (final Element element2 : parents_) {
                 if (element.code == element2.code) {
                     return true;
                 }
