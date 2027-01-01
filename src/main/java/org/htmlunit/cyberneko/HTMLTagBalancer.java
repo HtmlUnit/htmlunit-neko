@@ -1538,14 +1538,13 @@ public class HTMLTagBalancer
             }
             return;
         }
-        // browser ignore the closing indication for non empty tags like <form .../> but not for unknown element
+        // browsers ignore the slash for all html elements with content (<form .../>, <my-element/>)
         final HTMLElements.Element elem = getElement(element);
         if (elem.isEmpty()
                 || (fAllowSelfclosingTags && elem.code != HTMLElements.IFRAME && elem.code != HTMLElements.SCRIPT)
                 || (elem.code == HTMLElements.IFRAME && fAllowSelfclosingIframe)
                 || (elem.code == HTMLElements.SCRIPT && fAllowSelfclosingScript)
-                || elem.code == HTMLElements.UNKNOWN
-                || elem.code == HTMLElements.SVG) {
+                || isForeignRoot(elem)) {
             endElement(element, augs);
         }
     }

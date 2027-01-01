@@ -5,7 +5,7 @@ endElement (localpart="head",rawname="head",uri="http://www.w3.org/1999/xhtml") 
 startElement (localpart="body",rawname="body",uri="http://www.w3.org/1999/xhtml") [(-1,-1,-1) (-1,-1,-1) true]
 startElement (localpart="a",rawname="a") [(1,1,0) (1,156,155) false]
 startElement (prefix="imgstyle="FLOAT",localpart="",rawname="imgstyle="FLOAT:") [(1,156,155) (1,353,352) false]
-endElement (prefix="imgstyle="FLOAT",localpart="",rawname="imgstyle="FLOAT:") [(1,156,155) (1,353,352) false]
+endElement (prefix="imgstyle="FLOAT",localpart="",rawname="imgstyle="FLOAT:") [(-1,-1,-1) (-1,-1,-1) true]
 endElement (localpart="a",rawname="a") [(1,353,352) (1,357,356) false]
 emptyElement (localpart="br",rawname="br") [(1,357,356) (1,363,362) false]
 characters 'Poor Bill, couldn't make it to the Museum's '[(1,363,362) (1,407,406) false]

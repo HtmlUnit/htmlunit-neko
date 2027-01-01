@@ -3,11 +3,11 @@
 )head
 (body
 (select<style
-)select<style
 "W
 (xmp<script
 "alert(1)
 x)script
 )xmp<script
+)select<style
 )body
 )html

@@ -3,9 +3,9 @@
 )head
 (body
 (foo
-)foo
 (title
 "ti</head><body>1234</body></html>
 )title
+)foo
 )body
 )html
