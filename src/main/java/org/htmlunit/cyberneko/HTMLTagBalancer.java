@@ -719,16 +719,16 @@ public class HTMLTagBalancer
             for (int i = 0; i < fragmentContextStackSize_; i++) {
                 final QName name = fragmentContextStack_[i];
                 final Element elt = htmlConfiguration_.getHtmlElements().getElement(name.getLocalpart());
-                final Info info = new Info(elt, name);
                 if (isInForeignContent()) {
                     // the attributes of the context are not known, so annotation-xml is no integration point
-                    info.foreign_ = true;
-                    info.integrationPoint_ = isIntegrationPoint(elt, null);
+                    fElementStack.push(new ForeignInfo(elt, name, null, isIntegrationPoint(elt, null)));
+                }
+                else if (isForeignRoot(elt)) {
+                    fElementStack.push(new ForeignInfo(elt, name, null, false));
                 }
                 else {
-                    info.foreign_ = isForeignRoot(elt);
+                    fElementStack.push(new Info(elt, name));
                 }
-                fElementStack.push(info);
             }
 
         }
@@ -1054,13 +1054,14 @@ public class HTMLTagBalancer
         final HTMLElements.Element element = getElement(elem);
         final short elementCode = element.code;
 
-        if (elementCode != HTMLElements.HTML && !fSeenFramesetElement) {
+        if (fAfterEndTag_ != -1 && elementCode != HTMLElements.HTML && !fSeenFramesetElement) {
             fAfterEndTag_ = -1;
         }
 
         // text before the first tag starts the body; only the tags of the document structure
         // are still accepted after it (their attributes are used)
-        if (!lostText_.isEmpty()
+        if (!fSeenBodyElement
+                && !lostText_.isEmpty()
                 && elementCode != HTMLElements.HTML
                 && elementCode != HTMLElements.HEAD
                 && elementCode != HTMLElements.BODY
@@ -1330,7 +1331,7 @@ public class HTMLTagBalancer
         if (isTablePart(elementCode) && closeToTableContext(element)) {
             // everything up to the parent is closed
         }
-        else if (element.closes != null) {
+        else if (element.closes != null && isAnyOpen(element.closes)) {
             int length = fElementStack.length;
             // never look further down than MAX_CLOSE_SEARCH_DEPTH entries (DoS protection)
             final int stop = Math.max(0, length - fMaxCloseSearchDepth_);
@@ -1338,7 +1339,7 @@ public class HTMLTagBalancer
                 Info info = fElementStack.data[i];
 
                 // html inside a foreignObject and the like never closes the elements around it
-                if (info.foreign_) {
+                if (info instanceof ForeignInfo) {
                     break;
                 }
 
@@ -1395,9 +1396,9 @@ public class HTMLTagBalancer
             final boolean keepAttrs = element.isFormatting()
                     || fElementStack.isOpen(HTMLElements.A)
                     || fElementStack.isOpen(HTMLElements.NOBR);
-            final Info info = new Info(element, elem, keepAttrs ? attrs : null);
-            info.foreign_ = isForeignRoot(element);
-            fElementStack.push(info);
+            fElementStack.push(isForeignRoot(element)
+                                ? new ForeignInfo(element, elem, keepAttrs ? attrs : null, false)
+                                : new Info(element, elem, keepAttrs ? attrs : null));
 
             if (attrs == null) {
                 attrs = fEmptyXMLAttributes;
@@ -1437,10 +1438,8 @@ public class HTMLTagBalancer
 
         // the attributes are needed if an open <a> or <nobr> around the svg gets re-opened
         final boolean keepAttrs = fElementStack.isOpen(HTMLElements.A) || fElementStack.isOpen(HTMLElements.NOBR);
-        final Info info = new Info(element, elem, keepAttrs ? attributes : null);
-        info.foreign_ = true;
-        info.integrationPoint_ = isIntegrationPoint(element, attributes);
-        fElementStack.push(info);
+        fElementStack.push(new ForeignInfo(element, elem, keepAttrs ? attributes : null,
+                                                isIntegrationPoint(element, attributes)));
         if (documentHandler_ != null) {
             callStartElement(elem, attributes, augs);
         }
@@ -1456,8 +1455,7 @@ public class HTMLTagBalancer
         if (fElementStack.length == 0) {
             return false;
         }
-        final Info info = fElementStack.peek();
-        return info.foreign_ && !info.integrationPoint_;
+        return fElementStack.peek() instanceof ForeignInfo info && !info.integrationPoint_;
     }
 
     /** Checks for the elements that start svg or math; there is no element code for math. */
@@ -1817,7 +1815,7 @@ public class HTMLTagBalancer
      * @return true if the current element is a svg or MathML element
      */
     boolean isCDATAAllowed() {
-        return fElementStack.length > 0 && fElementStack.peek().foreign_;
+        return fElementStack.length > 0 && fElementStack.peek() instanceof ForeignInfo;
     }
 
     /** End element. */
@@ -1838,14 +1836,14 @@ public class HTMLTagBalancer
         final HTMLElements.Element elem = getElement(element);
         final short elementCode = elem.code;
 
-        if (!isForcedEndElement && !fSeenFramesetElement
+        if (fAfterEndTag_ != -1 && !isForcedEndElement && !fSeenFramesetElement
                 && elementCode != HTMLElements.BODY && elementCode != HTMLElements.HTML) {
             fAfterEndTag_ = -1;
         }
 
         // text before the first tag starts the body; not for the buffered end tags and the </head>
         // that are sent when this body gets created
-        if (!isForcedEndElement && elementCode != HTMLElements.HEAD) {
+        if (!fSeenBodyElement && !isForcedEndElement && elementCode != HTMLElements.HEAD) {
             consumeEarlyTextIfNeeded();
         }
 
@@ -2126,7 +2124,7 @@ public class HTMLTagBalancer
     }
 
     /**
-     * Elements that push a "marker" onto the list of active formatting
+     * Checks for the elements that push a "marker" onto the list of active formatting
      * elements in the HTML5 parsing algorithm.
      * <p>
      * An {@code <a>}/{@code <nobr>} that was opened <em>before</em> one of
@@ -2140,33 +2138,25 @@ public class HTMLTagBalancer
      * against browsers. {@code TD}, {@code TH} and {@code CAPTION} follow the
      * specification, but their effect is mixed up with table foster parenting,
      * which this balancer does not implement.</p>
-     */
-    private static final short[] AFE_MARKER_ELEMENTS = {
-        HTMLElements.OBJECT, HTMLElements.APPLET, HTMLElements.MARQUEE,
-        HTMLElements.TD, HTMLElements.TH, HTMLElements.CAPTION,
-    };
-
-    /**
-     * Checks whether the given element code is one of the
-     * {@link #AFE_MARKER_ELEMENTS marker elements}.
      *
      * @param code the element code to test (see {@link HTMLElements.Element#code})
      * @return {@code true} if the element acts as a marker for the
      *         {@code <a>}/{@code <nobr>} un-nesting logic
      */
     private static boolean isMarkerElement(final short code) {
-        for (final short marker : AFE_MARKER_ELEMENTS) {
-            if (marker == code) {
+        switch (code) {
+            case HTMLElements.APPLET, HTMLElements.CAPTION, HTMLElements.MARQUEE, HTMLElements.OBJECT,
+                 HTMLElements.TD, HTMLElements.TH:
                 return true;
-            }
+            default:
+                return false;
         }
-        return false;
     }
 
     /**
      * Finds the topmost open element with the given code, limited to the
      * {@link #MAX_ADOPTION_DEPTH} topmost stack entries and bounded by
-     * {@link #AFE_MARKER_ELEMENTS marker elements}.
+     * {@link #isMarkerElement(short) marker elements}.
      * <p>
      * The search runs from the top of the stack downwards and gives up
      * (returns {@code -1}) when</p>
@@ -2465,11 +2455,11 @@ public class HTMLTagBalancer
         int depth = -1;
         for (int i = fElementStack.length - 1; i >= lowest; i--) {
             final Info info = fElementStack.data[i];
-            if (foreign && !info.foreign_) {
-                foreign = false;
-            }
+            final ForeignInfo foreignInfo = info instanceof ForeignInfo f ? f : null;
+            foreign &= foreignInfo != null;
             // the end tag of an html element does not close a foreignObject and the like
-            if (!foreign && !bodyOrHtml && (integrationPoint || info.integrationPoint_)) {
+            if (!foreign && !bodyOrHtml
+                    && (integrationPoint || (foreignInfo != null && foreignInfo.integrationPoint_))) {
                 return -1;
             }
             if (info.element.code == elementCode
@@ -2478,8 +2468,8 @@ public class HTMLTagBalancer
                 depth = fElementStack.length - i;
                 break;
             }
-            if (info.foreign_) {
-                integrationPoint |= info.integrationPoint_;
+            if (foreignInfo != null) {
+                integrationPoint |= foreignInfo.integrationPoint_;
                 continue;
             }
             if (bodyOrHtml || template) {
@@ -2589,6 +2579,15 @@ public class HTMLTagBalancer
      * @param elements the candidate elements (must not be {@code null})
      * @return {@code true} if any of them is open
      */
+    private boolean isAnyOpen(final short[] elementCodes) {
+        for (final short code : elementCodes) {
+            if (fElementStack.isOpen(code)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private boolean isAnyOpen(final HTMLElements.Element[] elements) {
         for (int i = 0; i < elements.length; i++) {
             if (fElementStack.isOpen(elements[i].code)) {
@@ -2653,12 +2652,6 @@ public class HTMLTagBalancer
         /** The element attributes. */
         public XMLAttributes attributes;
 
-        /** True for svg and math and the elements inside of them. */
-        boolean foreign_;
-
-        /** True for svg and MathML elements with html content (e.g. foreignObject). */
-        boolean integrationPoint_;
-
         /**
          * Creates an element information object.
          * <p>
@@ -2716,6 +2709,19 @@ public class HTMLTagBalancer
         @Override
         public String toString() {
             return super.toString() + qname;
+        }
+    }
+
+    /** The information about svg, math and the elements inside of them. */
+    private static final class ForeignInfo extends Info {
+
+        /** True for elements with html content (e.g. foreignObject). */
+        final boolean integrationPoint_;
+
+        ForeignInfo(final HTMLElements.Element element, final QName qname,
+                        final XMLAttributes attributes, final boolean integrationPoint) {
+            super(element, qname, attributes);
+            integrationPoint_ = integrationPoint;
         }
     }
 
