@@ -683,6 +683,24 @@ New: `SystemIdResolver.toURL(String)` and `PlaybackInputStream.close()`.
   percent-encoded.
 - `NamedNodeMap.item()` returns `null` for a negative index (DOM spec).
 
+The following changes bring the result closer to the HTML spec and the browsers:
+
+- **SVG and MathML** have their own parsing rules: HTML inside `foreignObject`, `desc` and `title` stays there (before, a `div`, `p`
+  or `table` closed the `svg`), every element can be self-closed (`<svg><style/>`), `title`, `style` and `script` are no
+  raw text, and a CDATA section is text instead of a comment.
+- **Tables**: a new cell, row, section or caption closes everything in the one before. An unclosed `h1`, `pre`, `button`... no longer makes
+  the next cell a child of it. With a standards mode doctype a `table` closes an open `p`.
+- **End tags** respect the scopes of the spec: `</span>`, `</label>` or `</my-element>` do not close a `div` or `p`, `</article>` closes the
+  unclosed blocks inside of it, and nothing closes elements outside of the surrounding `template`, `object`, `select` or table cell.
+- The slash of a self-closed **unknown element** (`<my-element/>`) is ignored like the one of `<div/>`. It is still closed inside `svg`
+  and `math`, and with `ALLOW_SELFCLOSING_TAGS`.
+- **Text in front of the first tag** starts the body; it is no longer lost if only end tags follow (`a</body>b`), and a script after it is
+  part of the body. Whitespace after `</body>` belongs to the body, comments there to the `html` element or the document.
+- `<!foo>` and `</ foo>` are **comments**; before, they were dropped.
+- `<image>` is reported as `img`; `rb`, `rp`, `rt` and `rtc` close each other; a `hr` in a `select` closes the open `option` and `optgroup`; `link`,
+  `meta` and `style` stay in a `noscript` inside the head (`PARSE_NOSCRIPT_CONTENT`); only the whitespace of a text in a `frameset` is used.
+- Numeric entities like `&#x1D800;` are no longer replaced by U+FFFD.
+
 ### Performance
 
 Compared with 5.10.0:
