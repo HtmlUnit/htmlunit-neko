@@ -562,7 +562,7 @@ parser.setProperty(HTMLScanner.ENCODING_TRANSLATOR, EncodingMap.INSTANCE);
 
 | Property | Type | Default | Description |
 |----------|------|---------|-------------|
-| **READER_BUFFER_SIZE** | `Integer` | `616` | Size of the internal character buffer used during content scanning. Larger values may improve performance for large documents but use more memory. Default is optimized for cache efficiency (10 × 64 - 24 bytes). |
+| **READER_BUFFER_SIZE** | `Integer` | `616` | Size of the internal character buffer used during content scanning, at least 4 (smaller values are increased). Larger values may improve performance for large documents but use more memory. Default is optimized for cache efficiency (10 × 64 - 24 bytes). |
 
 #### Usage Examples
 

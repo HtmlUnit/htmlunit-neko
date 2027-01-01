@@ -273,8 +273,11 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
     /** Doctype declaration system identifier. */
     public static final String DOCTYPE_SYSID = "http://cyberneko.org/html/properties/doctype/sysid";
 
-    /** Reader buffer size. */
+    /** Reader buffer size; the parser always uses at least a size of 4. */
     public static final String READER_BUFFER_SIZE = "http://cyberneko.org/html/properties/reader-buffer-size";
+
+    /** The smallest buffer; the scanner goes back some characters and the buffer grows by a quarter of the size. */
+    private static final int MIN_READER_BUFFER_SIZE = 4;
 
     /**
      * Name of the property holding the maximum number of bytes of a byte stream in which an
@@ -1087,7 +1090,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
         fEncodingTranslator = (EncodingTranslator) xmlParserConfiguration.getProperty(ENCODING_TRANSLATOR);
         fDoctypePubid = String.valueOf(xmlParserConfiguration.getProperty(DOCTYPE_PUBID));
         fDoctypeSysid = String.valueOf(xmlParserConfiguration.getProperty(DOCTYPE_SYSID));
-        fReaderBufferSize = Integer.parseInt(String.valueOf(xmlParserConfiguration.getProperty(READER_BUFFER_SIZE)));
+        setReaderBufferSize(xmlParserConfiguration.getProperty(READER_BUFFER_SIZE));
         fMaxPlaybackBytes_ = Integer.parseInt(String.valueOf(xmlParserConfiguration.getProperty(MAX_PLAYBACK_BYTES)));
 
         // the context may have changed since the last parse
@@ -1186,12 +1189,16 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                 fDoctypeSysid = String.valueOf(value);
                 break;
             case READER_BUFFER_SIZE:
-                fReaderBufferSize = Integer.parseInt(String.valueOf(value));
+                setReaderBufferSize(value);
                 break;
             case MAX_PLAYBACK_BYTES:
                 fMaxPlaybackBytes_ = Integer.parseInt(String.valueOf(value));
                 break;
         }
+    }
+
+    private void setReaderBufferSize(final Object value) {
+        fReaderBufferSize = Math.max(MIN_READER_BUFFER_SIZE, Integer.parseInt(String.valueOf(value)));
     }
 
     /**

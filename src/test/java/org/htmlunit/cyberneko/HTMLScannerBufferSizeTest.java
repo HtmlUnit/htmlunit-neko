@@ -15,8 +15,10 @@
 package org.htmlunit.cyberneko;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 import java.io.StringReader;
+import java.time.Duration;
 
 import org.htmlunit.cyberneko.filters.DefaultFilter;
 import org.htmlunit.cyberneko.xerces.xni.Augmentations;
@@ -68,6 +70,18 @@ public class HTMLScannerBufferSizeTest {
     @Test
     public void plaintext() throws Exception {
         assertSameResult("a<plaintext>x < y &amp; \r\n\r</plaintext>\u0000 \uD83D\uDE00 end\n");
+    }
+
+    /** Smaller buffers than possible; the parser was in an endless loop or failed with an exception. */
+    @Test
+    public void tooSmall() throws Exception {
+        final String html = "<!DOCTYPE html><p title='a=b &amp; c'>a&amp;b &notin; \r\n</p><!-- c --><script>x</script>";
+        final String expected = parse(html, 2048);
+        for (int size = -1; size < 16; size++) {
+            final int bufferSize = size;
+            assertTimeoutPreemptively(Duration.ofSeconds(10),
+                    () -> assertEquals(expected, parse(html, bufferSize), "buffer size " + bufferSize));
+        }
     }
 
     private static void assertSameResult(final String html, final String... features) throws Exception {
