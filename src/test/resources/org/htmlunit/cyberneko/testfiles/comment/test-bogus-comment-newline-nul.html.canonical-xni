@@ -16,13 +16,13 @@ startElement (localpart="body",rawname="body") [(6,1,55) (6,7,61) false]
 characters '
 a'[(6,7,61) (7,2,63) false]
 comment 'x
-y�z'[(7,2,63) (8,5,71) false]
+yz'[(7,2,63) (8,4,70) false]
 characters 'b
-'[(8,5,71) (9,1,73) false]
+'[(8,4,70) (9,1,72) false]
 characters '
-'[(9,8,80) (10,1,81) false]
+'[(9,8,79) (10,1,80) false]
 characters '
-'[(10,8,88) (11,1,89) false]
-endElement (localpart="body",rawname="body") [(9,1,73) (9,8,80) false]
-endElement (localpart="html",rawname="html") [(10,1,81) (10,8,88) false]
-endDocument [(11,1,89) (11,1,89) false]
+'[(10,8,87) (11,1,88) false]
+endElement (localpart="body",rawname="body") [(9,1,72) (9,8,79) false]
+endElement (localpart="html",rawname="html") [(10,1,80) (10,8,87) false]
+endDocument [(11,1,88) (11,1,88) false]
