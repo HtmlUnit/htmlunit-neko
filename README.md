@@ -196,6 +196,7 @@ parser.setFeature(HTMLScanner.PLAIN_ATTRIBUTE_VALUES, true);
 |---------|---------|-------------|
 | **OVERRIDE_DOCTYPE** | `false` | Override any existing DOCTYPE declaration with the values specified in the `DOCTYPE_PUBID` and `DOCTYPE_SYSID` properties. Useful for forcing a specific document type. |
 | **INSERT_DOCTYPE** | `false` | Automatically insert a DOCTYPE declaration if none is present in the document. Uses the values from `DOCTYPE_PUBID` and `DOCTYPE_SYSID` properties. |
+| **FRAGMENT_QUIRKS_MODE** | `false` | (`HTMLTagBalancer`, since 6.0.0) The document around a fragment is in quirks mode: a `<table>` inside a `<p>` does not close the `p`. Only for fragments; the mode of a whole document depends on its DOCTYPE. |
 
 #### Tag and Element Processing
 
@@ -721,6 +722,7 @@ The following changes bring the result closer to the HTML spec and the browsers:
   raw text, and a CDATA section is text instead of a comment.
 - **Tables**: a new cell, row, section or caption closes everything in the one before. An unclosed `h1`, `pre`, `button`... no longer makes
   the next cell a child of it. With a standards mode doctype a `table` closes an open `p`.
+  A fragment is parsed in standards mode too, see `HTMLTagBalancer.FRAGMENT_QUIRKS_MODE`.
 - **End tags** respect the scopes of the spec: `</span>`, `</label>` or `</my-element>` do not close a `div` or `p`, `</article>` closes the
   unclosed blocks inside of it, and nothing closes elements outside of the surrounding `template`, `object`, `select` or table cell.
 - The slash of a self-closed **unknown element** (`<my-element/>`) is ignored like the one of `<div/>`. It is still closed inside `svg`

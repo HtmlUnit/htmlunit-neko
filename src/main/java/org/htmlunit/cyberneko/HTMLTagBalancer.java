@@ -89,6 +89,14 @@ public class HTMLTagBalancer
     protected static final String DOCUMENT_FRAGMENT
                             = "http://cyberneko.org/html/features/balance-tags/document-fragment";
 
+    /**
+     * Feature: the document around a fragment is in quirks mode, a {@code table} inside a {@code p} does not
+     * close the {@code p}. The default is {@code false}. Only for fragments, the mode of a whole document
+     * depends on its doctype.
+     */
+    public static final String FRAGMENT_QUIRKS_MODE
+                            = "http://cyberneko.org/html/features/balance-tags/fragment-quirks-mode";
+
     /** Ignore outside content. */
     protected static final String IGNORE_OUTSIDE_CONTENT
                             = "http://cyberneko.org/html/features/balance-tags/ignore-outside-content";
@@ -100,6 +108,7 @@ public class HTMLTagBalancer
         REPORT_ERRORS,
         DOCUMENT_FRAGMENT,
         IGNORE_OUTSIDE_CONTENT,
+        FRAGMENT_QUIRKS_MODE,
     };
 
     /** Recognized features defaults. */
@@ -107,6 +116,7 @@ public class HTMLTagBalancer
         null,
         null,
         null,
+        Boolean.FALSE,
         Boolean.FALSE,
         Boolean.FALSE,
     };
@@ -440,7 +450,7 @@ public class HTMLTagBalancer
      */
     private boolean fIgnoreNextLinefeed_;
 
-    // false if the doctype switches the quirks mode off
+    // true without a doctype (or with an old one), and for a fragment if FRAGMENT_QUIRKS_MODE is set
     private boolean fQuirksMode_;
 
     // BODY or HTML if the last thing (besides whitespace and comments) was their end tag, otherwise -1
@@ -592,7 +602,7 @@ public class HTMLTagBalancer
         endElementsBuffer_.clear();
         headEndEntry_ = null;
         afterHeadContent_.clear();
-        fQuirksMode_ = true;
+        fQuirksMode_ = !fDocumentFragment || xmlParserConfiguration.getFeature(FRAGMENT_QUIRKS_MODE);
         fAfterEndTag_ = -1;
         afterBodyContent_.clear();
         afterHtmlContent_.clear();
@@ -769,7 +779,9 @@ public class HTMLTagBalancer
         }
         if (!fSeenRootElement && !fSeenDoctype) {
             fSeenDoctype = true;
-            fQuirksMode_ = isQuirksDoctype(rootElementName, publicId, systemId);
+            if (!fDocumentFragment) {
+                fQuirksMode_ = isQuirksDoctype(rootElementName, publicId, systemId);
+            }
             if (documentHandler_ != null) {
                 documentHandler_.doctypeDecl(rootElementName, publicId, systemId, augs);
             }
