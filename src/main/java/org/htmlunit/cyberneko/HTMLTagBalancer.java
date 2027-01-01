@@ -2196,6 +2196,31 @@ public class HTMLTagBalancer
     }
 
     /**
+     * Checks whether an open element limits the search for the start tag of an end tag
+     * (HTML spec, "have a particular element in (button, table) scope").
+     *
+     * @param open the code of the open element
+     * @param searched the code of the end tag
+     * @param tableOrPart true if the end tag is a table or a table part
+     * @return true if the end tag does not close anything outside of the open element
+     */
+    private static boolean isScopeLimit(final short open, final short searched, final boolean tableOrPart) {
+        switch (open) {
+            case HTMLElements.TABLE:
+                return searched != HTMLElements.TABLE;
+            case HTMLElements.TEMPLATE:
+                return true;
+            case HTMLElements.APPLET, HTMLElements.CAPTION, HTMLElements.MARQUEE, HTMLElements.OBJECT,
+                 HTMLElements.SELECT, HTMLElements.TD, HTMLElements.TH:
+                return !tableOrPart;
+            case HTMLElements.BUTTON:
+                return searched == HTMLElements.P;
+            default:
+                return false;
+        }
+    }
+
+    /**
      * Returns the depth of the open tag associated with the specified element name or -1 if no matching
      * element is found.
      *
@@ -2211,10 +2236,19 @@ public class HTMLTagBalancer
         if (!fElementStack.isOpen(elementCode)) {
             return -1;
         }
+        // the other fast path: the end tag for the current element
+        if (elementCode != HTMLElements.UNKNOWN
+                && fElementStack.length > fragmentContextStackSize_
+                && fElementStack.peek().element.code == elementCode) {
+            return 1;
+        }
 
-        final boolean container = element.isContainer();
-        final boolean tableBodyOrHtml = (elementCode == HTMLElements.TABLE)
-            || (elementCode == HTMLElements.BODY) || (elementCode == HTMLElements.HTML);
+        final boolean bodyOrHtml = elementCode == HTMLElements.BODY || elementCode == HTMLElements.HTML;
+        final boolean template = elementCode == HTMLElements.TEMPLATE;
+        final boolean tableOrPart = elementCode == HTMLElements.TABLE || isTablePart(elementCode);
+        final boolean formatting = element.isFormatting();
+        // </dialog> works like </div>, but the element is not in the list of the special ones (HTML spec)
+        final boolean special = element.isHtml5Special() || elementCode == HTMLElements.DIALOG;
         // html and body are unique and sit at the bottom of the stack, they have to stay reachable;
         // every other search is limited to MAX_CONTEXT_SEARCH_DEPTH entries (DoS protection)
         int lowest = fragmentContextStackSize_;
@@ -2222,7 +2256,6 @@ public class HTMLTagBalancer
             lowest = Math.max(lowest, fElementStack.length - fMaxContextSearchDepth_);
         }
 
-        final boolean bodyOrHtml = elementCode == HTMLElements.BODY || elementCode == HTMLElements.HTML;
         // true as long as only svg or MathML elements were visited
         boolean foreign = true;
         boolean integrationPoint = false;
@@ -2247,11 +2280,21 @@ public class HTMLTagBalancer
                 integrationPoint |= info.integrationPoint_;
                 continue;
             }
-            if (!container && info.element.isBlock()) {
-                break;
+            if (bodyOrHtml || template) {
+                continue; // these close everything
             }
-            if (info.element.code == HTMLElements.TABLE && !tableBodyOrHtml) {
-                return -1; // current element not allowed to close a table
+            if (formatting) {
+                // the restructuring browsers do here is only possible for some elements
+                if (!element.isContainer() && info.element.isBlock()) {
+                    break;
+                }
+            }
+            else if (!special && info.element.isHtml5Special()) {
+                // e.g. </span> or an unknown end tag never closes a div or a p
+                return -1;
+            }
+            if (isScopeLimit(info.element.code, elementCode, tableOrPart)) {
+                return -1;
             }
             if (element.isParent(info.element)) {
                 break;

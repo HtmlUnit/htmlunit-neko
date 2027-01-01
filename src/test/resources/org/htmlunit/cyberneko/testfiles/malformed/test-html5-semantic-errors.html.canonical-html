@@ -5,16 +5,16 @@
 <nav>
 <a href="#">Link 1</a>
 <a href="#">Link 2</a>
-
+</nav></h1></header>
 <section>
 <h2>Section Title
 <p>Content
 </p><aside>
 <p>Sidebar
 </p></aside>
-
+</h2></section>
 <footer>
 <p>Footer
+</p></footer></article>
 
-
-</p></footer></h2></section></nav></h1></header></article></body></html>
+</body></html>

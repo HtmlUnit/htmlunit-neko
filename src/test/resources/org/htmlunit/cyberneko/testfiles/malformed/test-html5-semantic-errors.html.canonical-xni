@@ -27,6 +27,9 @@ characters 'Link 2'[(8,13,92) (8,19,98) false]
 endElement (localpart="a",rawname="a") [(8,19,98) (8,23,102) false]
 characters '
 '[(8,23,102) (9,1,103) false]
+endElement (localpart="nav",rawname="nav") [(-1,-1,-1) (-1,-1,-1) true]
+endElement (localpart="h1",rawname="h1") [(-1,-1,-1) (-1,-1,-1) true]
+endElement (localpart="header",rawname="header") [(9,1,103) (9,10,112) false]
 characters '
 '[(9,10,112) (10,1,113) false]
 startElement (localpart="section",rawname="section") [(10,1,113) (10,10,122) false]
@@ -49,6 +52,8 @@ endElement (localpart="p",rawname="p") [(-1,-1,-1) (-1,-1,-1) true]
 endElement (localpart="aside",rawname="aside") [(15,1,171) (15,9,179) false]
 characters '
 '[(15,9,179) (16,1,180) false]
+endElement (localpart="h2",rawname="h2") [(-1,-1,-1) (-1,-1,-1) true]
+endElement (localpart="section",rawname="section") [(16,1,180) (16,11,190) false]
 characters '
 '[(16,11,190) (17,1,191) false]
 startElement (localpart="footer",rawname="footer") [(17,1,191) (17,9,199) false]
@@ -57,18 +62,13 @@ characters '
 startElement (localpart="p",rawname="p") [(18,1,200) (18,4,203) false]
 characters 'Footer
 '[(18,4,203) (19,1,210) false]
+endElement (localpart="p",rawname="p") [(-1,-1,-1) (-1,-1,-1) true]
+endElement (localpart="footer",rawname="footer") [(-1,-1,-1) (-1,-1,-1) true]
+endElement (localpart="article",rawname="article") [(19,1,210) (19,11,220) false]
 characters '
 '[(19,11,220) (20,1,221) false]
 characters '
 '[(21,8,236) (22,1,237) false]
-endElement (localpart="p",rawname="p") [(-1,-1,-1) (-1,-1,-1) true]
-endElement (localpart="footer",rawname="footer") [(-1,-1,-1) (-1,-1,-1) true]
-endElement (localpart="h2",rawname="h2") [(-1,-1,-1) (-1,-1,-1) true]
-endElement (localpart="section",rawname="section") [(-1,-1,-1) (-1,-1,-1) true]
-endElement (localpart="nav",rawname="nav") [(-1,-1,-1) (-1,-1,-1) true]
-endElement (localpart="h1",rawname="h1") [(-1,-1,-1) (-1,-1,-1) true]
-endElement (localpart="header",rawname="header") [(-1,-1,-1) (-1,-1,-1) true]
-endElement (localpart="article",rawname="article") [(-1,-1,-1) (-1,-1,-1) true]
 endElement (localpart="body",rawname="body") [(20,1,221) (20,8,228) false]
 endElement (localpart="html",rawname="html") [(21,1,229) (21,8,236) false]
 endDocument [(22,1,237) (22,1,237) false]

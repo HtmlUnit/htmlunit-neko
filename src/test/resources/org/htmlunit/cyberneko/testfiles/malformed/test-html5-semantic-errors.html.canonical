@@ -20,7 +20,11 @@ Ahref #
 Ahref #
 "Link 2
 )a
-"\n\n
+"\n
+)nav
+)h1
+)header
+"\n
 (section
 "\n
 (h2
@@ -34,18 +38,17 @@ Ahref #
 "Sidebar\n
 )p
 )aside
-"\n\n
+"\n
+)h2
+)section
+"\n
 (footer
 "\n
 (p
-"Footer\n\n\n
+"Footer\n
 )p
 )footer
-)h2
-)section
-)nav
-)h1
-)header
 )article
+"\n\n
 )body
 )html
