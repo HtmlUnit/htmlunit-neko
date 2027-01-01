@@ -92,9 +92,14 @@ public class CanonicalXNITest extends AbstractCanonicalTest {
             }
         }
         catch (final AssertionFailedError e) {
+            if (pull) {
+                // the expected result is the one of runTest(), there is no separate file for it
+                throw e;
+            }
+
             String path = dataFile.getAbsolutePath();
             path = path.substring(path.indexOf("\\testfiles\\") + 11);
-            final File output = new File(OUTOUT_DIR, path + (pull ? ".canonical-xni-pull" : ".canonical-xni"));
+            final File output = new File(OUTOUT_DIR, path + ".canonical-xni");
             Files.createDirectories(Path.of(output.getParentFile().getPath()));
             try (PrintWriter pw = new PrintWriter(Files.newOutputStream(output.toPath()))) {
                 pw.print(domDataLines);
