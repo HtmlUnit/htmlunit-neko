@@ -1,1 +1,1 @@
-<html><head></head><body><a href="1">1<object></object></a><a href="2">2</a></body></html>
+<html><head></head><body><a href="1">1<object><a href="2">2</a></object></a></body></html>

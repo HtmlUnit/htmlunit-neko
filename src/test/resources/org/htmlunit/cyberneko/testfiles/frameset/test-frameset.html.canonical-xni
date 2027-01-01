@@ -14,5 +14,7 @@ emptyElement (localpart="frame",rawname="frame") [(3,3,65) (3,33,95) false]
 characters '
 '[(3,33,95) (4,1,96) false]
 endElement (localpart="frameset",rawname="frameset") [(4,1,96) (4,12,107) false]
+characters '
+'[(4,19,114) (5,1,115) false]
 endElement (localpart="html",rawname="html") [(-1,-1,-1) (-1,-1,-1) true]
 endDocument [(5,1,115) (5,1,115) false]

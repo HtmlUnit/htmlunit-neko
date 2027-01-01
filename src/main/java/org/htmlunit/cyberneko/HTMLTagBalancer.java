@@ -985,6 +985,11 @@ public class HTMLTagBalancer
         }
 
         fForeignElement_ = false;
+        if (elementCode == HTMLElements.IMAGE && !isInForeignContent()) {
+            // <image> is <img> (HTML spec)
+            startElement(createQName(fNamesElems == NAMES_UPPERCASE ? "IMG" : "img"), attrs, augs);
+            return;
+        }
         if (isInForeignContent()) {
             if (!isForeignBreakout(element, attrs)) {
                 startForeignElement(element, elem, attrs, augs);
@@ -1139,7 +1144,7 @@ public class HTMLTagBalancer
         }
 
         // check proper parent
-        if (element.parent != null) {
+        if (element.parent != null && !(fSeenFramesetElement && elementCode == HTMLElements.NOFRAMES)) {
             final HTMLElements.Element preferedParent = element.parent[0];
             if (fDocumentFragment
                     && !fSeenRealHtmlElement
@@ -1272,6 +1277,7 @@ public class HTMLTagBalancer
 
                 // should we stop searching?
                 if (info.element.code == HTMLElements.TEMPLATE
+                        || isMarkerElement(info.element.code)
                         || info.element.isBlock() || element.isParent(info.element)) {
                     break;
                 }
@@ -1529,6 +1535,12 @@ public class HTMLTagBalancer
             return;
         }
 
+        if (fSeenFramesetElement
+                && (fElementStack.length == 0 || fElementStack.peek().element.code != HTMLElements.NOFRAMES)) {
+            framesetCharacters(text, augs);
+            return;
+        }
+
         // the field check first, it keeps this method small for the common case
         if (headEndEntry_ != null && holdBackAfterHeadWhitespace(text, augs)) {
             return;
@@ -1611,6 +1623,19 @@ public class HTMLTagBalancer
         }
         else if (fElementStack.length > 0 && fElementStack.peek().element.code == HTMLElements.OPTION) {
             popAndEnd();
+        }
+    }
+
+    // only the whitespace of a text in or after a frameset is used
+    private void framesetCharacters(final XMLString text, final Augmentations augs) {
+        final XMLString whitespace = new XMLString();
+        for (int i = 0; i < text.length(); i++) {
+            if (HTMLScanner.isHtmlWhitespace(text.charAt(i))) {
+                whitespace.append(text.charAt(i));
+            }
+        }
+        if (whitespace.length() > 0 && documentHandler_ != null) {
+            documentHandler_.characters(whitespace, augs);
         }
     }
 
@@ -1758,8 +1783,11 @@ public class HTMLTagBalancer
             return;
         }
 
-        // accept only frame and frameset within frameset
-        if (fSeenFramesetElement && elementCode != HTMLElements.FRAME && elementCode != HTMLElements.FRAMESET) {
+        // accept only frame, frameset and noframes within frameset
+        if (fSeenFramesetElement
+                && elementCode != HTMLElements.FRAME
+                && elementCode != HTMLElements.FRAMESET
+                && elementCode != HTMLElements.NOFRAMES) {
             notifyDiscardedEndElement(element, augs);
             return;
         }
@@ -1803,6 +1831,11 @@ public class HTMLTagBalancer
         // no matching tag found
         if (depth == -1) {
             if (elementCode == HTMLElements.P) {
+                if (!fSeenBodyElement && !fDocumentFragment && !fElementStack.isOpen(HTMLElements.TEMPLATE)) {
+                    // ignored in front of the body (HTML spec, all insertion modes up to "after head")
+                    notifyDiscardedEndElement(element, augs);
+                    return;
+                }
                 // A rejected synthesized start tag must not cause another retry.
                 if (forceStartElementParentCreated(element, fEmptyXMLAttributes, synthesizedAugs())) {
                     endElement(element, augs);
