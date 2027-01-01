@@ -197,6 +197,7 @@ parser.setFeature(HTMLScanner.PLAIN_ATTRIBUTE_VALUES, true);
 | **OVERRIDE_DOCTYPE** | `false` | Override any existing DOCTYPE declaration with the values specified in the `DOCTYPE_PUBID` and `DOCTYPE_SYSID` properties. Useful for forcing a specific document type. |
 | **INSERT_DOCTYPE** | `false` | Automatically insert a DOCTYPE declaration if none is present in the document. Uses the values from `DOCTYPE_PUBID` and `DOCTYPE_SYSID` properties. |
 | **FRAGMENT_QUIRKS_MODE** | `false` | (`HTMLTagBalancer`, since 6.0.0) The document around a fragment is in quirks mode: a `<table>` inside a `<p>` does not close the `p`. Only for fragments; the mode of a whole document depends on its DOCTYPE. |
+| **FOREIGN_NAMESPACES** | `true` | (`HTMLTagBalancer`, since 6.0.0) Report the namespace of the `svg` and MathML elements as defined by the HTML spec. Disable this to use only the `xmlns` attributes, e.g. for XHTML. No effect if the SAX feature `namespaces` is off. |
 
 #### Tag and Element Processing
 
@@ -720,6 +721,8 @@ The following changes bring the result closer to the HTML spec and the browsers:
 - **SVG and MathML** have their own parsing rules: HTML inside `foreignObject`, `desc` and `title` stays there (before, a `div`, `p`
   or `table` closed the `svg`), every element can be self-closed (`<svg><style/>`), `title`, `style` and `script` are no
   raw text, and a CDATA section is text instead of a comment.
+- The elements inside of `svg` and `math` are reported with the **SVG and MathML namespace** (SAX and XNI), also without an `xmlns`
+  attribute; HTML inside `foreignObject` no longer inherits the namespace of the `svg`. See `HTMLTagBalancer.FOREIGN_NAMESPACES`.
 - **Tables**: a new cell, row, section or caption closes everything in the one before. An unclosed `h1`, `pre`, `button`... no longer makes
   the next cell a child of it. With a standards mode doctype a `table` closes an open `p`.
   A fragment is parsed in standards mode too, see `HTMLTagBalancer.FRAGMENT_QUIRKS_MODE`.

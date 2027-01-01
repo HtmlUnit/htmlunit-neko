@@ -15,11 +15,11 @@ characters '
 startElement (localpart="body",rawname="body") [(6,1,55) (6,7,61) false]
 characters '
 '[(6,7,61) (7,1,62) false]
-startElement (localpart="math",rawname="math") [(7,1,62) (7,7,68) false]
-startElement (localpart="mtext",rawname="mtext") [(7,7,68) (7,14,75) false]
+startElement (localpart="math",rawname="math",uri="http://www.w3.org/1998/Math/MathML") [(7,1,62) (7,7,68) false]
+startElement (localpart="mtext",rawname="mtext",uri="http://www.w3.org/1998/Math/MathML") [(7,7,68) (7,14,75) false]
 characters 'a<b'[(7,14,75) (7,29,90) false]
-endElement (localpart="mtext",rawname="mtext") [(7,29,90) (7,37,98) false]
-endElement (localpart="math",rawname="math") [(7,37,98) (7,44,105) false]
+endElement (localpart="mtext",rawname="mtext",uri="http://www.w3.org/1998/Math/MathML") [(7,29,90) (7,37,98) false]
+endElement (localpart="math",rawname="math",uri="http://www.w3.org/1998/Math/MathML") [(7,37,98) (7,44,105) false]
 characters '
 '[(7,44,105) (8,1,106) false]
 characters '

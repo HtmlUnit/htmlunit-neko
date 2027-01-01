@@ -97,6 +97,20 @@ public class HTMLTagBalancer
     public static final String FRAGMENT_QUIRKS_MODE
                             = "http://cyberneko.org/html/features/balance-tags/fragment-quirks-mode";
 
+    /**
+     * Feature: svg and MathML elements are reported with their namespace like the HTML spec defines it, {@code xmlns}
+     * attributes do not matter. The default is {@code true}. If disabled only the {@code xmlns} attributes are used,
+     * e.g. for xhtml. There is no effect if the feature {@code http://xml.org/sax/features/namespaces} is off.
+     */
+    public static final String FOREIGN_NAMESPACES
+                            = "http://cyberneko.org/html/features/balance-tags/foreign-namespaces";
+
+    /** The namespace of the svg elements. */
+    public static final String SVG_URI = "http://www.w3.org/2000/svg";
+
+    /** The namespace of the MathML elements. */
+    public static final String MATHML_URI = "http://www.w3.org/1998/Math/MathML";
+
     /** Ignore outside content. */
     protected static final String IGNORE_OUTSIDE_CONTENT
                             = "http://cyberneko.org/html/features/balance-tags/ignore-outside-content";
@@ -109,6 +123,7 @@ public class HTMLTagBalancer
         DOCUMENT_FRAGMENT,
         IGNORE_OUTSIDE_CONTENT,
         FRAGMENT_QUIRKS_MODE,
+        FOREIGN_NAMESPACES,
     };
 
     /** Recognized features defaults. */
@@ -119,6 +134,7 @@ public class HTMLTagBalancer
         Boolean.FALSE,
         Boolean.FALSE,
         Boolean.FALSE,
+        Boolean.TRUE,
     };
 
     // properties
@@ -464,6 +480,9 @@ public class HTMLTagBalancer
     // false if the scanner sends the content of noscript as text
     private boolean fParseNoscriptContent_;
 
+    // true if svg and MathML elements are reported with their namespace
+    private boolean fForeignNamespaces_;
+
     // true if the last start tag created an element inside svg or math
     private boolean fForeignElement_;
 
@@ -602,6 +621,7 @@ public class HTMLTagBalancer
         endElementsBuffer_.clear();
         headEndEntry_ = null;
         afterHeadContent_.clear();
+        fForeignNamespaces_ = fNamespaces && xmlParserConfiguration.getFeature(FOREIGN_NAMESPACES);
         fQuirksMode_ = !fDocumentFragment || xmlParserConfiguration.getFeature(FRAGMENT_QUIRKS_MODE);
         fAfterEndTag_ = -1;
         afterBodyContent_.clear();
@@ -731,10 +751,11 @@ public class HTMLTagBalancer
                 final Element elt = htmlConfiguration_.getHtmlElements().getElement(name.getLocalpart());
                 if (isInForeignContent()) {
                     // the attributes of the context are not known, so annotation-xml is no integration point
-                    fElementStack.push(new ForeignInfo(elt, name, null, isIntegrationPoint(elt, null)));
+                    fElementStack.push(new ForeignInfo(elt, name, null, isIntegrationPoint(elt, null),
+                                                        getForeignNamespace(elt)));
                 }
                 else if (isForeignRoot(elt)) {
-                    fElementStack.push(new ForeignInfo(elt, name, null, false));
+                    fElementStack.push(new ForeignInfo(elt, name, null, false, getRootNamespace(elt)));
                 }
                 else {
                     fElementStack.push(new Info(elt, name));
@@ -1097,6 +1118,9 @@ public class HTMLTagBalancer
                 popAndEnd();
             }
         }
+        if (fForeignNamespaces_) {
+            setNamespace(element, elem);
+        }
 
         // HTML5: a new <a> or <nobr> closes an open one of the same type, even across
         // intervening elements (see closeAndReopenThroughElement). Other formatting
@@ -1409,7 +1433,8 @@ public class HTMLTagBalancer
                     || fElementStack.isOpen(HTMLElements.A)
                     || fElementStack.isOpen(HTMLElements.NOBR);
             fElementStack.push(isForeignRoot(element)
-                                ? new ForeignInfo(element, elem, keepAttrs ? attrs : null, false)
+                                ? new ForeignInfo(element, elem, keepAttrs ? attrs : null, false,
+                                                    getRootNamespace(element))
                                 : new Info(element, elem, keepAttrs ? attrs : null));
 
             if (attrs == null) {
@@ -1441,6 +1466,11 @@ public class HTMLTagBalancer
         final XMLAttributes attributes = attrs == null ? fEmptyXMLAttributes : attrs;
         fForeignElement_ = true;
 
+        final String namespace = getForeignNamespace(element);
+        if (fForeignNamespaces_) {
+            elem.setUri(namespace);
+        }
+
         if (fElementStack.length >= fMaxElementDepth_) {
             if (documentHandler_ != null) {
                 documentHandler_.emptyElement(elem, attributes, augs);
@@ -1451,7 +1481,7 @@ public class HTMLTagBalancer
         // the attributes are needed if an open <a> or <nobr> around the svg gets re-opened
         final boolean keepAttrs = fElementStack.isOpen(HTMLElements.A) || fElementStack.isOpen(HTMLElements.NOBR);
         fElementStack.push(new ForeignInfo(element, elem, keepAttrs ? attributes : null,
-                                                isIntegrationPoint(element, attributes)));
+                                                isIntegrationPoint(element, attributes), namespace));
         if (documentHandler_ != null) {
             callStartElement(elem, attributes, augs);
         }
@@ -1474,6 +1504,38 @@ public class HTMLTagBalancer
     private static boolean isForeignRoot(final HTMLElements.Element element) {
         return element.code == HTMLElements.SVG
                 || (element.code == HTMLElements.UNKNOWN && "MATH".equals(element.name));
+    }
+
+    /** Returns the namespace of an element that starts svg or math. */
+    private static String getRootNamespace(final HTMLElements.Element element) {
+        return element.code == HTMLElements.SVG ? SVG_URI : MATHML_URI;
+    }
+
+    /**
+     * Returns the namespace of a new element inside svg or math; this is the one of the current element, only a svg
+     * is also possible inside of an annotation-xml.
+     */
+    private String getForeignNamespace(final HTMLElements.Element element) {
+        final ForeignInfo parent = (ForeignInfo) fElementStack.peek();
+        if (element.code == HTMLElements.SVG && "ANNOTATION-XML".equals(parent.element.name)) {
+            return SVG_URI;
+        }
+        return parent.namespace_;
+    }
+
+    /**
+     * Sets the namespace of a svg or math element, and of an html element (without a prefix) that has the one of the
+     * svg or math around; the {@link NamespaceBinder} does not know that e.g. the content of a {@code foreignObject}
+     * is html.
+     */
+    private static void setNamespace(final HTMLElements.Element element, final QName elem) {
+        if (isForeignRoot(element)) {
+            elem.setUri(getRootNamespace(element));
+        }
+        else if ((SVG_URI.equals(elem.getUri()) || MATHML_URI.equals(elem.getUri()))
+                && (elem.getPrefix() == null || elem.getPrefix().isEmpty())) {
+            elem.setUri(NamespaceBinder.XHTML_1_0_URI);
+        }
     }
 
     /** Checks for the svg and MathML elements with html content. */
@@ -2730,10 +2792,14 @@ public class HTMLTagBalancer
         /** True for elements with html content (e.g. foreignObject). */
         final boolean integrationPoint_;
 
+        /** The namespace, independent of the feature. */
+        final String namespace_;
+
         ForeignInfo(final HTMLElements.Element element, final QName qname,
-                        final XMLAttributes attributes, final boolean integrationPoint) {
+                        final XMLAttributes attributes, final boolean integrationPoint, final String namespace) {
             super(element, qname, attributes);
             integrationPoint_ = integrationPoint;
+            namespace_ = namespace;
         }
     }
 

@@ -15,8 +15,8 @@ characters '
 startElement (localpart="body",rawname="body") [(6,1,55) (6,7,61) false]
 characters '
 '[(6,7,61) (7,1,62) false]
-startElement (localpart="svg",rawname="svg") [(7,1,62) (7,7,68) false]
-endElement (localpart="svg",rawname="svg") [(7,1,62) (7,7,68) false]
+startElement (localpart="svg",rawname="svg",uri="http://www.w3.org/2000/svg") [(7,1,62) (7,7,68) false]
+endElement (localpart="svg",rawname="svg",uri="http://www.w3.org/2000/svg") [(7,1,62) (7,7,68) false]
 startElement (localpart="p",rawname="p") [(7,7,68) (7,10,71) false]
 characters 'x'[(7,10,71) (7,11,72) false]
 endElement (localpart="p",rawname="p") [(7,11,72) (7,15,76) false]
