@@ -25,7 +25,6 @@ import java.nio.charset.Charset;
 import java.util.Locale;
 
 import org.htmlunit.cyberneko.HTMLElements.Element;
-import org.htmlunit.cyberneko.io.FastSingleByteReader;
 import org.htmlunit.cyberneko.io.PlaybackInputStream;
 import org.htmlunit.cyberneko.util.FastNameSet;
 import org.htmlunit.cyberneko.util.MiniStack;
@@ -599,6 +598,21 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
     /** Reusable character buffer for the main CurrentEntity across parses. */
     private char[] fReusableBuffer_;
 
+    /** Reusable byte buffer for top-level FastCharsetReaders across parses. */
+    private byte[] fDecodeBuffer_;
+
+    private byte[] acquireDecodeBuffer(final boolean topLevel) {
+        if (!topLevel) {
+            return new byte[1024];
+        }
+        byte[] buf = fDecodeBuffer_;
+        if (buf == null) {
+            buf = new byte[FastCharsetReaders.DEFAULT_BYTE_BUFFER_SIZE];
+            fDecodeBuffer_ = buf;
+        }
+        return buf;
+    }
+
     final HTMLConfiguration htmlConfiguration_;
 
     /**
@@ -646,7 +660,8 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                     return new StringReader("\uFFFD");
                 }
                 final InputStream byteStream = inputSource.getByteStream();
-                final Reader fastReader = FastSingleByteReader.forEncoding(byteStream, fJavaEncoding);
+                final Reader fastReader = FastCharsetReaders.tryCreate(
+                        byteStream, fJavaEncoding, acquireDecodeBuffer(false));
                 if (fastReader != null) {
                     return fastReader;
                 }
@@ -1306,7 +1321,8 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                 reader = new StringReader("\uFFFD");
             }
             else {
-                final Reader fastReader = FastSingleByteReader.forEncoding(fByteStream, fJavaEncoding);
+                final Reader fastReader = FastCharsetReaders.tryCreate(
+                        fByteStream, fJavaEncoding, acquireDecodeBuffer(true));
                 reader = fastReader != null ? fastReader : new InputStreamReader(fByteStream, fJavaEncoding);
             }
 
@@ -4008,7 +4024,8 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                     // change the charset
                     else {
                         fJavaEncoding = javaEncoding;
-                        final Reader fastReader = FastSingleByteReader.forEncoding(fByteStream, javaEncoding);
+                        final Reader fastReader = FastCharsetReaders.tryCreate(
+                                fByteStream, javaEncoding, acquireDecodeBuffer(true));
                         fCurrentEntity.setStream(
                                 fastReader != null ? fastReader : new InputStreamReader(fByteStream, javaEncoding),
                                 javaEncoding);

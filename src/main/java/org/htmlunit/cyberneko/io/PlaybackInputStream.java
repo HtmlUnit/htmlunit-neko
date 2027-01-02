@@ -255,6 +255,19 @@ public final class PlaybackInputStream extends InputStream {
         }
     }
 
+    @Override
+    public int available() throws IOException {
+        int avail = Math.max(0, pushbackLength_ - pushbackOffset_);
+        if (playback_ && byteBuffer_ != null && byteOffset_ < byteLength_) {
+            avail += byteLength_ - byteOffset_;
+        }
+        final int streamAvail = in_.available();
+        if (streamAvail > 0) {
+            avail = avail > Integer.MAX_VALUE - streamAvail ? Integer.MAX_VALUE : avail + streamAvail;
+        }
+        return avail;
+    }
+
     /** Read a byte. */
     @Override
     public int read() throws IOException {

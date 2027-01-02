@@ -128,5 +128,41 @@ public class DOMFragmentParserTest {
         final String str2 = writer.writeToString(fragment2);
         assertEquals(str1, str2);
     }
+
+    /**
+     * Multi-chunk text and CDATA runs should coalesce into a single DOM node across reused parses.
+     * @throws Exception on error
+     */
+    @Test
+    public void coalesceLargeMultiChunkTextAndCdataAndReuse() throws Exception {
+        final String largeText = "abcd1234".repeat(2500);
+        final String cdataBody = "xyz987".repeat(1500);
+        final String html = "<div>" + largeText + "</div><p><![CDATA[" + cdataBody + "]]></p>"
+                + "<span>short</span>";
+
+        final HTMLDocument document = new HTMLDocumentImpl();
+        final DOMFragmentParser parser = new DOMFragmentParser();
+        parser.setFeature("http://cyberneko.org/html/features/scanner/cdata-sections", true);
+
+        for (int i = 0; i < 2; i++) {
+            final DocumentFragment fragment = document.createDocumentFragment();
+            parser.parse(new InputSource(new StringReader(html)), fragment);
+
+            final Node div = fragment.getFirstChild();
+            assertEquals(1, div.getChildNodes().getLength());
+            assertEquals(Node.TEXT_NODE, div.getFirstChild().getNodeType());
+            assertEquals(largeText, div.getFirstChild().getNodeValue());
+
+            final Node p = div.getNextSibling();
+            assertEquals(1, p.getChildNodes().getLength());
+            assertEquals(Node.CDATA_SECTION_NODE, p.getFirstChild().getNodeType());
+            assertEquals(cdataBody, p.getFirstChild().getNodeValue());
+
+            final Node span = p.getNextSibling();
+            assertEquals(1, span.getChildNodes().getLength());
+            assertEquals(Node.TEXT_NODE, span.getFirstChild().getNodeType());
+            assertEquals("short", span.getFirstChild().getNodeValue());
+        }
+    }
 }
 

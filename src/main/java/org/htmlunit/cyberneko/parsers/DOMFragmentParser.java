@@ -41,14 +41,12 @@ import org.htmlunit.cyberneko.xerces.xni.parser.XMLErrorHandler;
 import org.htmlunit.cyberneko.xerces.xni.parser.XMLInputSource;
 import org.htmlunit.cyberneko.xerces.xni.parser.XMLParseException;
 import org.htmlunit.cyberneko.xerces.xni.parser.XMLParserConfiguration;
-import org.w3c.dom.CDATASection;
 import org.w3c.dom.Comment;
 import org.w3c.dom.Document;
 import org.w3c.dom.DocumentFragment;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
 import org.w3c.dom.ProcessingInstruction;
-import org.w3c.dom.Text;
 import org.xml.sax.ErrorHandler;
 import org.xml.sax.InputSource;
 import org.xml.sax.SAXException;
@@ -92,8 +90,11 @@ public class DOMFragmentParser implements XMLDocumentHandler {
     /** True if within a CDATA section. */
     private boolean inCDATASection_;
 
+    /** Maximum coalescing buffer capacity retained across parses. */
+    private static final int MAX_RETAINED_TEXT_BUFFER_CAPACITY = 65_536;
+
     /** Coalescing buffer for consecutive character / CDATA chunks. */
-    private final XMLString textBuffer_ = new XMLString();
+    private final XMLString textBuffer_ = new XMLString(128);
 
     /** Whether buffered content in {@link #textBuffer_} belongs to a CDATA section. */
     private boolean bufferedTextIsCData_;
@@ -183,7 +184,7 @@ public class DOMFragmentParser implements XMLDocumentHandler {
             else {
                 textBuffer_.clear();
             }
-            textBuffer_.shrinkIfOversized(8192);
+            textBuffer_.shrinkIfOversized(MAX_RETAINED_TEXT_BUFFER_CAPACITY);
             if (coreDoc != null && prevErrorChecking) {
                 coreDoc.setStrictErrorChecking(true);
             }
@@ -329,26 +330,27 @@ public class DOMFragmentParser implements XMLDocumentHandler {
         if (textBuffer_.length() == 0) {
             return;
         }
+        final boolean isCData = bufferedTextIsCData_;
+        bufferedTextIsCData_ = false;
         final String data = textBuffer_.toString();
         textBuffer_.clear();
 
-        if (bufferedTextIsCData_) {
-            final Node node = currentNode_.getLastChild();
+        final Node node = currentNode_.getLastChild();
+        if (isCData) {
             if (node != null && node.getNodeType() == Node.CDATA_SECTION_NODE) {
-                ((CDATASection) node).appendData(data);
+                final String prev = node.getNodeValue();
+                node.setNodeValue(prev == null || prev.isEmpty() ? data : prev + data);
             }
             else {
                 currentNode_.appendChild(document_.createCDATASection(data));
             }
         }
+        else if (node != null && node.getNodeType() == Node.TEXT_NODE) {
+            final String prev = node.getNodeValue();
+            node.setNodeValue(prev == null || prev.isEmpty() ? data : prev + data);
+        }
         else {
-            final Node node = currentNode_.getLastChild();
-            if (node != null && node.getNodeType() == Node.TEXT_NODE) {
-                ((Text) node).appendData(data);
-            }
-            else {
-                currentNode_.appendChild(document_.createTextNode(data));
-            }
+            currentNode_.appendChild(document_.createTextNode(data));
         }
     }
 
