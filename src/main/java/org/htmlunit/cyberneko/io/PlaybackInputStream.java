@@ -79,14 +79,11 @@ public final class PlaybackInputStream extends InputStream {
 
     // buffer info
 
-    /** Byte buffer. */
+    /** Byte buffer (allocated lazily when recording starts). */
     private byte[] byteBuffer_;
 
     /** The maximum number of bytes recorded; when more are read, the recording stops. */
     private final int maxPlaybackBytes_;
-
-    /** True while the BOM is detected; these bytes are always recorded (pushback). */
-    private boolean detecting_;
 
     /** Offset into byte buffer during playback. */
     private int byteOffset_ = 0;
@@ -94,11 +91,12 @@ public final class PlaybackInputStream extends InputStream {
     /** Length of bytes read into byte buffer. */
     private int byteLength_ = 0;
 
-    /** Pushback offset. */
-    private int pushbackOffset_ = 0;
-
-    /** Pushback length. */
-    private int pushbackLength_ = 0;
+    /** Inline pushback storage for up to 3 bytes read during BOM detection. */
+    private byte probe0_;
+    private byte probe1_;
+    private byte probe2_;
+    private int probeOffset_ = 0;
+    private int probeLength_ = 0;
 
     /** Our inputstream. */
     private final InputStream in_;
@@ -124,7 +122,7 @@ public final class PlaybackInputStream extends InputStream {
     public PlaybackInputStream(final InputStream inputStream, final int maxPlaybackBytes) {
         in_ = inputStream;
         maxPlaybackBytes_ = Math.max(0, maxPlaybackBytes);
-        byteBuffer_ = new byte[Math.max(4, Math.min(INITIAL_BUFFER_SIZE, maxPlaybackBytes_))];
+        cleared_ = maxPlaybackBytes_ == 0;
     }
 
     /**
@@ -152,60 +150,84 @@ public final class PlaybackInputStream extends InputStream {
             }
         }
 
-        detecting_ = true;
-        try {
-            detectBom(encodings);
-        }
-        finally {
-            detecting_ = false;
-        }
+        detectBom(encodings);
     }
 
     private void detectBom(final String[] encodings) throws IOException {
-        final int b1 = read();
+        final int b1 = in_.read();
         if (b1 == -1) {
             return;
         }
-        final int b2 = read();
+        final int b2 = in_.read();
         if (b2 == -1) {
-            pushbackLength_ = 1;
+            storeProbe((byte) b1);
             return;
         }
         // UTF-8 BOM: 0xEFBBBF
         if (b1 == 0xEF && b2 == 0xBB) {
-            final int b3 = read();
+            final int b3 = in_.read();
             if (b3 == 0xBF) {
-                pushbackOffset_ = 3;
-                // a playback starts behind the BOM
-                byteOffset_ = 3;
                 encodings[0] = "UTF-8";
                 encodings[1] = "UTF8";
                 return;
             }
             // only the bytes read can be pushed back
-            pushbackLength_ = b3 == -1 ? 2 : 3;
+            if (b3 == -1) {
+                storeProbe((byte) b1, (byte) b2);
+            }
+            else {
+                storeProbe((byte) b1, (byte) b2, (byte) b3);
+            }
         }
-
         // UTF-16 LE BOM: 0xFFFE
         else if (b1 == 0xFF && b2 == 0xFE) {
-            pushbackOffset_ = 2;
-            byteOffset_ = 2;
             encodings[0] = "UTF-16";
             encodings[1] = "UnicodeLittleUnmarked";
-            return;
         }
-
         // UTF-16 BE BOM: 0xFEFF
         else if (b1 == 0xFE && b2 == 0xFF) {
-            pushbackOffset_ = 2;
-            byteOffset_ = 2;
             encodings[0] = "UTF-16";
             encodings[1] = "UnicodeBigUnmarked";
-            return;
         }
         else {
-            // unknown
-            pushbackLength_ = 2;
+            storeProbe((byte) b1, (byte) b2);
+        }
+    }
+
+    private void storeProbe(final byte b0) {
+        probe0_ = b0;
+        probeOffset_ = 0;
+        probeLength_ = 1;
+    }
+
+    private void storeProbe(final byte b0, final byte b1) {
+        probe0_ = b0;
+        probe1_ = b1;
+        probeOffset_ = 0;
+        probeLength_ = 2;
+    }
+
+    private void storeProbe(final byte b0, final byte b1, final byte b2) {
+        probe0_ = b0;
+        probe1_ = b1;
+        probe2_ = b2;
+        probeOffset_ = 0;
+        probeLength_ = 3;
+    }
+
+    private byte nextProbeByte() {
+        final int idx = probeOffset_++;
+        if (probeOffset_ >= probeLength_) {
+            probeOffset_ = 0;
+            probeLength_ = 0;
+        }
+        switch (idx) {
+            case 0:
+                return probe0_;
+            case 1:
+                return probe1_;
+            default:
+                return probe2_;
         }
     }
 
@@ -221,11 +243,16 @@ public final class PlaybackInputStream extends InputStream {
 
     /** Playback buffer contents. */
     public void playback() {
-        playback_ = true;
         if (byteOffset_ >= byteLength_) {
             // nothing to play back (e.g. only a BOM was read)
             cleared_ = true;
+            playback_ = false;
             byteBuffer_ = null;
+            byteOffset_ = 0;
+            byteLength_ = 0;
+        }
+        else {
+            playback_ = true;
         }
     }
 
@@ -239,25 +266,15 @@ public final class PlaybackInputStream extends InputStream {
     public void clear() {
         if (!playback_) {
             cleared_ = true;
-            releaseBuffer();
-        }
-    }
-
-    /** Releases the buffer; bytes still to be pushed back are kept. */
-    private void releaseBuffer() {
-        if (pushbackOffset_ < pushbackLength_) {
-            if (byteBuffer_.length > 8) {
-                byteBuffer_ = Arrays.copyOf(byteBuffer_, pushbackLength_);
-            }
-        }
-        else {
             byteBuffer_ = null;
+            byteOffset_ = 0;
+            byteLength_ = 0;
         }
     }
 
     @Override
     public int available() throws IOException {
-        int avail = Math.max(0, pushbackLength_ - pushbackOffset_);
+        int avail = probeLength_ - probeOffset_;
         if (playback_ && byteBuffer_ != null && byteOffset_ < byteLength_) {
             avail += byteLength_ - byteOffset_;
         }
@@ -274,16 +291,10 @@ public final class PlaybackInputStream extends InputStream {
         if (DEBUG_PLAYBACK) {
             System.out.println("(read");
         }
-        // bytes pushed back by the BOM detection are returned even after a clear()
-        if (pushbackOffset_ < pushbackLength_) {
-            return byteBuffer_[pushbackOffset_++] & 0xFF;
-        }
-        if (cleared_) {
-            return in_.read();
-        }
         if (playback_) {
             final int c = byteBuffer_[byteOffset_++] & 0xFF;
             if (byteOffset_ == byteLength_) {
+                playback_ = false;
                 cleared_ = true;
                 byteBuffer_ = null;
             }
@@ -291,6 +302,17 @@ public final class PlaybackInputStream extends InputStream {
                 System.out.println(")read -> " + (char) c);
             }
             return c;
+        }
+        // bytes pushed back by the BOM detection are returned even after a clear()
+        if (probeOffset_ < probeLength_) {
+            final int c = nextProbeByte() & 0xFF;
+            if (!cleared_ && reserve(1)) {
+                byteBuffer_[byteLength_++] = (byte) c;
+            }
+            return c;
+        }
+        if (cleared_) {
+            return in_.read();
         }
         final int c = in_.read();
         if (c != -1 && reserve(1)) {
@@ -314,18 +336,8 @@ public final class PlaybackInputStream extends InputStream {
         if (DEBUG_PLAYBACK) {
             System.out.println(")read(" + offset + ',' + length + ')');
         }
-        // bytes pushed back by the BOM detection are returned even after a clear()
-        if (pushbackOffset_ < pushbackLength_) {
-            int count = pushbackLength_ - pushbackOffset_;
-            if (count > length) {
-                count = length;
-            }
-            System.arraycopy(byteBuffer_, pushbackOffset_, array, offset, count);
-            pushbackOffset_ += count;
-            return count;
-        }
-        if (cleared_) {
-            return in_.read(array, offset, length);
+        if (length == 0) {
+            return 0;
         }
         if (playback_) {
             if (byteOffset_ + length > byteLength_) {
@@ -334,10 +346,43 @@ public final class PlaybackInputStream extends InputStream {
             System.arraycopy(byteBuffer_, byteOffset_, array, offset, length);
             byteOffset_ += length;
             if (byteOffset_ == byteLength_) {
+                playback_ = false;
                 cleared_ = true;
                 byteBuffer_ = null;
             }
             return length;
+        }
+        // bytes pushed back by the BOM detection are returned even after a clear()
+        if (probeOffset_ < probeLength_) {
+            final int avail = probeLength_ - probeOffset_;
+            final int toCopy = Math.min(avail, length);
+            for (int i = 0; i < toCopy; i++) {
+                array[offset + i] = nextProbeByte();
+            }
+            if (!cleared_ && reserve(toCopy)) {
+                System.arraycopy(array, offset, byteBuffer_, byteLength_, toCopy);
+                byteLength_ += toCopy;
+            }
+            // Avoid returning a tiny 2-3 byte BOM-probe chunk when more bytes are ready without blocking.
+            if (toCopy < length && probeOffset_ >= probeLength_ && in_.available() > 0) {
+                try {
+                    final int extra = in_.read(array, offset + toCopy, length - toCopy);
+                    if (extra > 0) {
+                        if (!cleared_ && reserve(extra)) {
+                            System.arraycopy(array, offset + toCopy, byteBuffer_, byteLength_, extra);
+                            byteLength_ += extra;
+                        }
+                        return toCopy + extra;
+                    }
+                }
+                catch (final IOException ignored) {
+                    return toCopy;
+                }
+            }
+            return toCopy;
+        }
+        if (cleared_) {
+            return in_.read(array, offset, length);
         }
         final int count = in_.read(array, offset, length);
         if (count > 0 && reserve(count)) {
@@ -361,17 +406,23 @@ public final class PlaybackInputStream extends InputStream {
      */
     private boolean reserve(final int count) {
         final int needed = byteLength_ + count;
-        if (!detecting_ && (needed > maxPlaybackBytes_ || needed < 0)) {
+        if (needed > maxPlaybackBytes_ || needed < 0) {
             cleared_ = true;
-            releaseBuffer();
+            byteBuffer_ = null;
+            byteOffset_ = 0;
+            byteLength_ = 0;
             return false;
+        }
+        if (byteBuffer_ == null) {
+            byteBuffer_ = new byte[Math.min(maxPlaybackBytes_, Math.max(INITIAL_BUFFER_SIZE, needed))];
+            return true;
         }
         if (needed > byteBuffer_.length) {
             int size = byteBuffer_.length * 2;
             if (size < needed || size < 0) {
                 size = needed;
             }
-            if (!detecting_ && size > maxPlaybackBytes_) {
+            if (size > maxPlaybackBytes_) {
                 size = maxPlaybackBytes_;
             }
             byteBuffer_ = Arrays.copyOf(byteBuffer_, size);

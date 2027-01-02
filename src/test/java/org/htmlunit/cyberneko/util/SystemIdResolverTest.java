@@ -170,4 +170,24 @@ public class SystemIdResolverTest {
         assertThrows(MalformedURLException.class, () -> SystemIdResolver.toURL("foo.html"));
         assertThrows(MalformedURLException.class, () -> SystemIdResolver.toURL("abc:x"));
     }
+
+    /**
+     * Simple unreserved relative segments take the cached user.dir fast path while special forms do not.
+     */
+    @Test
+    public void simpleRelativeSegmentFastPathMatchesResolve() {
+        final String dir = userDir();
+        for (final String name : new String[] {"simple.html", "utf8", "foo_bar-1.2~test", "a.html"}) {
+            final String expected = "file://" + dir + name;
+            assertEquals(expected, SystemIdResolver.expandSystemId(name, null), name);
+            assertEquals(expected, SystemIdResolver.expandSystemId(name, ""), name);
+            assertEquals(expected, SystemIdResolver.expandSystemId(name, name), name);
+        }
+        assertEquals("file://" + dir, SystemIdResolver.expandSystemId(".", null));
+        assertEquals(SystemIdResolver.resolve("file://" + dir, ".."), SystemIdResolver.expandSystemId("..", null));
+        assertEquals("file://" + dir + "a/b", SystemIdResolver.expandSystemId("a/b", null));
+        assertEquals("foo bar.html", SystemIdResolver.expandSystemId("foo bar.html", BASE));
+        assertEquals("a{b}", SystemIdResolver.expandSystemId("a{b}", BASE));
+        assertEquals("%zz", SystemIdResolver.expandSystemId("%zz", BASE));
+    }
 }

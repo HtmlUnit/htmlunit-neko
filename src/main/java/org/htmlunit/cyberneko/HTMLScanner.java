@@ -993,7 +993,9 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
         else if (closeall && fCurrentEntity != null) {
             fCurrentEntity.closeQuietly();
         }
-        if (fCurrentEntity != null && fCurrentEntity.buffer_.length == fReaderBufferSize) {
+        if (fCurrentEntity != null
+                && fCurrentEntity.buffer_.length >= fReaderBufferSize
+                && fCurrentEntity.buffer_.length <= Math.max(fReaderBufferSize, MAX_RETAINED_BUFFER_CAPACITY)) {
             fReusableBuffer_ = fCurrentEntity.buffer_;
         }
         fStringBuffer.shrinkIfOversized(MAX_RETAINED_BUFFER_CAPACITY);
@@ -1131,8 +1133,12 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
         fDoctypePubid = String.valueOf(xmlParserConfiguration.getProperty(DOCTYPE_PUBID));
         fDoctypeSysid = String.valueOf(xmlParserConfiguration.getProperty(DOCTYPE_SYSID));
         final Object readerBufferSize = xmlParserConfiguration.getProperty(READER_BUFFER_SIZE);
-        fReaderBufferSize = readerBufferSize instanceof Integer i
+        final int newBufferSize = readerBufferSize instanceof Integer i
                 ? i.intValue() : Integer.parseInt(String.valueOf(readerBufferSize));
+        if (newBufferSize != fReaderBufferSize) {
+            fReaderBufferSize = newBufferSize;
+            fReusableBuffer_ = null;
+        }
         final Object maxPlaybackBytes = xmlParserConfiguration.getProperty(MAX_PLAYBACK_BYTES);
         fMaxPlaybackBytes_ = maxPlaybackBytes instanceof Integer i
                 ? i.intValue() : Integer.parseInt(String.valueOf(maxPlaybackBytes));
@@ -1233,8 +1239,12 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                 fDoctypeSysid = String.valueOf(value);
                 break;
             case READER_BUFFER_SIZE:
-                fReaderBufferSize = value instanceof Integer i
+                final int newBufferSize = value instanceof Integer i
                         ? i.intValue() : Integer.parseInt(String.valueOf(value));
+                if (newBufferSize != fReaderBufferSize) {
+                    fReaderBufferSize = newBufferSize;
+                    fReusableBuffer_ = null;
+                }
                 break;
             case MAX_PLAYBACK_BYTES:
                 fMaxPlaybackBytes_ = value instanceof Integer i
@@ -1333,7 +1343,9 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
             }
         }
         char[] buf = fReusableBuffer_;
-        if (buf != null && buf.length == fReaderBufferSize) {
+        if (buf != null
+                && buf.length >= fReaderBufferSize
+                && buf.length <= Math.max(fReaderBufferSize, MAX_RETAINED_BUFFER_CAPACITY)) {
             fReusableBuffer_ = null;
         }
         else {

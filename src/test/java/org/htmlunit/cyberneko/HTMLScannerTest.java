@@ -394,4 +394,31 @@ public class HTMLScannerTest {
             "(HTML", "(HEAD", ")HEAD", "(BODY", ")BODY", ")HTML"};
         assertEquals(Arrays.asList(expected).toString(), filter.getCollectedStrings().toString());
     }
+
+    /**
+     * Reusing a scanner after buffer growth and then configuring a smaller READER_BUFFER_SIZE
+     * must parse cleanly without stale buffer assumptions.
+     * @throws Exception on error
+     */
+    @Test
+    public void reusedScannerBufferGrowthAndSmallerBufferSize() throws Exception {
+        final HTMLConfiguration parser = new HTMLConfiguration();
+        final EvaluateInputSourceFilter filter = new EvaluateInputSourceFilter(parser);
+        parser.setProperty("http://cyberneko.org/html/properties/filters", new XMLDocumentFilter[] {filter});
+
+        // Parse a document with a long run / entity near the default buffer boundary.
+        final String large = "<html><body><p>" + "a".repeat(2500) + "&amp;end</p></body></html>";
+        parser.parse(new XMLInputSource(null, "large.html", null, new StringReader(large), "UTF-8"));
+        assertEquals("[(html, (head, )head, (body, (p, )p, )body, )html]",
+                filter.getCollectedStrings().toString());
+
+        // Reconfigure to a smaller explicit buffer size and parse again.
+        parser.setProperty(HTMLScanner.READER_BUFFER_SIZE, 64);
+        final EvaluateInputSourceFilter filter2 = new EvaluateInputSourceFilter(parser);
+        parser.setProperty("http://cyberneko.org/html/properties/filters", new XMLDocumentFilter[] {filter2});
+        final String small = "<html><body><div>ok</div></body></html>";
+        parser.parse(new XMLInputSource(null, "small.html", null, new StringReader(small), "UTF-8"));
+        assertEquals("[(html, (head, )head, (body, (div, )div, )body, )html]",
+                filter2.getCollectedStrings().toString());
+    }
 }

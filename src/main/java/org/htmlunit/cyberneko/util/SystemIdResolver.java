@@ -38,6 +38,22 @@ public final class SystemIdResolver {
     private static final Pattern URI_PARTS =
             Pattern.compile("^(?:([^:/?#]+):)?(?://([^/?#]*))?([^?#]*)(?:\\?([^#]*))?(?:#(.*))?$", Pattern.DOTALL);
 
+    private static final class UserDirCache {
+        final String rawDir_;
+        final String dir_;
+        final String fileBase_;
+        final boolean valid_;
+
+        UserDirCache(final String rawDir, final String dir, final String fileBase, final boolean valid) {
+            rawDir_ = rawDir;
+            dir_ = dir;
+            fileBase_ = fileBase;
+            valid_ = valid;
+        }
+    }
+
+    private static volatile UserDirCache UserDirCache_;
+
     private SystemIdResolver() {
     }
 
@@ -56,6 +72,11 @@ public final class SystemIdResolver {
         if (systemId == null || systemId.isEmpty()) {
             return systemId;
         }
+        if ((baseSystemId == null || baseSystemId.isEmpty() || baseSystemId.equals(systemId))
+                && isSimpleRelativeSegment(systemId)) {
+            final UserDirCache cache = getUserDirCache();
+            return cache.valid_ ? cache.fileBase_ + systemId : systemId;
+        }
         final URI uri = parse(systemId);
         if (uri != null && uri.isAbsolute()) {
             return systemId;
@@ -64,7 +85,7 @@ public final class SystemIdResolver {
         final String id = fixURI(systemId);
         final String base;
         if (baseSystemId == null || baseSystemId.isEmpty() || baseSystemId.equals(systemId)) {
-            base = "file://" + userDir();
+            base = getUserDirCache().fileBase_;
         }
         else {
             final String fixedBase = fixURI(baseSystemId);
@@ -76,13 +97,34 @@ public final class SystemIdResolver {
                 base = "file://" + fixedBase;
             }
             else {
-                base = "file://" + userDir() + fixedBase;
+                base = getUserDirCache().fileBase_ + fixedBase;
             }
         }
         if (parse(base) == null || parse(id) == null) {
             return systemId;
         }
         return resolve(base, id);
+    }
+
+    private static boolean isSimpleRelativeSegment(final String s) {
+        final int len = s.length();
+        if (len == 1 && s.charAt(0) == '.') {
+            return false;
+        }
+        if (len == 2 && s.charAt(0) == '.' && s.charAt(1) == '.') {
+            return false;
+        }
+        for (int i = 0; i < len; i++) {
+            final char c = s.charAt(i);
+            final boolean unreserved = (c >= 'a' && c <= 'z')
+                    || (c >= 'A' && c <= 'Z')
+                    || (c >= '0' && c <= '9')
+                    || c == '-' || c == '_' || c == '.' || c == '~';
+            if (!unreserved) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**
@@ -118,18 +160,34 @@ public final class SystemIdResolver {
         }
     }
 
-    private static String userDir() {
-        String dir;
+    private static UserDirCache getUserDirCache() {
+        String rawDir;
         try {
-            dir = fixURI(System.getProperty("user.dir")).replace(" ", "%20");
+            rawDir = System.getProperty("user.dir");
+            if (rawDir == null) {
+                rawDir = "";
+            }
         }
         catch (final SecurityException ignored) {
-            dir = "";
+            rawDir = "";
         }
+        final UserDirCache cached = UserDirCache_;
+        if (cached != null && rawDir.equals(cached.rawDir_)) {
+            return cached;
+        }
+        String dir = rawDir.isEmpty() ? "" : fixURI(rawDir).replace(" ", "%20");
         if (!dir.endsWith("/")) {
             dir = dir + "/";
         }
-        return dir;
+        final String fileBase = "file://" + dir;
+        final boolean valid = parse(fileBase) != null;
+        final UserDirCache updated = new UserDirCache(rawDir, dir, fileBase, valid);
+        UserDirCache_ = updated;
+        return updated;
+    }
+
+    private static String userDir() {
+        return getUserDirCache().dir_;
     }
 
     /**

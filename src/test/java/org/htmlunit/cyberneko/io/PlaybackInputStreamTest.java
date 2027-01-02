@@ -563,4 +563,46 @@ public class PlaybackInputStreamTest {
             assertArrayEquals(bytes, pbis.readAllBytes());
         }
     }
+
+    /**
+     * With a playback limit of 0, inline BOM probe bytes preserve available() and readAllBytes().
+     * @throws Exception if the test fails
+     */
+    @Test
+    public void zeroMaxBytesPreservesPartialBomProbesAndAvailable() throws Exception {
+        final byte[][] samples = {
+            new byte[] {},
+            new byte[] {(byte) 0xEF},
+            new byte[] {(byte) 0xEF, (byte) 0xBB},
+            new byte[] {(byte) 0xEF, (byte) 0xBB, 'A', 'B', 'C'},
+            new byte[] {'<', 'p', '>'}
+        };
+        for (final byte[] sample : samples) {
+            try (PlaybackInputStream pbis = new PlaybackInputStream(new ByteArrayInputStream(sample), 0)) {
+                final String[] enc = new String[2];
+                pbis.detectBomEncoding(enc);
+                assertNull(enc[0]);
+                assertEquals(sample.length, pbis.available());
+                assertArrayEquals(sample, pbis.readAllBytes());
+            }
+        }
+    }
+
+    /**
+     * Reading part of the inline BOM probe bytes before playback() replays the read byte then remaining probe bytes.
+     * @throws Exception if the test fails
+     */
+    @Test
+    public void partialProbeReadThenPlayback() throws Exception {
+        final byte[] bytes = "abcd".getBytes(StandardCharsets.US_ASCII);
+        try (PlaybackInputStream pbis = new PlaybackInputStream(new ByteArrayInputStream(bytes))) {
+            final String[] enc = new String[2];
+            pbis.detectBomEncoding(enc);
+            assertNull(enc[0]);
+
+            assertEquals('a', pbis.read());
+            pbis.playback();
+            assertArrayEquals(bytes, pbis.readAllBytes());
+        }
+    }
 }
