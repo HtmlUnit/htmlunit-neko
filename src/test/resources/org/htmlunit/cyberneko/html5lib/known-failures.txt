@@ -224,7 +224,6 @@ tests5#7  <script> <!-- </script> --> </script>x
 tests5#8  <title> <!-- </title> --> </title>x
 tests6#1  <!doctype html></head> <head>
 tests6#26  <table><colgroup>foo
-tests6#27  foo<col>
 tests6#33  <table><tr><div>
 tests6#36  <table><tr><div><td>
 tests6#48  <param><frameset></frameset>
@@ -252,8 +251,6 @@ tests9#10  <!DOCTYPE html><body><table><tbody><math><mi>foo</mi><mi>bar</mi></ma
 tests9#11  <!DOCTYPE html><body><table><tbody><tr><math><mi>foo</mi><mi>bar</mi></math></tr></tbody><
 tests9#17  <!DOCTYPE html><body><table><colgroup><math><mi>foo</mi><mi>bar</mi><p>baz</table><p>quux
 tests9#19  <!DOCTYPE html><body><table><select><math><mi>foo</mi><mi>bar</mi><p>baz</table><p>quux
-tests_innerHTML_1#9  <table><tr>
-tests_innerHTML_1#37  <a><col>
 tests_innerHTML_1#47  <td><table><tbody><a><tr>
 tests_innerHTML_1#49  <td><table><a><tr></tr><tr>
 tests_innerHTML_1#79  </html><!--abc-->

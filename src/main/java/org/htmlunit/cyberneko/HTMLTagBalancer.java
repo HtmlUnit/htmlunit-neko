@@ -452,6 +452,12 @@ public class HTMLTagBalancer
     private QName[] fragmentContextStack_ = null;
     private int fragmentContextStackSize_ = 0; // not 0 only when a fragment is parsed and fragmentContextStack_ is set
 
+    /**
+     * The code of the context element of the fragment if this is a table, colgroup, tbody, thead, tfoot or tr;
+     * otherwise {@link HTMLElements#UNKNOWN}.
+     */
+    private short fragmentTableContext_ = HTMLElements.UNKNOWN;
+
     // the limits, see the DEFAULT_MAX_* constants
     private int fMaxAdoptionDepth_ = DEFAULT_MAX_ADOPTION_DEPTH;
     private int fMaxParentSearchDepth_ = DEFAULT_MAX_PARENT_SEARCH_DEPTH;
@@ -747,6 +753,7 @@ public class HTMLTagBalancer
 
         // reset state
         fElementStack.clear();
+        fragmentTableContext_ = HTMLElements.UNKNOWN;
 
         if (fragmentContextStack_ != null) {
             fragmentContextStackSize_ = fragmentContextStack_.length;
@@ -767,6 +774,16 @@ public class HTMLTagBalancer
                 }
             }
 
+            if (fragmentContextStackSize_ > 0 && !(fElementStack.peek() instanceof ForeignInfo)) {
+                final short contextCode = fElementStack.peek().element.code;
+                switch (contextCode) {
+                    case HTMLElements.TABLE, HTMLElements.COLGROUP, HTMLElements.TBODY, HTMLElements.THEAD,
+                         HTMLElements.TFOOT, HTMLElements.TR:
+                        fragmentTableContext_ = contextCode;
+                        break;
+                    default:
+                }
+            }
         }
         else {
             fragmentContextStackSize_ = 0;
@@ -1130,6 +1147,11 @@ public class HTMLTagBalancer
         }
         if (fForeignNamespaces_) {
             setNamespace(element, elem);
+        }
+
+        if (fragmentTableContext_ != HTMLElements.UNKNOWN && isIgnoredInTableFragment(elementCode)) {
+            notifyDiscardedStartElement(elem, attrs, augs);
+            return;
         }
 
         // HTML5: a new <a> or <nobr> closes an open one of the same type, even across
@@ -1710,7 +1732,12 @@ public class HTMLTagBalancer
 
         if (fSeenFramesetElement
                 && (fElementStack.length == 0 || fElementStack.peek().element.code != HTMLElements.NOFRAMES)) {
-            framesetCharacters(text, augs);
+            whitespaceCharacters(text, augs);
+            return;
+        }
+
+        if (isInColgroupFragment()) {
+            whitespaceCharacters(text, augs);
             return;
         }
 
@@ -1798,8 +1825,8 @@ public class HTMLTagBalancer
         }
     }
 
-    // only the whitespace of a text in or after a frameset is used
-    private void framesetCharacters(final XMLString text, final Augmentations augs) {
+    // only the whitespace of a text in or after a frameset and in a colgroup (fragment) is used
+    private void whitespaceCharacters(final XMLString text, final Augmentations augs) {
         final XMLString whitespace = new XMLString();
         for (int i = 0; i < text.length(); i++) {
             if (HTMLScanner.isHtmlWhitespace(text.charAt(i))) {
@@ -1916,6 +1943,12 @@ public class HTMLTagBalancer
             return;
         }
 
+        // there is nothing to close; also </p> and </br> do not create an element
+        if (isInColgroupFragment()) {
+            notifyDiscardedEndElement(element, augs);
+            return;
+        }
+
         // get element information
         final HTMLElements.Element elem = getElement(element);
         final short elementCode = elem.code;
@@ -2011,6 +2044,14 @@ public class HTMLTagBalancer
 
         // no matching tag found
         if (depth == -1) {
+            if (elementCode == HTMLElements.TABLE && fragmentTableContext_ != HTMLElements.UNKNOWN) {
+                // the table is not part of the fragment, only the open row group and row are closed
+                final int outermostTablePart = findOutermostTablePart(true);
+                if (outermostTablePart != -1) {
+                    closeTo(outermostTablePart);
+                }
+            }
+
             if (elementCode == HTMLElements.P) {
                 if (!fSeenBodyElement && !fDocumentFragment && !fElementStack.isOpen(HTMLElements.TEMPLATE)) {
                     // ignored in front of the body (HTML spec, all insertion modes up to "after head")
@@ -2102,6 +2143,97 @@ public class HTMLTagBalancer
             }
         }
         return false;
+    }
+
+    /**
+     * Checks whether the context of the fragment is a colgroup, and no element of the fragment is open.
+     *
+     * @return true if only whitespace, comments, {@code col}, and {@code template} are possible here (HTML spec,
+     *         "in column group" insertion mode)
+     */
+    private boolean isInColgroupFragment() {
+        return fragmentTableContext_ == HTMLElements.COLGROUP
+                && fElementStack.length == fragmentContextStackSize_;
+    }
+
+    /**
+     * Checks for the start tags that are ignored because the element they have to close or the table they belong to
+     * is not part of the fragment (HTML spec, the parse errors of the table insertion modes for the "fragment case").
+     * Like in the spec, an open row or cell of the fragment is closed by the ignored start tag of a table part.
+     *
+     * @param elementCode the code of the element to start
+     * @return true if the start tag has to be ignored
+     */
+    private boolean isIgnoredInTableFragment(final short elementCode) {
+        if (isInColgroupFragment()) {
+            return elementCode != HTMLElements.COL && elementCode != HTMLElements.TEMPLATE;
+        }
+
+        final boolean isTable = elementCode == HTMLElements.TABLE;
+        switch (elementCode) {
+            case HTMLElements.TABLE:
+                break;
+            case HTMLElements.CAPTION, HTMLElements.COL, HTMLElements.COLGROUP, HTMLElements.TBODY,
+                 HTMLElements.TFOOT, HTMLElements.THEAD:
+                if (fragmentTableContext_ == HTMLElements.TABLE) {
+                    return false;
+                }
+                break;
+            case HTMLElements.TR:
+                if (fragmentTableContext_ != HTMLElements.TR) {
+                    return false;
+                }
+                break;
+            default:
+                return false;
+        }
+
+        final int outermostTablePart = findOutermostTablePart(isTable);
+        if (outermostTablePart == -1) {
+            return false;
+        }
+        if (!isTable) {
+            closeTo(outermostTablePart);
+        }
+        else if (fElementStack.peek().element.code == HTMLElements.COLGROUP) {
+            popAndEnd();
+        }
+        return true;
+    }
+
+    /**
+     * Searches the outermost row group, row, cell, caption, or colgroup of the fragment that is a part of the table
+     * around the fragment.
+     *
+     * @param stopAtCell if true, the content of a cell or a caption is not a part of the table
+     * @return the index in the element stack; the size of the stack if there is none, or -1 if the current element is
+     *         not a part of the table around the fragment (e.g. inside of a nested table)
+     */
+    private int findOutermostTablePart(final boolean stopAtCell) {
+        // never look further down than MAX_CLOSE_SEARCH_DEPTH entries (DoS protection)
+        final int stop = fElementStack.length - fMaxCloseSearchDepth_;
+        int outermost = fElementStack.length;
+        for (int i = fElementStack.length - 1; i >= fragmentContextStackSize_; i--) {
+            final short code = fElementStack.data[i].element.code;
+            if (i < stop || code == HTMLElements.TABLE || code == HTMLElements.TEMPLATE) {
+                return -1;
+            }
+            if (stopAtCell
+                    && (code == HTMLElements.TD || code == HTMLElements.TH || code == HTMLElements.CAPTION)) {
+                return -1;
+            }
+            if (isTablePart(code)) {
+                outermost = i;
+            }
+        }
+        return outermost;
+    }
+
+    /** Closes the element at the given index of the element stack and all elements inside of it. */
+    private void closeTo(final int index) {
+        while (fElementStack.length > index) {
+            popAndEnd();
+        }
     }
 
     /**

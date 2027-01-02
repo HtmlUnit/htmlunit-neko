@@ -726,6 +726,8 @@ The following changes bring the result closer to the HTML spec and the browsers:
 - **Tables**: a new cell, row, section or caption closes everything in the one before. An unclosed `h1`, `pre`, `button`... no longer makes
   the next cell a child of it. With a standards mode doctype a `table` closes an open `p`.
   A fragment is parsed in standards mode too, see `HTMLTagBalancer.FRAGMENT_QUIRKS_MODE`.
+- A **fragment with a table, section, row or `colgroup` as context**: tags that are not possible at this place are ignored, e.g. a `table` in
+  a `tr` (its cells are used), or everything except `col` and `template` in a `colgroup`.
 - An `input` in a **fragment with a `select` as context** is ignored and no longer closes the elements around it.
 - **End tags** respect the scopes of the spec: `</span>`, `</label>` or `</my-element>` do not close a `div` or `p`, `</article>` closes the
   unclosed blocks inside of it, and nothing closes elements outside of the surrounding `template`, `object`, `select` or table cell.

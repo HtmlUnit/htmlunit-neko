@@ -150,7 +150,8 @@ public class FragmentContextStackTest {
 
     @Test
     public void fragmentStyle() throws Exception {
-        GeneralTest.doTest(":before { content: \"</> <span>HtmlUnit<span>\" }", new String[] {"html", "body", "style"},
+        GeneralTest.doTest(":before { content: \"</> <span>HtmlUnit<span>\" }",
+                        new String[] {"html", "body", "style"},
                 "\":before { content: \"</> <span>HtmlUnit<span>\" }",
                 FEATURES);
     }
@@ -172,8 +173,166 @@ public class FragmentContextStackTest {
 
     @Test
     public void fragmentScript2() throws Exception {
-        GeneralTest.doTest("document.section1.innerHTML = '<p>Section 1</p>';", new String[] {"html", "body", "script"},
+        GeneralTest.doTest("document.section1.innerHTML = '<p>Section 1</p>';",
+                        new String[] {"html", "body", "script"},
                 "\"document.section1.innerHTML = '<p>Section 1</p>';",
                 FEATURES);
+    }
+
+    /** Only col, template, whitespace, and comments are possible inside of a colgroup. */
+    @Test
+    public void colgroupIgnoresCell() throws Exception {
+        final String expected = "(col" + NL
+            + ")col" + NL
+            + "(col" + NL
+            + ")col" + NL;
+        GeneralTest.doTest("<col><td>a</td><col>",
+                        new String[] {"html", "body", "table", "colgroup"}, expected, FEATURES);
+    }
+
+    /** The text is ignored, the whitespace is part of the colgroup. */
+    @Test
+    public void colgroupIgnoresText() throws Exception {
+        final String expected = "(col" + NL
+            + ")col" + NL
+            + "\" " + NL;
+        GeneralTest.doTest("x<col>y z", new String[] {"html", "body", "table", "colgroup"}, expected, FEATURES);
+    }
+
+    /** The end tags do not create elements. */
+    @Test
+    public void colgroupIgnoresEndTags() throws Exception {
+        final String expected = "(col" + NL
+            + ")col" + NL;
+        GeneralTest.doTest("</p></br></colgroup><col>",
+                        new String[] {"html", "body", "table", "colgroup"}, expected, FEATURES);
+    }
+
+    /** The content of a template inside of the colgroup is not limited. */
+    @Test
+    public void colgroupTemplate() throws Exception {
+        final String expected = "(template" + NL
+            + "(p" + NL
+            + "\"a" + NL
+            + ")p" + NL
+            + ")template" + NL;
+        GeneralTest.doTest("<template><p>a</p></template>x",
+                        new String[] {"html", "body", "table", "colgroup"}, expected, FEATURES);
+    }
+
+    /** The table is not part of the fragment, only the rows of the ignored one are used. */
+    @Test
+    public void tableIgnoresTable() throws Exception {
+        final String expected = "(tbody" + NL
+            + "(tr" + NL
+            + "(td" + NL
+            + "\"a" + NL
+            + ")td" + NL
+            + ")tr" + NL
+            + ")tbody" + NL;
+        GeneralTest.doTest("<table><tr><td>a</table>", new String[] {"html", "body", "table"}, expected, FEATURES);
+    }
+
+    /** The end tag of the ignored table ends the section. */
+    @Test
+    public void tableEndTagOfIgnoredTable() throws Exception {
+        final String expected = "(tbody" + NL
+            + "(tr" + NL
+            + "(td" + NL
+            + "\"a" + NL
+            + ")td" + NL
+            + ")tr" + NL
+            + ")tbody" + NL
+            + "(tbody" + NL
+            + "(tr" + NL
+            + "(td" + NL
+            + "\"b" + NL
+            + ")td" + NL
+            + ")tr" + NL
+            + ")tbody" + NL;
+        GeneralTest.doTest("<table><tr><td>a</td></tr></table><td>b",
+                        new String[] {"html", "body", "table"}, expected, FEATURES);
+    }
+
+    /** The start tags of the table and the col are ignored. */
+    @Test
+    public void tbodyIgnoresTableAndCol() throws Exception {
+        final String expected = "(tr" + NL
+            + "(td" + NL
+            + "\"a" + NL
+            + ")td" + NL
+            + ")tr" + NL;
+        GeneralTest.doTest("<table><col><tr><td>a",
+                        new String[] {"html", "body", "table", "tbody"}, expected, FEATURES);
+    }
+
+    /** The start tags of the table, the section, and the row are ignored. */
+    @Test
+    public void trIgnoresTableSectionAndRow() throws Exception {
+        final String expected = "(td" + NL
+            + "\"a" + NL
+            + ")td" + NL;
+        GeneralTest.doTest("<table><tbody><tr><td>a",
+                        new String[] {"html", "body", "table", "tr"}, expected, FEATURES);
+    }
+
+    /** An ignored start tag closes the open cell. */
+    @Test
+    public void trIgnoredColClosesCell() throws Exception {
+        final String expected = "(td" + NL
+            + "\"a" + NL
+            + ")td" + NL
+            + "\"b" + NL;
+        GeneralTest.doTest("<td>a<col>b", new String[] {"html", "body", "table", "tr"}, expected, FEATURES);
+    }
+
+    /** An ignored start tag closes the open row. */
+    @Test
+    public void tbodyIgnoredCaptionClosesRow() throws Exception {
+        final String expected = "(tr" + NL
+            + "(td" + NL
+            + "\"a" + NL
+            + ")td" + NL
+            + ")tr" + NL
+            + "\"b" + NL;
+        GeneralTest.doTest("<tr><td>a<caption>b",
+                        new String[] {"html", "body", "table", "tbody"}, expected, FEATURES);
+    }
+
+    /** The end tag of a table outside of the fragment is ignored inside of a cell. */
+    @Test
+    public void trTableEndTagInCell() throws Exception {
+        final String expected = "(td" + NL
+            + "\"ab" + NL
+            + ")td" + NL;
+        GeneralTest.doTest("<td>a</table>b", new String[] {"html", "body", "table", "tr"}, expected, FEATURES);
+    }
+
+    /** A table inside of a cell of the fragment is a normal one. */
+    @Test
+    public void trNestedTable() throws Exception {
+        final String expected = "(td" + NL
+            + "(table" + NL
+            + "(tbody" + NL
+            + "(tr" + NL
+            + "(td" + NL
+            + "\"a" + NL
+            + ")td" + NL
+            + ")tr" + NL
+            + ")tbody" + NL
+            + ")table" + NL
+            + "\"b" + NL
+            + ")td" + NL;
+        GeneralTest.doTest("<td><table><tr><td>a</table>b",
+                        new String[] {"html", "body", "table", "tr"}, expected, FEATURES);
+    }
+
+    /** The table around the context is not needed. */
+    @Test
+    public void trWithoutTable() throws Exception {
+        final String expected = "(td" + NL
+            + "\"a" + NL
+            + ")td" + NL;
+        GeneralTest.doTest("<table><td>a", new String[] {"html", "body", "tr"}, expected, FEATURES);
     }
 }
