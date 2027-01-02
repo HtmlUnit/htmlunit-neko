@@ -330,6 +330,8 @@ public class HTMLElements implements HTMLElementsProvider {
     /** No such element. */
     public final Element NO_SUCH_ELEMENT;
 
+    private volatile Element noSuchElement_ = DEFAULT_NO_SUCH_ELEMENT;
+
     // lazily initialized only when setElement() is called
     private HashMap<String, Element> elementsByNameForReference_;
 
@@ -722,18 +724,26 @@ public class HTMLElements implements HTMLElementsProvider {
      * @param element the element to add or replace
      */
     public void setElement(final Element element) {
-        if (elementsByNameForReference_ == null) {
-            elementsByNameForReference_ = new HashMap<>(256);
-            for (final Element e : DEFAULT_ELEMENTS_BY_CODE) {
-                if (e != null && e != DEFAULT_NO_SUCH_ELEMENT) {
-                    elementsByNameForReference_.put(e.name, e);
+        synchronized (this) {
+            if (elementsByNameForReference_ == null) {
+                elementsByNameForReference_ = new HashMap<>(256);
+                for (final Element e : DEFAULT_ELEMENTS_BY_CODE) {
+                    if (e != null && e != DEFAULT_NO_SUCH_ELEMENT) {
+                        elementsByNameForReference_.put(e.name, new Element(e));
+                    }
                 }
+                noSuchElement_ = new Element(DEFAULT_NO_SUCH_ELEMENT);
             }
-        }
-        elementsByNameForReference_.put(element.name, element);
+            if (element.code == UNKNOWN && element.name.isEmpty()) {
+                noSuchElement_ = element;
+            }
+            else {
+                elementsByNameForReference_.put(element.name, element);
+            }
 
-        // rebuild the information "trees"
-        setupOptimizedVersions();
+            // rebuild the information "trees"
+            setupOptimizedVersions();
+        }
     }
 
     private void setupOptimizedVersions() {
@@ -750,7 +760,8 @@ public class HTMLElements implements HTMLElementsProvider {
         // is a faster look up and avoids equals
         // ATTENTION: Due to some HtmlUnit custom tag handling that overwrites our
         // list here, we might get a list with holes, so check the range first
-        final Element[] elementsByCode = new Element[Math.max(maxCode, NO_SUCH_ELEMENT.code) + 1];
+        final Element noSuch = noSuchElement_;
+        final Element[] elementsByCode = new Element[Math.max(maxCode, noSuch.code) + 1];
         for (final Element v : elementsByNameForReference_.values()) {
             elementsByCode[v.code] = v;
         }
@@ -771,20 +782,22 @@ public class HTMLElements implements HTMLElementsProvider {
             }
         }
 
-        defineParents(NO_SUCH_ELEMENT, elementsByCode);
-        elementsByCode[NO_SUCH_ELEMENT.code] = NO_SUCH_ELEMENT;
+        defineParents(noSuch, elementsByCode);
+        elementsByCode[noSuch.code] = noSuch;
 
         // publish fully populated map via volatile write
         elementsByName_ = byName;
     }
 
     private static void defineParents(final Element element, final Element[] elementsByCode) {
-        if (element.parentCodes_ != null) {
-            element.parent = new Element[element.parentCodes_.length];
-            for (int j = 0; j < element.parentCodes_.length; j++) {
-                element.parent[j] = elementsByCode[element.parentCodes_[j]];
+        final short[] codes = element.parentCodes_;
+        if (codes != null) {
+            final Element[] parents = new Element[codes.length];
+            for (int j = 0; j < codes.length; j++) {
+                final short code = codes[j];
+                parents[j] = (code >= 0 && code < elementsByCode.length) ? elementsByCode[code] : null;
             }
-            element.parentCodes_ = null;
+            element.parent = parents;
         }
     }
 
@@ -800,13 +813,14 @@ public class HTMLElements implements HTMLElementsProvider {
     }
 
     final Element createUnknownElement(final String ename) {
+        final Element noSuch = noSuchElement_;
         final Element element = new Element(UNKNOWN,
                                             ename.toUpperCase(Locale.ROOT),
-                                            NO_SUCH_ELEMENT.flags,
-                                            NO_SUCH_ELEMENT.parentCodes_,
-                                            NO_SUCH_ELEMENT.bounds,
-                                            NO_SUCH_ELEMENT.closes);
-        element.parent = NO_SUCH_ELEMENT.parent;
+                                            noSuch.flags,
+                                            noSuch.parentCodes_,
+                                            noSuch.bounds,
+                                            noSuch.closes);
+        element.parent = noSuch.parent;
         return element;
     }
 
@@ -1014,7 +1028,22 @@ public class HTMLElements implements HTMLElementsProvider {
         private final boolean hasClosesOverflow_;
 
         /** Parent elements. */
-        short[] parentCodes_;
+        final short[] parentCodes_;
+
+        Element(final Element src) {
+            this.code = src.code;
+            this.name = src.name;
+            this.lowercaseName = src.lowercaseName;
+            this.flags = src.flags;
+            this.parentCodes_ = src.parentCodes_;
+            this.parent = null;
+            this.bounds = src.bounds;
+            this.closes = src.closes;
+            this.closesMask0_ = src.closesMask0_;
+            this.closesMask1_ = src.closesMask1_;
+            this.closesMask2_ = src.closesMask2_;
+            this.hasClosesOverflow_ = src.hasClosesOverflow_;
+        }
 
         /**
          * Constructs an element object.
@@ -1254,10 +1283,12 @@ public class HTMLElements implements HTMLElementsProvider {
             final int len = p.length;
             final short c = element.code;
             if (len == 1) {
-                return c == p[0].code;
+                final Element p0 = p[0];
+                return p0 != null && c == p0.code;
             }
             for (int i = 0; i < len; i++) {
-                if (c == p[i].code) {
+                final Element pi = p[i];
+                if (pi != null && c == pi.code) {
                     return true;
                 }
             }

@@ -15,8 +15,11 @@
 package org.htmlunit.cyberneko;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -252,6 +255,56 @@ public class OptimizationCorrectnessReviewTest {
         assertEquals(0, populatedDst.getLength());
         assertNull(populatedDst.getNamedItem("x"));
         assertEquals(0, srcEl.getAttributes().getLength());
+    }
+
+    @Test
+    public void setElementOrderIndependentCustomParentsAndBuiltinParentOverride() {
+        final HTMLElements defaultElements = new HTMLElements();
+        final HTMLElements customElements = new HTMLElements();
+
+        // 1. Register custom child referencing custom parent BEFORE custom parent is registered
+        final short parentCode = (short) (HTMLElements.UNKNOWN + 10);
+        final short childCode = (short) (HTMLElements.UNKNOWN + 11);
+        final HTMLElements.Element customChild = new HTMLElements.Element(
+                childCode, "X-CHILD", HTMLElements.Element.INLINE, parentCode, null);
+        final HTMLElements.Element customParent = new HTMLElements.Element(
+                parentCode, "X-PARENT", HTMLElements.Element.CONTAINER, HTMLElements.BODY, null);
+
+        customElements.setElement(customChild);
+        // Before customParent is registered, isParent must return false rather than throw NPE
+        assertFalse(customChild.isParent(customParent));
+        assertSame(customChild, customElements.getElement("x-child"));
+
+        customElements.setElement(customParent);
+        assertSame(customParent, customElements.getElement("x-parent"));
+        assertSame(customParent, customChild.parent[0]);
+        assertTrue(customChild.isParent(customParent));
+
+        // 2. Override built-in container elements (UL and BODY) and verify dependent children
+        //    and unknown elements rebind to the overridden instances without mutating defaults
+        final HTMLElements.Element defaultUl = defaultElements.getElement("ul");
+        final HTMLElements.Element defaultBody = defaultElements.getElement("body");
+
+        final HTMLElements.Element customUl = new HTMLElements.Element(
+                HTMLElements.UL, "UL", HTMLElements.Element.CONTAINER, HTMLElements.BODY, null);
+        final HTMLElements.Element customBody = new HTMLElements.Element(
+                HTMLElements.BODY, "BODY", HTMLElements.Element.CONTAINER, HTMLElements.HTML, null);
+
+        customElements.setElement(customUl);
+        customElements.setElement(customBody);
+
+        assertSame(customUl, customElements.getElement("ul"));
+        assertSame(customBody, customElements.getElement("li").parent[0]);
+        assertSame(customUl, customElements.getElement("li").parent[1]);
+        assertSame(customBody, customElements.getElement("ul").parent[0]);
+        assertSame(customBody, customElements.getElement("div").parent[0]);
+        assertSame(customBody, customElements.getElement("unknown-widget").parent[0]);
+
+        // Default HTMLElements instance must remain completely untouched
+        assertSame(defaultBody, defaultElements.getElement("li").parent[0]);
+        assertSame(defaultUl, defaultElements.getElement("li").parent[1]);
+        assertSame(defaultBody, defaultElements.getElement("div").parent[0]);
+        assertSame(defaultBody, defaultElements.getElement("unknown-widget").parent[0]);
     }
 
     public static final class CustomDocumentSubClass extends DocumentImpl {
