@@ -252,6 +252,9 @@ public class AbstractDOMParser extends AbstractXMLDocumentParser {
             return;
         }
 
+        if (fInCDATASection || fCurrentCDATASection != null) {
+            endCDATA(null);
+        }
         final Comment comment = fDocument.createComment(text.toString());
         setCharacterData(false);
         fCurrentNode.appendChild(comment);
@@ -279,6 +282,9 @@ public class AbstractDOMParser extends AbstractXMLDocumentParser {
             System.out.println("==>processingInstruction (" + target + ")");
         }
 
+        if (fInCDATASection || fCurrentCDATASection != null) {
+            endCDATA(null);
+        }
         final ProcessingInstruction pi = fDocument.createProcessingInstruction(target, data.toString());
         setCharacterData(false);
         fCurrentNode.appendChild(pi);
@@ -395,6 +401,9 @@ public class AbstractDOMParser extends AbstractXMLDocumentParser {
             System.out.println("==>startElement (" + element.getRawname() + ")");
         }
 
+        if (fInCDATASection || fCurrentCDATASection != null) {
+            endCDATA(null);
+        }
         final Element el = createElementNode(element);
         final int attrCount = attributes.getLength();
         final ElementImpl elemImpl = (attrCount > 0 && el instanceof ElementImpl e) ? e : null;
@@ -539,6 +548,9 @@ public class AbstractDOMParser extends AbstractXMLDocumentParser {
         if (DEBUG_EVENTS) {
             System.out.println("==>endElement (" + element.getRawname() + ")");
         }
+        if (fInCDATASection || fCurrentCDATASection != null) {
+            endCDATA(null);
+        }
         setCharacterData(false);
         fCurrentNode = fCurrentNode.getParentNode();
     }
@@ -551,6 +563,9 @@ public class AbstractDOMParser extends AbstractXMLDocumentParser {
      */
     @Override
     public void startCDATA(final Augmentations augs) throws XNIException {
+        if (fInCDATASection || fCurrentCDATASection != null) {
+            endCDATA(null);
+        }
         fInCDATASection = true;
         if (fCreateCDATANodes) {
             setCharacterData(false);
@@ -592,19 +607,8 @@ public class AbstractDOMParser extends AbstractXMLDocumentParser {
      */
     @Override
     public void endDocument(final Augmentations augs) throws XNIException {
-        if (fCurrentCDATASection != null) {
-            if (fStringBuffer.length() > 0) {
-                if (fDocumentImpl != null) {
-                    ((TextImpl) fCurrentCDATASection).replaceData(fStringBuffer.toString());
-                }
-                else {
-                    fCurrentCDATASection.setData(fStringBuffer.toString());
-                }
-                fStringBuffer.clear();
-            }
-            fCurrentCDATASection = null;
-            fInCDATASection = false;
-            fFirstChunk = false;
+        if (fInCDATASection || fCurrentCDATASection != null) {
+            endCDATA(null);
         }
         // REVISIT: when DOM Level 3 is REC rely on Document.support
         // instead of specific class

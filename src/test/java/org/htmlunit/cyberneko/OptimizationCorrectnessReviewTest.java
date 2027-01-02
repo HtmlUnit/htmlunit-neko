@@ -174,6 +174,67 @@ public class OptimizationCorrectnessReviewTest {
     }
 
     @Test
+    public void unclosedMultiChunkCdataPreservedAcrossEndElements() throws Exception {
+        final DOMParser parser = new DOMParser(DocumentImpl.class);
+        parser.reset();
+        parser.startDocument(null, "UTF-8", null, null);
+        final QName htmlQName = new QName(null, "html", "html", null);
+        final QName bodyQName = new QName(null, "body", "body", null);
+        final QName divQName = new QName(null, "div", "div", null);
+        final QName spanQName = new QName(null, "span", "span", null);
+        final QName bQName = new QName(null, "b", "b", null);
+        final org.htmlunit.cyberneko.xerces.util.XMLAttributesImpl emptyAttrs =
+                new org.htmlunit.cyberneko.xerces.util.XMLAttributesImpl();
+
+        parser.startElement(htmlQName, emptyAttrs, null);
+        parser.startElement(bodyQName, emptyAttrs, null);
+        parser.startElement(divQName, emptyAttrs, null);
+        parser.startCDATA(null);
+        parser.characters(new XMLString("chunk1-".toCharArray(), 0, 7), null);
+        parser.characters(new XMLString("chunk2".toCharArray(), 0, 6), null);
+        // Omit endCDATA() before closing elements and opening a sibling
+        parser.endElement(divQName, null);
+
+        parser.startElement(spanQName, emptyAttrs, null);
+        // Omit endCDATA() before comment, processingInstruction, back-to-back startCDATA, and child startElement
+        parser.startCDATA(null);
+        parser.characters(new XMLString("c1-".toCharArray(), 0, 3), null);
+        parser.characters(new XMLString("c2".toCharArray(), 0, 2), null);
+        parser.comment(new XMLString("note".toCharArray(), 0, 4), null);
+        parser.startCDATA(null);
+        parser.characters(new XMLString("p1-".toCharArray(), 0, 3), null);
+        parser.characters(new XMLString("p2".toCharArray(), 0, 2), null);
+        parser.processingInstruction("pi", new XMLString("data".toCharArray(), 0, 4), null);
+        parser.startCDATA(null);
+        parser.characters(new XMLString("s1-".toCharArray(), 0, 3), null);
+        parser.characters(new XMLString("s2".toCharArray(), 0, 2), null);
+        parser.startCDATA(null);
+        parser.characters(new XMLString("e1-".toCharArray(), 0, 3), null);
+        parser.characters(new XMLString("e2".toCharArray(), 0, 2), null);
+        parser.startElement(bQName, emptyAttrs, null);
+        parser.endElement(bQName, null);
+        parser.endElement(spanQName, null);
+        parser.endElement(bodyQName, null);
+        parser.endElement(htmlQName, null);
+        parser.endDocument(null);
+
+        final Element body = (Element) parser.getDocument().getDocumentElement().getFirstChild();
+        final Element div = (Element) body.getFirstChild();
+        final CDATASection cdata = assertInstanceOf(CDATASection.class, div.getFirstChild());
+        assertEquals("chunk1-chunk2", cdata.getData());
+
+        final Element span = assertInstanceOf(Element.class, div.getNextSibling());
+        assertEquals("span", span.getNodeName());
+        assertEquals("c1-c2", assertInstanceOf(CDATASection.class, span.getChildNodes().item(0)).getData());
+        assertEquals("note", span.getChildNodes().item(1).getNodeValue());
+        assertEquals("p1-p2", assertInstanceOf(CDATASection.class, span.getChildNodes().item(2)).getData());
+        assertEquals("pi", span.getChildNodes().item(3).getNodeName());
+        assertEquals("s1-s2", assertInstanceOf(CDATASection.class, span.getChildNodes().item(4)).getData());
+        assertEquals("e1-e2", assertInstanceOf(CDATASection.class, span.getChildNodes().item(5)).getData());
+        assertEquals("b", span.getChildNodes().item(6).getNodeName());
+    }
+
+    @Test
     public void cloneContentFromEmptyMapClearsPopulatedDestinationMap() {
         final DocumentImpl doc = new DocumentImpl();
         final Element srcEl = doc.createElement("src");
