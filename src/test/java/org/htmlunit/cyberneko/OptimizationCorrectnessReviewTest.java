@@ -36,6 +36,7 @@ import org.htmlunit.cyberneko.html.dom.HTMLDocumentImpl;
 import org.htmlunit.cyberneko.io.PlaybackInputStream;
 import org.htmlunit.cyberneko.parsers.DOMParser;
 import org.htmlunit.cyberneko.util.MiniStack;
+import org.htmlunit.cyberneko.util.SystemIdResolver;
 import org.htmlunit.cyberneko.xerces.dom.AttrImpl;
 import org.htmlunit.cyberneko.xerces.dom.AttrNSImpl;
 import org.htmlunit.cyberneko.xerces.dom.CoreDocumentImpl;
@@ -355,6 +356,28 @@ public class OptimizationCorrectnessReviewTest {
                 assertEquals(2, reader.read(cbuf, 0, cbuf.length), enc);
                 assertEquals("OK", new String(cbuf, 0, 2), enc);
             }
+        }
+    }
+
+    @Test
+    public void systemIdResolverFastPathNormalizesUserDirDotSegments() {
+        final String origUserDir = System.getProperty("user.dir");
+        try {
+            System.setProperty("user.dir", origUserDir + "/nested/..");
+            final String fastParentDot = SystemIdResolver.expandSystemId("simple.html", null);
+            final String slowParentDot = SystemIdResolver.expandSystemId("a/../simple.html", null);
+            assertEquals(slowParentDot, fastParentDot);
+            assertFalse(fastParentDot.contains("/nested/.."), fastParentDot);
+
+            System.setProperty("user.dir", origUserDir + "/.");
+            final String fastSingleDot = SystemIdResolver.expandSystemId("simple.html", null);
+            final String slowSingleDot = SystemIdResolver.expandSystemId("./simple.html", null);
+            assertEquals(slowSingleDot, fastSingleDot);
+            assertFalse(fastSingleDot.contains("/./"), fastSingleDot);
+        }
+        finally {
+            System.setProperty("user.dir", origUserDir);
+            SystemIdResolver.expandSystemId("restore.html", null);
         }
     }
 

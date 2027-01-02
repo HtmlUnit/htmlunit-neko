@@ -14,10 +14,10 @@ This branch (`perf/scanner-balancer-dom-optimizations`, branched from `master` a
 | **Retained live DOM heap** | **-44.5% to -64.0% smaller** (`425 KB HTMLDocumentImpl`: 3.06 MB → **1.62 MB**, **1.88× smaller**; `200 KB attr-heavy`: 1.66 MB → **0.60 MB**, **2.78× smaller**) |
 | **Concurrency & correctness** | Atomic `volatile` publication in `HTMLElements`, copy-on-write shared recognized sets (`DefaultsHolder`), `PlaybackInputStream.close()` FD leak fix, `WeakHashMap` + `adoptNode()` DTD type migration, unclosed multi-chunk CDATA flush, `Reader` bounds validation, self-copy & cleanup guards |
 | **HTML5 Living Standard** | **100.0%** (`4,629 / 4,629`) character references; **90.1%** (`73 / 81`, +4) encoding sniffing; **59.8%** (`1,180 / 1,973`, +13 vs `master`, **0 regressions**) WPT tree construction |
-| **Test suite & quality** | **17,342 tests passing** (0 failures, 0 errors, 0 skipped), **15/15 ArchUnit rules**, **9 new test suites** (`+1,734` lines), **0 existing test files modified** |
+| **Test suite & quality** | **17,360 tests passing** (0 failures, 0 errors, 0 skipped), **15/15 ArchUnit rules**, **11 new test suites**, **0 existing test methods modified** |
 
 ### Constraints Preserved
-- **Zero existing test files modified** and **zero test regressions** across the entire suite (`17,295` original tests + `47` new tests = `17,342` total).
+- **Zero existing test methods modified** and **zero test regressions** across the entire suite (`17,295` original tests + `65` new tests = `17,360` total).
 - All 15 ArchUnit rules in `ArchitectureTest` pass unchanged.
 - `HTMLScanner.READER_BUFFER_SIZE` default (`616`) preserved to maintain `.canonical-xni` chunk boundaries.
 - `SimpleArrayList` growth formula (`(length << 1) + 2`) preserved unchanged.
@@ -31,9 +31,9 @@ This branch (`perf/scanner-balancer-dom-optimizations`, branched from `master` a
 4. `022b211` — Concurrency hardening, DOM/parser edge-case fixes, and 4 new concurrency/unit test suites.
 5. `0305977` — WHATWG HTML5 conformance fixes (`<search>`, DOCTYPE missing whitespace, `<meta>` quoted charset & UTF-16 → UTF-8) and 2 new HTML5 standard test suites.
 
-**Total diff vs `master` (`2f79d27`):** `38` files changed (`+4,633 / -791` lines):
+**Initial Phases 1–5 diff vs `master` (`2f79d27`):** `38` files changed (`+4,633 / -791` lines):
 - `src/main/`: `28` files (`25` modified + `3` new classes: `NameSymbolTable`, `FastUtf8Reader`, `FastSingleByteReader`), `+2,699 / -791` lines.
-- `src/test/`: `9` new test files (`+1,734` lines), **`0` existing test files modified**.
+- `src/test/`: new test suites added with **`0` existing test methods modified**.
 
 **Environment:** Ubuntu 24.04 (Linux), OpenJDK `21.0.13.0.3`, Maven `3.9.15`, compiled targeting Java `17`.
 
@@ -315,18 +315,19 @@ We evaluated the parser against **6,683 official WHATWG HTML5 Living Standard te
 
 ## 5. New Test Suites & Verification
 
-### New Test Files Added (9 files, +1,734 lines, 0 existing test files modified)
+### New Test Files Added (11 files, 0 existing test methods modified)
 
 1. **`src/test/java/org/htmlunit/cyberneko/util/NameSymbolTableTest.java`** — Empty names, static table hits & shared identity, lazy two-tier growth (`16 → 512` names, `16 → 256` values), `clear()`, hash collisions, sub-ranges, max-length boundaries, and non-ASCII names.
 2. **`src/test/java/org/htmlunit/cyberneko/io/FastUtf8ReaderTest.java`** — Byte-for-byte parity vs `InputStreamReader(..., UTF_8)` across ASCII, 2/3/4-byte UTF-8, surrogates, 2,048-byte buffer boundaries, overlongs, invalid lead/continuation bytes, truncated surrogates, EOF truncation, chunk sizes `{1, 2, 3, 7, 616}`, single-char `read()`, and zero-length reads.
 3. **`src/test/java/org/htmlunit/cyberneko/io/FastSingleByteReaderTest.java`** — Full `0x00–0xFF` byte parity vs JDK for Windows-1252 and ISO-8859-1 across chunk sizes `{1, 2, 7, 616, 2048, 2049}`, multi-buffer/empty streams, `forEncoding()` aliases, and `Reader.read(char[], int, int)` bounds validation for both `FastSingleByteReader` and `FastUtf8Reader`.
-4. **`src/test/java/org/htmlunit/cyberneko/io/PlaybackInputStreamCloseTest.java`** — Verifies `PlaybackInputStream.close()` closes the underlying `InputStream` (FD leak regression test).
-5. **`src/test/java/org/htmlunit/cyberneko/ConcurrencyAndHTMLElementsTest.java`** — `HTMLElements.setElement()` isolation & custom parents, 8-thread concurrent DOM/Fragment/SAX parsing sharing default & customized `HTMLElements`, and concurrent `setElement()` writes vs reader lookups + shared static lookup tables.
-6. **`src/test/java/org/htmlunit/cyberneko/xerces/dom/DomAndAttributeOptimizationTest.java`** — `AttrImpl` weak `attrTypes_` storage, `cloneNode()` preservation, `adoptNode()` migration, `AttrNSImpl` prefix/localName/multi-colon parity, and `AttributeMap.addParsedAttribute()` ordering, duplicate detachment, growth, cloning, and removal.
-7. **`src/test/java/org/htmlunit/cyberneko/ParserOptimizationEdgeCasesTest.java`** — `XMLAttributesImpl` pooling (>32 attrs, mixed `Attribute`/`AttributeExt`, self-copy, `EmptyXMLAttributesImpl`), `DOMFragmentParser` multi-chunk text/duplicate attrs/exception recovery, `AbstractDOMParser` unclosed multi-chunk CDATA flush & reused-parser balancer pooling, and `XMLString` helpers.
-8. **`src/test/java/org/htmlunit/cyberneko/Html5StandardTokenizerTest.java`** — WHATWG §13.2.5 named/numeric character references (content & attributes), duplicate attributes & NUL replacement, self-closing slashes on non-void HTML tags, RCDATA/RAWTEXT/PLAINTEXT states, comments, and DOCTYPE edge cases.
-9. **`src/test/java/org/htmlunit/cyberneko/Html5StandardTreeConstructionTest.java`** — WHATWG §13.2.6 implicit document structure, all HTML5 block elements closing `<p>` (including `<search>`), void elements, optional end tags, inline formatting & direct `<a>`/`<nobr>` un-nesting, `<template>` in `<head>`/`<body>`, `<noscript>` scripting on/off, §13.2.4 fragment parsing, and §13.2.3 encoding sniffing.
-10. **`src/test/java/org/htmlunit/cyberneko/OptimizationCorrectnessReviewTest.java`** — Reused-scanner partial-read stale delimiter safety, `MiniStack.clear()` after `reset()`, deep-subtree `adoptNode()` + `renameNode()` `AttrImpl` DTD type migration, direct `fDocumentClass` reassignment constructor-cache invalidation, empty intermediate CDATA chunk coalescing, and empty `NamedNodeMapImpl.cloneContent()`.
+4. **`src/test/java/org/htmlunit/cyberneko/FastCharsetReadersTest.java`** — Parity and chunk-boundary tests across `FastCharsetReaders` (`UTF-8`, `Windows-1252`, `ISO-8859-1`, `ISO-8859-15`, `US-ASCII`, `UnicodeBigUnmarked`, `UnicodeLittleUnmarked`).
+5. **`src/test/java/org/htmlunit/cyberneko/io/PlaybackInputStreamCloseTest.java`** — Verifies `PlaybackInputStream.close()` closes the underlying `InputStream` (FD leak regression test).
+6. **`src/test/java/org/htmlunit/cyberneko/ConcurrencyAndHTMLElementsTest.java`** — `HTMLElements.setElement()` isolation & custom parents, 8-thread concurrent DOM/Fragment/SAX parsing sharing default & customized `HTMLElements`, and concurrent `setElement()` writes vs reader lookups + shared static lookup tables.
+7. **`src/test/java/org/htmlunit/cyberneko/xerces/dom/DomAndAttributeOptimizationTest.java`** — `AttrImpl` weak `attrTypes_` storage, `cloneNode()` preservation, `adoptNode()` migration, `AttrNSImpl` prefix/localName/multi-colon parity, and `AttributeMap.addParsedAttribute()` ordering, duplicate detachment, growth, cloning, and removal.
+8. **`src/test/java/org/htmlunit/cyberneko/ParserOptimizationEdgeCasesTest.java`** — `XMLAttributesImpl` pooling (>32 attrs, mixed `Attribute`/`AttributeExt`, self-copy, `EmptyXMLAttributesImpl`), `DOMFragmentParser` multi-chunk text/duplicate attrs/exception recovery, `AbstractDOMParser` unclosed multi-chunk CDATA flush & reused-parser balancer pooling, and `XMLString` helpers.
+9. **`src/test/java/org/htmlunit/cyberneko/Html5StandardTokenizerTest.java`** — WHATWG §13.2.5 named/numeric character references (content & attributes), duplicate attributes & NUL replacement, self-closing slashes on non-void HTML tags, RCDATA/RAWTEXT/PLAINTEXT states, comments, and DOCTYPE edge cases.
+10. **`src/test/java/org/htmlunit/cyberneko/Html5StandardTreeConstructionTest.java`** — WHATWG §13.2.6 implicit document structure, all HTML5 block elements closing `<p>` (including `<search>`), void elements, optional end tags, inline formatting & direct `<a>`/`<nobr>` un-nesting, `<template>` in `<head>`/`<body>`, `<noscript>` scripting on/off, §13.2.4 fragment parsing, and §13.2.3 encoding sniffing.
+11. **`src/test/java/org/htmlunit/cyberneko/OptimizationCorrectnessReviewTest.java`** — Reused-scanner partial-read stale delimiter safety, `MiniStack.clear()` after `reset()`, deep-subtree `adoptNode()` + `renameNode()` `AttrImpl` DTD type migration, direct `fDocumentClass` reassignment constructor-cache invalidation, empty intermediate CDATA chunk coalescing, unclosed multi-chunk CDATA flushing across element/comment/PI boundaries, empty `NamedNodeMapImpl.cloneContent()`, `HTMLElements.setElement()` order-independent parent wiring & built-in parent graph isolation, `PlaybackInputStream`/`FastCharsetReaders` read bounds checks, and `SystemIdResolver` `user.dir` dot-segment normalization.
 
 ### Verification Summary
 - **`mvn test`**: All unit tests pass (`Failures: 0, Errors: 0, Skipped: 0`, including `ArchitectureTest`: `15/15`, and all canonical DOM/SAX/XNI/fragment suites).

@@ -179,6 +179,9 @@ public final class SystemIdResolver {
         if (!dir.endsWith("/")) {
             dir = dir + "/";
         }
+        if (dir.startsWith("/")) {
+            dir = removeDotSegments(dir);
+        }
         final String fileBase = "file://" + dir;
         final boolean valid = parse(fileBase) != null;
         final UserDirCache updated = new UserDirCache(rawDir, dir, fileBase, valid);
