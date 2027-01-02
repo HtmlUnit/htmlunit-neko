@@ -19,6 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayInputStream;
@@ -32,6 +33,7 @@ import java.util.List;
 
 import org.htmlunit.cyberneko.filters.DefaultFilter;
 import org.htmlunit.cyberneko.html.dom.HTMLDocumentImpl;
+import org.htmlunit.cyberneko.io.PlaybackInputStream;
 import org.htmlunit.cyberneko.parsers.DOMParser;
 import org.htmlunit.cyberneko.util.MiniStack;
 import org.htmlunit.cyberneko.xerces.dom.AttrImpl;
@@ -305,6 +307,55 @@ public class OptimizationCorrectnessReviewTest {
         assertSame(defaultUl, defaultElements.getElement("li").parent[1]);
         assertSame(defaultBody, defaultElements.getElement("div").parent[0]);
         assertSame(defaultBody, defaultElements.getElement("unknown-widget").parent[0]);
+    }
+
+    @Test
+    public void playbackInputStreamAndFastCharsetReadersEnforceReadBoundsContract() throws Exception {
+        final byte[] htmlBytes = "<html>".getBytes(StandardCharsets.UTF_8);
+        try (PlaybackInputStream pis = new PlaybackInputStream(new ByteArrayInputStream(htmlBytes))) {
+            pis.detectBomEncoding(new String[2]);
+            assertTrue(pis.canPlayback());
+
+            assertThrows(NullPointerException.class, () -> pis.read(null, 0, 0));
+            assertThrows(NullPointerException.class, () -> pis.read(null, 0, 1));
+            assertThrows(IndexOutOfBoundsException.class, () -> pis.read(new byte[4], -1, 0));
+            assertThrows(IndexOutOfBoundsException.class, () -> pis.read(new byte[4], 5, 0));
+            assertThrows(IndexOutOfBoundsException.class, () -> pis.read(new byte[4], 0, -1));
+            assertThrows(IndexOutOfBoundsException.class, () -> pis.read(new byte[4], 2, 3));
+
+            // Pending BOM-probe bytes and playback capability must remain intact after rejected reads
+            assertTrue(pis.canPlayback());
+            final byte[] out = new byte[6];
+            assertEquals(0, pis.read(out, 6, 0));
+            final int n = pis.read(out, 0, out.length);
+            assertEquals(6, n);
+            assertEquals("<html>", new String(out, StandardCharsets.UTF_8));
+            assertTrue(pis.canPlayback());
+        }
+
+        final String[] encodings = {
+            "ISO-8859-1", "US-ASCII", "Windows-1252", "UTF-8", "UnicodeBigUnmarked", "UnicodeLittleUnmarked"
+        };
+        for (final String enc : encodings) {
+            final byte[] sample = enc.contains("Big")
+                    ? new byte[] {0, 'O', 0, 'K'}
+                    : enc.contains("Little")
+                        ? new byte[] {'O', 0, 'K', 0}
+                        : new byte[] {'O', 'K'};
+            try (Reader reader = FastCharsetReaders.tryCreate(new ByteArrayInputStream(sample), enc, null)) {
+                assertThrows(NullPointerException.class, () -> reader.read(null, 0, 0), enc);
+                assertThrows(NullPointerException.class, () -> reader.read(null, 0, -1), enc);
+                assertThrows(IndexOutOfBoundsException.class, () -> reader.read(new char[4], -1, 0), enc);
+                assertThrows(IndexOutOfBoundsException.class, () -> reader.read(new char[4], 5, 0), enc);
+                assertThrows(IndexOutOfBoundsException.class, () -> reader.read(new char[4], 0, -1), enc);
+                assertThrows(IndexOutOfBoundsException.class, () -> reader.read(new char[4], 2, 3), enc);
+
+                final char[] cbuf = new char[4];
+                assertEquals(0, reader.read(cbuf, 4, 0), enc);
+                assertEquals(2, reader.read(cbuf, 0, cbuf.length), enc);
+                assertEquals("OK", new String(cbuf, 0, 2), enc);
+            }
+        }
     }
 
     public static final class CustomDocumentSubClass extends DocumentImpl {

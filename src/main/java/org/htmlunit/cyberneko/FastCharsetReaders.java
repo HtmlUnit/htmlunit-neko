@@ -23,6 +23,7 @@ import java.nio.charset.Charset;
 import java.nio.charset.CharsetDecoder;
 import java.nio.charset.CodingErrorAction;
 import java.util.Locale;
+import java.util.Objects;
 
 /**
  * Lock-free, zero-allocation {@link Reader} implementations for the dominant HTML character
@@ -135,7 +136,8 @@ final class FastCharsetReaders {
 
         @Override
         public int read(final char[] cbuf, final int off, final int len) throws IOException {
-            if (len <= 0) {
+            Objects.checkFromIndexSize(off, len, cbuf.length);
+            if (len == 0) {
                 return 0;
             }
             if (pos_ >= limit_) {
@@ -181,7 +183,8 @@ final class FastCharsetReaders {
 
         @Override
         public int read(final char[] cbuf, final int off, final int len) throws IOException {
-            if (len <= 0) {
+            Objects.checkFromIndexSize(off, len, cbuf.length);
+            if (len == 0) {
                 return 0;
             }
             if (pos_ >= limit_) {
@@ -230,7 +233,8 @@ final class FastCharsetReaders {
 
         @Override
         public int read(final char[] cbuf, final int off, final int len) throws IOException {
-            if (len <= 0) {
+            Objects.checkFromIndexSize(off, len, cbuf.length);
+            if (len == 0) {
                 return 0;
             }
             if (pos_ >= limit_) {
@@ -280,7 +284,8 @@ final class FastCharsetReaders {
 
         @Override
         public int read(final char[] cbuf, final int off, final int len) throws IOException {
-            if (len <= 0) {
+            Objects.checkFromIndexSize(off, len, cbuf.length);
+            if (len == 0) {
                 return 0;
             }
             int out = off;
@@ -558,7 +563,8 @@ final class FastCharsetReaders {
 
         @Override
         public int read(final char[] cbuf, final int off, final int len) throws IOException {
-            if (len <= 0) {
+            Objects.checkFromIndexSize(off, len, cbuf.length);
+            if (len == 0) {
                 return 0;
             }
             int out = off;

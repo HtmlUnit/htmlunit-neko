@@ -21,6 +21,7 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Arrays;
+import java.util.Objects;
 import java.util.zip.InflaterInputStream;
 
 /**
@@ -333,6 +334,7 @@ public final class PlaybackInputStream extends InputStream {
     /** Read an array of bytes. */
     @Override
     public int read(final byte[] array, final int offset, int length) throws IOException {
+        Objects.checkFromIndexSize(offset, length, array.length);
         if (DEBUG_PLAYBACK) {
             System.out.println(")read(" + offset + ',' + length + ')');
         }
