@@ -1,5 +1,5 @@
 startDocument [(1,1,0) (1,1,0) false]
-comment 'doctype'[(1,1,0) (1,11,10) false]
+processingInstruction [(1,1,0) (1,11,10) false]
 startElement (localpart="html",rawname="html") [(1,11,10) (1,17,16) false]
 startElement (localpart="head",rawname="head") [(1,23,22) (1,29,28) false]
 endElement (localpart="head",rawname="head") [(1,29,28) (1,36,35) false]

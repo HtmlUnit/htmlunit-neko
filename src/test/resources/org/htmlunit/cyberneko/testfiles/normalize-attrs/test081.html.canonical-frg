@@ -1,5 +1,7 @@
 #one\ntwo\n\nthree\n\n\n
-"\n\n
+"\n
+?target one\ntwo\n\nthree\n\n\n
+"\n
 (html
 Aattr one two three
 "\n

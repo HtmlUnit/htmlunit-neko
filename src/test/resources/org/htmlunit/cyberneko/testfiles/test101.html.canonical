@@ -1,4 +1,4 @@
-?base http://foo.bar
+?base http://foo.bar/
 ?tags :noads:
 (html
 (head

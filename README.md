@@ -734,6 +734,10 @@ The following changes bring the result closer to the HTML spec and the browsers:
 - **Text in front of the first tag** starts the body; it is no longer lost if only end tags follow (`a</body>b`), and a script after it is
   part of the body. Whitespace after `</body>` belongs to the body, comments there to the `html` element or the document.
 - `<!foo>` and `</ foo>` are **comments**; before, they were dropped.
+- **Processing instructions** follow the new rules of the HTML spec (2026): `<?target data>` and `<?target data?>` are the same. The target
+  starts with a letter or `_`, followed by letters, digits, `-` and `_`, and keeps its case. Everything else (`<?xml:namespace ...>`) is a comment,
+  like `<?xml-stylesheet ...?>` and a `<?xml ...?>` that is not in front of the first element. An instruction that is not closed is
+  ignored. `DOMFragmentParser` no longer loses them, and `HTMLWriterFilter` writes them.
 - `<image>` is reported as `img`; `rb`, `rp`, `rt` and `rtc` close each other; a `hr` in a `select` closes the open `option` and `optgroup`; `link`,
   `meta` and `style` stay in a `noscript` inside the head (`PARSE_NOSCRIPT_CONTENT`); only the whitespace of a text in a `frameset` is used.
 - Numeric entities like `&#x1D800;` are no longer replaced by U+FFFD.

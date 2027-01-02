@@ -24,7 +24,6 @@ import org.htmlunit.cyberneko.HTMLElementsProvider;
 import org.htmlunit.cyberneko.xerces.dom.CoreDocumentImpl;
 import org.htmlunit.cyberneko.xerces.parsers.Constants;
 import org.htmlunit.cyberneko.xerces.util.ErrorHandlerWrapper;
-import org.htmlunit.cyberneko.xerces.util.XMLChar;
 import org.htmlunit.cyberneko.xerces.xni.Augmentations;
 import org.htmlunit.cyberneko.xerces.xni.NamespaceContext;
 import org.htmlunit.cyberneko.xerces.xni.QName;
@@ -341,11 +340,8 @@ public class DOMFragmentParser implements XMLDocumentHandler {
             final Augmentations augs)
         throws XNIException {
         addText();
-        final String s = data.toString();
-        if (XMLChar.isValidName(s)) {
-            final ProcessingInstruction pi = document_.createProcessingInstruction(target, s);
-            currentNode_.appendChild(pi);
-        }
+        final ProcessingInstruction pi = document_.createProcessingInstruction(target, data.toString());
+        currentNode_.appendChild(pi);
     }
 
     // Comment.

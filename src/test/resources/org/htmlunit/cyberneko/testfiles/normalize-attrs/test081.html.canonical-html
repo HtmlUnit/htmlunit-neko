@@ -5,6 +5,13 @@ three
 
 
 -->
+<?target one
+two
+
+three
+
+
+?>
 <html attr="one two three"><head></head><body>
 &lbrack;one
 two

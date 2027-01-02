@@ -1,1 +1,3 @@
+<?base http://foo.bar/?>
+<?tags :noads:?>
 <html><head></head><body></body></html>

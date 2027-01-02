@@ -151,6 +151,24 @@ public class HTMLWriterFilter extends DefaultFilter {
         printer_.flush();
     }
 
+    /** Processing instruction. */
+    @Override
+    public void processingInstruction(final String target, final XMLString data, final Augmentations augs)
+        throws XNIException {
+        if (seenRootElement_ && elementDepth_ <= 0) {
+            printer_.println();
+        }
+        printer_.print("<?");
+        printer_.print(target);
+        printer_.print(' ');
+        printCharacters(data, false);
+        printer_.print("?>");
+        if (!seenRootElement_) {
+            printer_.println();
+        }
+        printer_.flush();
+    }
+
     /** Start element. */
     @Override
     public void startElement(final QName element, final XMLAttributes attributes, final Augmentations augs)

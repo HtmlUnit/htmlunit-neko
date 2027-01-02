@@ -50,7 +50,7 @@ public class DOMFragmentParserTest {
      */
     @Test
     public void invalidProcessingInstruction() throws Exception {
-        doTest("<html><?9 ?></html>", "<html/>");
+        doTest("<html><?9 ?></html>", "<html><!--?9 ?--></html>");
     }
 
     /**

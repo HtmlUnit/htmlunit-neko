@@ -3412,6 +3412,11 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
          */
         private int scanBogusComment() throws IOException {
             fScanComment.clear();
+            return scanBogusCommentContent();
+        }
+
+        // adds to the content that is already part of fScanComment
+        private int scanBogusCommentContent() throws IOException {
             int c;
             while (true) {
                 fCurrentEntity.readPlain(fScanComment, '>', '>');
@@ -3629,7 +3634,9 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
         }
 
         /**
-         * Scans a processing instruction.
+         * Scans a processing instruction; it ends with the first '&gt;', a question mark in front is not part of the
+         * data. Without a valid target this is a comment (HTML spec). An xml declaration is only possible in front of
+         * the first element.
          *
          * @return SCAN_OK, or SCAN_EOF if the input ended inside it
          * @throws IOException in case of io problems
@@ -3638,88 +3645,100 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
             if (DEBUG_BUFFER) {
                 fCurrentEntity.debugBufferIfNeeded("(scanPI: ");
             }
-            if (fReportErrors_) {
-                fErrorReporter.reportWarning("HTML1008", null);
+
+            fScanComment.clear().append('?');
+            int c = fCurrentEntity.read();
+            if (c == '_' || isAsciiLetter(c)) {
+                do {
+                    fScanComment.append((char) c);
+                    c = fCurrentEntity.read();
+                }
+                while (c == '_' || c == '-' || isAsciiLetter(c) || '0' <= c && c <= '9');
+            }
+            if (c == -1) {
+                return SCAN_EOF;
+            }
+            fCurrentEntity.rewind();
+
+            final String target = fScanComment.toString().substring(1);
+            final boolean targetEnd = c == '?' || c == '>' || isHtmlWhitespace(c);
+            final boolean xml = "xml".equalsIgnoreCase(target);
+            if (targetEnd && xml && fElementCount == 0) {
+                return scanXmlDecl();
+            }
+            if (!targetEnd || target.isEmpty() || xml || "xml-stylesheet".equalsIgnoreCase(target)) {
+                if (fReportErrors_) {
+                    fErrorReporter.reportWarning("HTML1008", null);
+                }
+                return scanBogusCommentContent();
             }
 
-            // scan processing instruction
-            final String target = scanName(true, fNamesElems);
-            if (target != null && !"xml".equalsIgnoreCase(target)) {
-                int c;
-                while (true) {
+            // the whitespace after the target is not part of the data
+            c = fCurrentEntity.read();
+            while (isHtmlWhitespace(c)) {
+                if (c == '\r' || c == '\n') {
+                    fCurrentEntity.skipNewlines(c);
+                }
+                c = fCurrentEntity.read();
+            }
+            if (c == -1) {
+                return SCAN_EOF;
+            }
+            fCurrentEntity.rewind();
+
+            fStringBuffer.clear();
+            while (true) {
+                fCurrentEntity.readPlain(fStringBuffer, '?', '>');
+                c = fCurrentEntity.read();
+                if (c == '?') {
                     c = fCurrentEntity.read();
-                    if (c == -1) {
-                        break;
-                    }
-                    if (c == '\r' || c == '\n') {
-                        if (c == '\r') {
-                            c = fCurrentEntity.read();
-                            if (c == -1) {
-                                break;
-                            }
-                            if (c != '\n') {
-                                fCurrentEntity.rewind();
-                            }
-                        }
-                        fCurrentEntity.incLine();
-                        continue;
-                    }
-                    if (c != ' ' && c != '\t') {
+                    if (c != '>' && c != -1) {
+                        fStringBuffer.append('?');
                         fCurrentEntity.rewind();
-                        break;
+                        continue;
                     }
                 }
-                fStringBuffer.clear();
-                while (true) {
-                    c = fCurrentEntity.read();
-                    if (c == -1) {
-                        break;
-                    }
-                    if (c == '?' || c == '/') {
-                        final char c0 = (char) c;
-                        c = fCurrentEntity.read();
-                        if (c == -1 || c == '>') {
-                            break;
-                        }
-                        fStringBuffer.append(c0);
-                        fCurrentEntity.rewind();
-                        continue;
-                    }
-                    else if (c == '\r' || c == '\n') {
+                if (c == -1) {
+                    // ignored if not closed
+                    return SCAN_EOF;
+                }
+                if (c == '>') {
+                    break;
+                }
+                if (c == '\r' || c == '\n') {
+                    final int newlines = fCurrentEntity.skipNewlines(c);
+                    for (int i = 0; i < newlines; i++) {
                         fStringBuffer.append('\n');
-                        if (c == '\r') {
-                            c = fCurrentEntity.read();
-                            if (c == -1) {
-                                break;
-                            }
-                            if (c != '\n') {
-                                fCurrentEntity.rewind();
-                            }
-                        }
-                        fCurrentEntity.incLine();
-                        continue;
-                    }
-                    else if (c == '>') {
-                        // invalid processing instruction, handle as comment
-                        fStringBuffer.append(target);
-                        fDocumentHandler.comment(fStringBuffer, locationAugs(fCurrentEntity));
-                        return SCAN_OK;
-                    }
-                    else if (c == 0) {
-                        fStringBuffer.appendReplacementChar();
-                    }
-                    else if (!fStringBuffer.appendCodePoint(c)) {
-                        if (fReportErrors_) {
-                            fErrorReporter.reportError("HTML1005", new Object[] {"&#" + c + ';'});
-                        }
                     }
                 }
-                fDocumentHandler.processingInstruction(target, fStringBuffer, locationAugs(fCurrentEntity));
-
-                return c == -1 ? SCAN_EOF : SCAN_OK;
+                else if (c == 0) {
+                    fStringBuffer.appendReplacementChar();
+                }
+                else if (!fStringBuffer.appendCodePoint(c)) {
+                    if (fReportErrors_) {
+                        fErrorReporter.reportError("HTML1005", new Object[] {"&#" + c + ';'});
+                    }
+                }
             }
 
-            // scan xml/text declaration
+            fDocumentHandler.processingInstruction(target, fStringBuffer, locationAugs(fCurrentEntity));
+            if (DEBUG_BUFFER) {
+                fCurrentEntity.debugBufferIfNeeded(")scanPI: ");
+            }
+            return SCAN_OK;
+        }
+
+        private static boolean isAsciiLetter(final int c) {
+            return 'a' <= c && c <= 'z' || 'A' <= c && c <= 'Z';
+        }
+
+        /**
+         * Scans the attributes of an xml declaration.
+         *
+         * @return SCAN_OK, or SCAN_EOF if the input ended inside it
+         * @throws IOException in case of io problems
+         */
+        private int scanXmlDecl() throws IOException {
             final int beginLineNumber = fBeginLineNumber;
             final int beginColumnNumber = fBeginColumnNumber;
             final int beginCharacterOffset = fBeginCharacterOffset;
@@ -3762,7 +3781,7 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
             }
 
             if (DEBUG_BUFFER) {
-                fCurrentEntity.debugBufferIfNeeded(")scanPI: ");
+                fCurrentEntity.debugBufferIfNeeded(")scanXmlDecl: ");
             }
 
             return SCAN_OK;

@@ -33,7 +33,6 @@ foreign-fragment#31  <b></b><mglyph/><i></i><malignmark/><u></u><mi/>X
 foreign-fragment#32  <malignmark></malignmark>
 foreign-fragment#35  <b></b><mglyph/><i></i><malignmark/><u></u><mtext/>X
 foreign-fragment#36  <malignmark></malignmark>
-html5test-com#12  <?import namespace="foo" implementation="#bar">
 html5test-com#26  <table><form><input type=hidden><input></form><div></div></table>
 html5test-com#27  <i>A<b>B<p></i>C</b>D
 menuitem-element#9  <!DOCTYPE html><p><b></p><menuitem>
@@ -59,119 +58,6 @@ plain-text-unsafe#39  <math>\u0000filler\u0000text
 plain-text-unsafe#41  <math><annotation-xml>\u0000x
 plain-text-unsafe#43  \u0000filler\u0000text
 plain-text-unsafe#46  \u0000x
-processing-instructions#1  <body><?something>
-processing-instructions#2  <body><?something><span>
-processing-instructions#3  <body><?something good>
-processing-instructions#4  <body><?something else is good>
-processing-instructions#5  <body><?one><?two>
-processing-instructions#6  <body><?a$><?b$><?good?>
-processing-instructions#9  <body><?hey?there>
-processing-instructions#13  <body><?hey\u000Cthere=1?>
-processing-instructions#14  <body><?something ? >
-processing-instructions#15  <body><?something x >
-processing-instructions#17  <body><?t d > ?>
-processing-instructions#18  <body><?module-handler>
-processing-instructions#19  <body><?module-handler data>
-processing-instructions#20  <body><?view-port>
-processing-instructions#21  <body><?view-port data>
-processing-instructions#22  <body><?config-v2>
-processing-instructions#23  <body><?config-v2 data>
-processing-instructions#24  <body><?x>
-processing-instructions#25  <body><?x data>
-processing-instructions#26  <body><?zz2op>
-processing-instructions#27  <body><?zz2op data>
-processing-instructions#28  <body><?xla->
-processing-instructions#29  <body><?xla- data>
-processing-instructions#30  <body><?a-b-c>
-processing-instructions#31  <body><?a-b-c data>
-processing-instructions#32  <body><?v-123>
-processing-instructions#33  <body><?v-123 data>
-processing-instructions#34  <body><?a0-b1-c2>
-processing-instructions#35  <body><?a0-b1-c2 data>
-processing-instructions#36  <body><?page-404>
-processing-instructions#37  <body><?page-404 data>
-processing-instructions#38  <body><?r2-d2>
-processing-instructions#39  <body><?r2-d2 data>
-processing-instructions#40  <body><?level-99>
-processing-instructions#41  <body><?level-99 data>
-processing-instructions#42  <body><?UPPERCASE>
-processing-instructions#43  <body><?UPPERCASE data>
-processing-instructions#44  <body><?all-KINDS-of-CaSeS>
-processing-instructions#45  <body><?all-KINDS-of-CaSeS data>
-processing-instructions#46  <body><?user_name>
-processing-instructions#47  <body><?user_name data>
-processing-instructions#48  <body><?S_S-S_S>
-processing-instructions#49  <body><?S_S-S_S data>
-processing-instructions#50  <body><?b_>
-processing-instructions#51  <body><?b_ data>
-processing-instructions#52  <body><?_prefix>
-processing-instructions#53  <body><?_prefix data>
-processing-instructions#54  <body><?_x132>
-processing-instructions#55  <body><?_x132 data>
-processing-instructions#56  <body><?_-_>
-processing-instructions#57  <body><?_-_ data>
-processing-instructions#58  <body><?_>
-processing-instructions#59  <body><?_ data>
-processing-instructions#60  <body><?A---------------->
-processing-instructions#61  <body><?A---------------- data>
-processing-instructions#62  <body><?z0123456789>
-processing-instructions#63  <body><?z0123456789 data>
-processing-instructions#64  <body><?m-0>
-processing-instructions#65  <body><?m-0 data>
-processing-instructions#66  <body><?xml>
-processing-instructions#67  <body><?xml-stylesheet>
-processing-instructions#68  <body><?XML>
-processing-instructions#69  <body><?XML-stylesheet>
-processing-instructions#70  <body><?xML>
-processing-instructions#71  <body><?xml-STYLesheet>
-processing-instructions#72  <body><?1st-place>
-processing-instructions#73  <body><?2-factor>
-processing-instructions#74  <body><?99-problems>
-processing-instructions#75  <body><?\u0665-star>
-processing-instructions#76  <body><?-prefix>
-processing-instructions#77  <body><?--internal>
-processing-instructions#78  <body><?-data->
-processing-instructions#79  <body><?-100>
-processing-instructions#80  <body><?\u00B7middle-dot>
-processing-instructions#81  <body><?\u0375greek-numeral>
-processing-instructions#82  <body><?\u0301accent-start>
-processing-instructions#83  <body><?price$value>
-processing-instructions#84  <body><?user@domain>
-processing-instructions#85  <body><?tag#id>
-processing-instructions#86  <body><?a+b>
-processing-instructions#87  <body><?100%>
-processing-instructions#88  <body><?data.v1>
-processing-instructions#89  <body><?namespace:tag>
-processing-instructions#90  <body><?error!code>
-processing-instructions#91  <body><?x=y>
-processing-instructions#92  <body><?a<b>
-processing-instructions#93  <body><?true&false>
-processing-instructions#94  <body><?not|or>
-processing-instructions#95  <body><?lit$123456789>
-processing-instructions#96  <body><?lit$$4x>
-processing-instructions#97  <body><?\uD83D\uDE80-launch>
-processing-instructions#98  <body><?error-\u26A0\uFE0F>
-processing-instructions#99  <body><?fire-\uD83D\uDD25>
-processing-instructions#100  <body><?v1-\u2705>
-processing-instructions#101  <body><?start
-processing-instructions#102  <body><?start?
-processing-instructions#103  <body><?start
-processing-instructions#104  <body><?start data
-processing-instructions#105  <body><?start ? ?
-processing-instructions#107  <body><?
-processing-instructions#108  <div><?something></div>
-processing-instructions#109  <div><?something good></div>
-processing-instructions#110  <table><?something></table>
-processing-instructions#111  <table><tr><?something></tr></table>
-processing-instructions#114  <?something>
-processing-instructions#115  <head><?something>
-processing-instructions#116  <html><?something><head>
-processing-instructions#117  <html><head></head><?something><body>
-processing-instructions#118  <html><body></body><?something>
-processing-instructions#119  <html><body></body></html><?something>
-processing-instructions#120  <body><template><?something></template>
-processing-instructions#123  <noscript><?pi>
-processing-instructions#124  <template><?pi>
 search-element#4  <!doctype html><a><search>x</a>y
 search-element#5  <!doctype html><a><search>x<p>y<a>z
 tables01#4  <table><colgroup></html>foo
@@ -214,9 +100,6 @@ tests1#26  <p><b><div><marquee></p></b></div>X
 tests1#30  <select><b><option><select><option></b></select>X
 tests1#31  <a><table><td><a><table></table><a></tr><a></table><b>X</b>C<a>Y
 tests1#33  <!-----><font><div>hello<table>excite!<b>me!<th><i>please!</tr><!--X-->
-tests1#41  <?#
-tests1#44  <?COMMENT?>
-tests1#47  <?COM--MENT?>
 tests1#51  <!DOCTYPE html><script> <!-- </script> --> </script> EOF
 tests1#52  <b><p></b>TEST
 tests1#54  <b id=a><p><b id=b></p></b>TEST

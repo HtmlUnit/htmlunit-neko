@@ -5,6 +5,7 @@ endElement (localpart="head",rawname="head",uri="http://www.w3.org/1999/xhtml") 
 startElement (localpart="body",rawname="body") [(1,7,6) (1,13,12) false]
 characters '
 '[(1,13,12) (2,1,13) false]
+comment '?xml version="1.0" encoding="UTF-8"?'[(2,1,13) (2,39,51) false]
 characters '
 '[(2,39,51) (3,1,52) false]
 characters '
