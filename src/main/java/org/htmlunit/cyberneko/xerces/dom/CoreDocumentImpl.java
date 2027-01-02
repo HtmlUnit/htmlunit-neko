@@ -828,6 +828,10 @@ public class CoreDocumentImpl extends ParentNode implements Document {
                     else {
                         // we need to create a new object
                         final AttrNSImpl nat = (AttrNSImpl) createAttributeNS(namespaceURI, name);
+                        final String attrType = removeAttrType(at);
+                        if (attrType != null) {
+                            nat.setType(attrType);
+                        }
 
                         // register event listeners on new node
                         copyEventListeners(at, nat);

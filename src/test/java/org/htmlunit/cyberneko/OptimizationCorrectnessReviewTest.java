@@ -1,0 +1,251 @@
+/*
+ * Copyright (c) 2017-2026 Ronald Brill
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ * https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+package org.htmlunit.cyberneko;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNull;
+
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.Reader;
+import java.io.StringReader;
+import java.lang.reflect.Field;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+
+import org.htmlunit.cyberneko.filters.DefaultFilter;
+import org.htmlunit.cyberneko.html.dom.HTMLDocumentImpl;
+import org.htmlunit.cyberneko.parsers.DOMParser;
+import org.htmlunit.cyberneko.util.MiniStack;
+import org.htmlunit.cyberneko.xerces.dom.AttrImpl;
+import org.htmlunit.cyberneko.xerces.dom.AttrNSImpl;
+import org.htmlunit.cyberneko.xerces.dom.CoreDocumentImpl;
+import org.htmlunit.cyberneko.xerces.dom.DocumentImpl;
+import org.htmlunit.cyberneko.xerces.dom.NamedNodeMapImpl;
+import org.htmlunit.cyberneko.xerces.xni.Augmentations;
+import org.htmlunit.cyberneko.xerces.xni.QName;
+import org.htmlunit.cyberneko.xerces.xni.XMLString;
+import org.htmlunit.cyberneko.xerces.xni.parser.XMLDocumentFilter;
+import org.htmlunit.cyberneko.xerces.xni.parser.XMLInputSource;
+import org.junit.jupiter.api.Test;
+import org.w3c.dom.Attr;
+import org.w3c.dom.CDATASection;
+import org.w3c.dom.Document;
+import org.w3c.dom.Element;
+import org.xml.sax.InputSource;
+
+/**
+ * Regression tests for edge cases uncovered during the final correctness review
+ * of scanner buffer recycling, {@link MiniStack} reset/clear semantics,
+ * {@link AttrImpl} DTD type side-table lifecycle, and {@link DOMParser} caching.
+ */
+public class OptimizationCorrectnessReviewTest {
+
+    @Test
+    public void reusedScannerIgnoresStaleDelimitersBeyondPartialReadLength() throws Exception {
+        final List<String> chunks = new ArrayList<>();
+        final HTMLConfiguration config = new HTMLConfiguration();
+        config.setProperty("http://cyberneko.org/html/properties/filters",
+                new XMLDocumentFilter[] {
+                    new DefaultFilter() {
+                        @Override
+                        public void characters(final XMLString text, final Augmentations augs) {
+                            chunks.add(text.toString());
+                        }
+                    }
+                });
+
+        // Parse 1 leaves '<' at buf[2] and '&' at buf[4] in the recycled 616-char buffer
+        config.parse(new XMLInputSource(null, null, null,
+                new StringReader("  <a>&amp;</a>"), null));
+        chunks.clear();
+
+        // Parse 2 supplies a partial first read of 2 chars ("He") followed by "llo world":
+        // neither buf[2] == '<' nor buf[4] == '&' from Parse 1 may split the text run.
+        try (Reader partialReader = new PartialChunkReader("Hello world", new int[] {2, 2, 7})) {
+            config.parse(new XMLInputSource(null, null, null, partialReader, null));
+        }
+        assertEquals(List.of("Hello world"), chunks);
+
+        // Also verify byte-stream BOM pushback partial read (2-byte pushback on UTF-8 stream)
+        config.parse(new XMLInputSource(null, null, null,
+                new StringReader("  <p>x</p>"), null));
+        chunks.clear();
+        config.parse(new XMLInputSource(null, null, null,
+                new ByteArrayInputStream("Hello world".getBytes(StandardCharsets.UTF_8)), "UTF-8"));
+        assertEquals(List.of("Hello world"), chunks);
+    }
+
+    @Test
+    public void miniStackClearDropsReferencesAfterReset() throws Exception {
+        final MiniStack<Object> stack = new MiniStack<>();
+        stack.push(new Object());
+        stack.push(new Object());
+        stack.push(new Object());
+
+        // reset() leaves backing slots populated for fast reuse, then clear() must wipe them
+        stack.reset();
+        stack.push(new Object());
+        stack.clear();
+
+        final Field elementsField = MiniStack.class.getDeclaredField("elements_");
+        elementsField.setAccessible(true);
+        final Object[] backing = (Object[]) elementsField.get(stack);
+        for (int i = 0; i < backing.length; i++) {
+            assertNull(backing[i], "slot " + i + " should be null after clear()");
+        }
+    }
+
+    @Test
+    public void attrTypePreservedAcrossCloneAdoptAndRename() {
+        final CoreDocumentImpl doc1 = new DocumentImpl();
+        final Element root = doc1.createElement("section");
+        final Element el = doc1.createElement("div");
+        root.appendChild(el);
+        final AttrImpl attr = (AttrImpl) doc1.createAttribute("id");
+        attr.setValue("main");
+        attr.setType("ID");
+        el.setAttributeNode(attr);
+
+        assertEquals("ID", attr.getSchemaTypeInfo().getTypeName());
+        assertEquals("http://www.w3.org/TR/REC-xml", attr.getSchemaTypeInfo().getTypeNamespace());
+
+        // 1. cloneNode preserves DTD type
+        final AttrImpl cloned = (AttrImpl) attr.cloneNode(true);
+        assertEquals("ID", cloned.getSchemaTypeInfo().getTypeName());
+
+        // 2. adoptNode of ancestor subtree into a second document migrates DTD type
+        final CoreDocumentImpl doc2 = new DocumentImpl();
+        doc2.adoptNode(root);
+        assertEquals(doc2, attr.getOwnerDocument());
+        assertEquals("ID", attr.getSchemaTypeInfo().getTypeName());
+
+        // 3. renameNode to a namespaced attribute transfers DTD type to replacement AttrNSImpl
+        final Attr renamed = (Attr) doc2.renameNode(attr, "urn:test", "p:id");
+        assertInstanceOf(AttrNSImpl.class, renamed);
+        assertEquals("ID", renamed.getSchemaTypeInfo().getTypeName());
+        assertNull(attr.getSchemaTypeInfo().getTypeName());
+    }
+
+    @Test
+    public void directProtectedDocumentClassReassignmentInvalidatesCachedCtor() throws Exception {
+        final SwitchableDomParser parser = new SwitchableDomParser();
+        parser.parse(new InputSource(new StringReader("<p>one</p>")));
+        assertEquals(CustomDocumentSubClass.class, parser.getDocument().getClass());
+
+        parser.switchToPlainDocumentImplDirectly();
+        parser.parse(new InputSource(new StringReader("<p>two</p>")));
+        final Document second = parser.getDocument();
+        assertEquals(DocumentImpl.class, second.getClass());
+    }
+
+    @Test
+    public void cdataCoalescingIgnoresEmptyIntermediateChunks() throws Exception {
+        final DOMParser parser = new DOMParser(HTMLDocumentImpl.class);
+        parser.reset();
+        parser.startDocument(null, "UTF-8", null, null);
+        parser.startElement(new QName(null, "DIV", "DIV", null),
+                new org.htmlunit.cyberneko.xerces.util.XMLAttributesImpl(), null);
+        parser.startCDATA(null);
+        parser.characters(new XMLString("hel".toCharArray(), 0, 3), null);
+        parser.characters(new XMLString(new char[0], 0, 0), null);
+        parser.characters(new XMLString("lo".toCharArray(), 0, 2), null);
+        parser.endCDATA(null);
+        parser.endElement(new QName(null, "DIV", "DIV", null), null);
+        parser.endDocument(null);
+
+        final Element div = (Element) parser.getDocument().getFirstChild();
+        final CDATASection cdata = assertInstanceOf(CDATASection.class, div.getFirstChild());
+        assertEquals("hello", cdata.getData());
+    }
+
+    @Test
+    public void cloneContentFromEmptyMapClearsPopulatedDestinationMap() {
+        final DocumentImpl doc = new DocumentImpl();
+        final Element srcEl = doc.createElement("src");
+        final Element dstEl = doc.createElement("dst");
+        dstEl.setAttribute("a", "1");
+        dstEl.setAttribute("b", "2");
+
+        final ExposedNamedNodeMap emptySrc = new ExposedNamedNodeMap(doc);
+        final ExposedNamedNodeMap populatedDst = new ExposedNamedNodeMap(doc);
+        populatedDst.setNamedItem(doc.createAttribute("x"));
+        populatedDst.setNamedItem(doc.createAttribute("y"));
+        assertEquals(2, populatedDst.getLength());
+
+        populatedDst.copyFrom(emptySrc);
+        assertEquals(0, populatedDst.getLength());
+        assertNull(populatedDst.getNamedItem("x"));
+        assertEquals(0, srcEl.getAttributes().getLength());
+    }
+
+    public static final class CustomDocumentSubClass extends DocumentImpl {
+        public CustomDocumentSubClass() {
+            super();
+        }
+    }
+
+    private static final class SwitchableDomParser extends DOMParser {
+        SwitchableDomParser() {
+            super(CustomDocumentSubClass.class);
+        }
+
+        void switchToPlainDocumentImplDirectly() {
+            // Mutates protected field directly without calling setDocumentClass(...)
+            fDocumentClass = DocumentImpl.class;
+        }
+    }
+
+    private static final class ExposedNamedNodeMap extends NamedNodeMapImpl {
+        ExposedNamedNodeMap(final CoreDocumentImpl owner) {
+            super(owner);
+        }
+
+        void copyFrom(final NamedNodeMapImpl src) {
+            cloneContent(src);
+        }
+    }
+
+    private static final class PartialChunkReader extends Reader {
+        private final String data_;
+        private final int[] stepSizes_;
+        private int pos_;
+        private int stepIdx_;
+
+        PartialChunkReader(final String data, final int[] stepSizes) {
+            data_ = data;
+            stepSizes_ = stepSizes;
+        }
+
+        @Override
+        public int read(final char[] cbuf, final int off, final int len) {
+            if (pos_ >= data_.length()) {
+                return -1;
+            }
+            final int maxStep = stepIdx_ < stepSizes_.length ? stepSizes_[stepIdx_++] : len;
+            final int n = Math.min(Math.min(len, maxStep), data_.length() - pos_);
+            data_.getChars(pos_, pos_ + n, cbuf, off);
+            pos_ += n;
+            return n;
+        }
+
+        @Override
+        public void close() throws IOException {
+            // nothing to close
+        }
+    }
+}

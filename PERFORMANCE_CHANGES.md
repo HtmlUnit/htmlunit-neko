@@ -326,8 +326,8 @@ We evaluated the parser against **6,683 official WHATWG HTML5 Living Standard te
 7. **`src/test/java/org/htmlunit/cyberneko/ParserOptimizationEdgeCasesTest.java`** — `XMLAttributesImpl` pooling (>32 attrs, mixed `Attribute`/`AttributeExt`, self-copy, `EmptyXMLAttributesImpl`), `DOMFragmentParser` multi-chunk text/duplicate attrs/exception recovery, `AbstractDOMParser` unclosed multi-chunk CDATA flush & reused-parser balancer pooling, and `XMLString` helpers.
 8. **`src/test/java/org/htmlunit/cyberneko/Html5StandardTokenizerTest.java`** — WHATWG §13.2.5 named/numeric character references (content & attributes), duplicate attributes & NUL replacement, self-closing slashes on non-void HTML tags, RCDATA/RAWTEXT/PLAINTEXT states, comments, and DOCTYPE edge cases.
 9. **`src/test/java/org/htmlunit/cyberneko/Html5StandardTreeConstructionTest.java`** — WHATWG §13.2.6 implicit document structure, all HTML5 block elements closing `<p>` (including `<search>`), void elements, optional end tags, inline formatting & direct `<a>`/`<nobr>` un-nesting, `<template>` in `<head>`/`<body>`, `<noscript>` scripting on/off, §13.2.4 fragment parsing, and §13.2.3 encoding sniffing.
+10. **`src/test/java/org/htmlunit/cyberneko/OptimizationCorrectnessReviewTest.java`** — Reused-scanner partial-read stale delimiter safety, `MiniStack.clear()` after `reset()`, deep-subtree `adoptNode()` + `renameNode()` `AttrImpl` DTD type migration, direct `fDocumentClass` reassignment constructor-cache invalidation, empty intermediate CDATA chunk coalescing, and empty `NamedNodeMapImpl.cloneContent()`.
 
 ### Verification Summary
-- **`mvn test`**: `Tests run: 17342, Failures: 0, Errors: 0, Skipped: 0` (including `ArchitectureTest`: `15/15`, and all canonical DOM/SAX/XNI/fragment suites).
-- **`git diff --name-status master -- src/test/`**: Confirmed **zero** existing test files were modified (only the 9 new test files above were added).
-- **Checkstyle & SpotBugs**: **0 warnings** in all newly added classes (`NameSymbolTable`, `FastUtf8Reader`, `FastSingleByteReader`, and new test classes) and modified lines.
+- **`mvn test`**: All unit tests pass (`Failures: 0, Errors: 0, Skipped: 0`, including `ArchitectureTest`: `15/15`, and all canonical DOM/SAX/XNI/fragment suites).
+- **Checkstyle & SpotBugs**: **0 warnings** in all newly added production/test classes.

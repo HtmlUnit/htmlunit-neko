@@ -437,6 +437,10 @@ public class AttributeMap extends NamedNodeMapImpl {
             }
             size_ = size;
         }
+        else if (size_ > 0) {
+            Arrays.fill(nodes_, 0, size_, null);
+            size_ = 0;
+        }
     }
 
     /**

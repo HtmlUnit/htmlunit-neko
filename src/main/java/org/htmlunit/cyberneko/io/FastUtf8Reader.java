@@ -37,6 +37,7 @@ public final class FastUtf8Reader extends Reader {
     private int blen_;
     private boolean eof_;
     private int pendingLow_ = -1;
+    private char[] singleCharBuf_;
 
     /**
      * Creates a UTF-8 reader wrapping the given stream.
@@ -54,9 +55,18 @@ public final class FastUtf8Reader extends Reader {
             pendingLow_ = -1;
             return ch;
         }
-        final char[] single = new char[1];
-        final int n = read(single, 0, 1);
-        return n == -1 ? -1 : single[0];
+        if (bpos_ < blen_) {
+            final byte b = bbuf_[bpos_];
+            if (b >= 0) {
+                bpos_++;
+                return b;
+            }
+        }
+        if (singleCharBuf_ == null) {
+            singleCharBuf_ = new char[1];
+        }
+        final int n = read(singleCharBuf_, 0, 1);
+        return n == -1 ? -1 : singleCharBuf_[0];
     }
 
     @Override

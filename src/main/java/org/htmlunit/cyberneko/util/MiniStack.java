@@ -30,6 +30,9 @@ public class MiniStack<E> {
     // our current position in the stack
     private int pos_ = -1;
 
+    // highest position left uncleaned by reset(), or -1 if clean above pos_
+    private int dirtyPos_ = -1;
+
     /**
      * Create a new empty stack with 8 elements capacity.
      *
@@ -47,10 +50,12 @@ public class MiniStack<E> {
      * old references.
      */
     public void clear() {
-        if (pos_ >= 0) {
+        final int clearTo = Math.max(pos_, dirtyPos_);
+        if (clearTo >= 0) {
             // drop all references to ensure GC
-            Arrays.fill(this.elements_, 0, pos_ + 1, null);
+            Arrays.fill(this.elements_, 0, clearTo + 1, null);
             pos_ = -1;
+            dirtyPos_ = -1;
         }
     }
 
@@ -60,6 +65,9 @@ public class MiniStack<E> {
      * old objects and preventing them from GC.
      */
     public void reset() {
+        if (pos_ > dirtyPos_) {
+            dirtyPos_ = pos_;
+        }
         pos_ = -1;
     }
 

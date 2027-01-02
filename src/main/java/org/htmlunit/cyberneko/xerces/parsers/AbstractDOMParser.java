@@ -187,7 +187,7 @@ public class AbstractDOMParser extends AbstractXMLDocumentParser {
      */
     protected DocumentImpl createDocumentInstance() throws ReflectiveOperationException {
         Constructor<? extends DocumentImpl> ctor = fDocumentCtor_;
-        if (ctor == null) {
+        if (ctor == null || ctor.getDeclaringClass() != fDocumentClass) {
             ctor = fDocumentClass.getDeclaredConstructor();
             fDocumentCtor_ = ctor;
         }
@@ -481,7 +481,7 @@ public class AbstractDOMParser extends AbstractXMLDocumentParser {
                 fCurrentNode = fCurrentCDATASection;
                 fFirstChunk = true;
             }
-            else {
+            else if (text.length() > 0) {
                 if (fFirstChunk) {
                     if (fDocumentImpl != null) {
                         fStringBuffer.append(((TextImpl) fCurrentCDATASection).removeData());
@@ -491,9 +491,7 @@ public class AbstractDOMParser extends AbstractXMLDocumentParser {
                     }
                     fFirstChunk = false;
                 }
-                if (text.length() > 0) {
-                    fStringBuffer.append(text);
-                }
+                fStringBuffer.append(text);
             }
         }
         else {

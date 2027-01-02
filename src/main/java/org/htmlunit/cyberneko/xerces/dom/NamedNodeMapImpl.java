@@ -353,6 +353,10 @@ public class NamedNodeMapImpl implements NamedNodeMap {
             }
             size_ = size;
         }
+        else if (size_ > 0) {
+            Arrays.fill(nodes_, 0, size_, null);
+            size_ = 0;
+        }
     }
 
     /**
@@ -403,7 +407,7 @@ public class NamedNodeMapImpl implements NamedNodeMap {
             int last = size_ - 1;
 
             while (first <= last) {
-                i = (first + last) / 2;
+                i = (first + last) >>> 1;
                 final int test = name.compareTo(arr[i].getNodeName());
                 if (test == 0) {
                     return i; // Name found

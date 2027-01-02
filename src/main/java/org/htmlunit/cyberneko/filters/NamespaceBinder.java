@@ -527,7 +527,8 @@ public class NamespaceBinder extends DefaultFilter {
             for (int i = 0; i < maxEntries_; i++) {
                 entries_[i] = null;
             }
-            levels_[top_ = 1] = 0;
+            top_ = 1;
+            levels_[1] = 0;
             maxEntries_ = 0;
         }
 

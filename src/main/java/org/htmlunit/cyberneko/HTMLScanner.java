@@ -3376,13 +3376,13 @@ public class HTMLScanner implements XMLDocumentSource, XMLLocator, HTMLComponent
                     entity.debugBufferIfNeeded(")scanCharacters: ");
                 }
 
-                if (pos < buf.length) {
+                if (pos < len) {
                     final char next = buf[pos];
                     if (next == '&' || next == '<') {
                         break;
                     }
                 }
-                else {
+                else if (pos == buf.length) {
                     break;
                 }
             }

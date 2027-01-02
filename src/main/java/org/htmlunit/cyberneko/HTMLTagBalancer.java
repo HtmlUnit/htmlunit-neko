@@ -574,6 +574,8 @@ public class HTMLTagBalancer
         headEndEntry_ = null;
         afterHeadContent_.clear();
         discardedStartElements.clear();
+        fElementStack.clear();
+        fFormattingStack.clear();
         if (attrPoolCount_ > 0) {
             for (int i = 0; i < attrPoolCount_; i++) {
                 attrPool_[i] = null;
@@ -1723,7 +1725,7 @@ public class HTMLTagBalancer
         // find unbalanced formatting elements
         if (depth > 1 && elem.isInline()) {
             final int size = fElementStack.length;
-            fFormattingStack.length = 0;
+            fFormattingStack.clear();
             for (int i = 0; i < depth - 1; i++) {
                 final Info info = fElementStack.data[size - i - 1];
                 if (info.element.isFormatting()) {
@@ -2527,6 +2529,16 @@ public class HTMLTagBalancer
             final Info info = data[--length];
             data[length] = null;
             return info;
+        }
+
+        /**
+         * Empties the stack and drops all retained references.
+         */
+        public void clear() {
+            if (length > 0) {
+                Arrays.fill(data, 0, length, null);
+                length = 0;
+            }
         }
 
         // Simple representation to make debugging easier

@@ -204,10 +204,10 @@ public class ElementImpl extends ParentNode implements Element, TypeInfo {
     // NON-DOM set the ownerDocument of this node, its children, and its attributes
     @Override
     protected void setOwnerDocument(final CoreDocumentImpl doc) {
-        super.setOwnerDocument(doc);
         if (attributes_ != null) {
             attributes_.setOwnerDocument(doc);
         }
+        super.setOwnerDocument(doc);
     }
 
     /**
